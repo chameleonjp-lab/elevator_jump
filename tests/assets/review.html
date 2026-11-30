@@ -7,6 +7,16 @@ window.show=(pose,camera,tick=0,quality='standard',count=1,amount=1)=>{
  const people=[person,...[-.76,.76].slice(0,count-1).map((x,i)=>({...person,x,heightM:1.64+i*.15}))];
  view.draw({tick,cabinY:0,floor:12,events:[],people,panels:[-.8,0,.8].map(x=>({x,y:2.45,z:0,tilt:0,broken:false}))},quality,camera); return view.metrics()
 }
+window.crowd=async()=> (await import('./riders.ts')).measureRiders()
+const injured=(part,damage)=>{const scores=Array(18).fill(0);scores[part]=damage;return scores}
+window.showInjury=(damage,cam=1)=>view.draw({tick:32,cabinY:0,floor:30,events:[],people:[{...p,pose:'crouch',knee:.93,hip:.38,injury:injured(13,damage)}],panels:[]},'standard',cam)
+let frames
+window.showCrowd=async(progress)=>{
+ frames??=(await import('./riders.ts')).crowdFrames()
+ const impact=frames.findIndex(f=>f.events.includes('passenger'))
+ const from=Math.max(0,impact-22),to=Math.min(frames.length-1,impact+50)
+ view.draw(frames[Math.round(from+(to-from)*progress)],'standard',1)
+}
 window.contacts=async()=> (await import('./contact.ts')).measureContact()
 window.show('stand',0)
 </script></html>

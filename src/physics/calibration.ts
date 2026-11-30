@@ -1,6 +1,6 @@
 import data from "./table.json";
 import { effectiveRatio, ratios } from "./contacts";
-export const physicsVersion = "lift-1";
+export const physicsVersion = "lift-2";
 export function getReference(floor: number, injury: number[]) {
   const idx = ratios.indexOf(effectiveRatio(injury));
   const row = (data.rows as number[][])[(floor - 2) * ratios.length + idx];

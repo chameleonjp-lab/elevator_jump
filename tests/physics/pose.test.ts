@@ -66,3 +66,22 @@ it.each([
     expect(s.outcome?.alive).toBe(true);
   },
 );
+
+it("keeps each rider's side-specific injuries on the frame that recorded them", () => {
+  const injury = healthyInjury(),
+    passengerInjury = healthyInjury();
+  injury[13] = 55;
+  passengerInjury[10] = 72;
+  const npc = generatePassengers(7, 1, 2, 30);
+  npc[0].injury = passengerInjury;
+  const sim = createSimulation({
+    floor: 30,
+    forceN: 0,
+    passengers: npc,
+    injury,
+  });
+  const start = sim.frame();
+  while (!sim.closed) sim.step();
+  expect(start.people.map((p) => p.injury)).toEqual([injury, passengerInjury]);
+  expect(sim.frame().people[0].injury).not.toEqual(start.people[0].injury);
+});

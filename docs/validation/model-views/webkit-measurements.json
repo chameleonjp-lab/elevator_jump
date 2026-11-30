@@ -13,10 +13,10 @@
       "count": 1,
       "width": 402,
       "height": 360,
-      "calls": 32,
-      "triangles": 25885,
-      "medianMs": 23.5,
-      "p95Ms": 31,
+      "calls": 31,
+      "triangles": 26045,
+      "medianMs": 66.5,
+      "p95Ms": 119,
       "renderer": "WebKit WebGL"
     },
     {
@@ -24,10 +24,10 @@
       "count": 3,
       "width": 402,
       "height": 360,
-      "calls": 62,
-      "triangles": 49867,
-      "medianMs": 39.5,
-      "p95Ms": 61,
+      "calls": 59,
+      "triangles": 50347,
+      "medianMs": 93.5,
+      "p95Ms": 145,
       "renderer": "WebKit WebGL"
     },
     {
@@ -35,10 +35,10 @@
       "count": 1,
       "width": 663,
       "height": 594,
-      "calls": 32,
-      "triangles": 60154,
-      "medianMs": 59.5,
-      "p95Ms": 81,
+      "calls": 31,
+      "triangles": 60794,
+      "medianMs": 104,
+      "p95Ms": 166,
       "renderer": "WebKit WebGL"
     },
     {
@@ -46,10 +46,10 @@
       "count": 3,
       "width": 663,
       "height": 594,
-      "calls": 62,
-      "triangles": 84136,
-      "medianMs": 68.5,
-      "p95Ms": 122,
+      "calls": 59,
+      "triangles": 85096,
+      "medianMs": 133,
+      "p95Ms": 163,
       "renderer": "WebKit WebGL"
     }
   ]

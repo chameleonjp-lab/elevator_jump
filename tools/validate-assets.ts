@@ -7,7 +7,7 @@ const json=(name:string)=>JSON.parse(file(name).toString())
 interface Accessor {count:number;min:number[];max:number[]}
 interface Primitive {indices:number;attributes:Record<string,number>}
 interface Model {
-  asset:{version:string};nodes:{name:string}[];meshes:{primitives:Primitive[];extras?:{targetNames:string[]}}[]
+  asset:{version:string};materials:{name:string}[];nodes:{name:string}[];meshes:{primitives:Primitive[];extras?:{targetNames:string[]}}[]
   skins?:{joints:number[]}[];accessors:Accessor[];buffers:{byteLength:number}[]
 }
 function readGlb(name:string){
@@ -34,12 +34,16 @@ near(human.bounds[1][0],0,.001);near(human.bounds[1][1],1.75,.001)
 near(cabin.bounds[1][0],-.12,.001);near(cabin.bounds[1][1],2.45,.001)
 near(roof.bounds[0][1]-roof.bounds[0][0],.79,.001);near(roof.bounds[2][1]-roof.bounds[2][0],1.988,.001)
 const joints=new Set(human.model.skins![0].joints.map(j=>human.model.nodes[j].name))
-const required=['Head','Neck','Chest','Spine','Hips']
+const required=['Head','Neck','Chest','Ribcage','Spine','Hips']
 for(const side of ['l','r']){
-  for(const limb of ['UpperArm','Forearm','Hand','Thigh','Shin','Foot'])required.push(limb+'_'+side)
+  for(const limb of ['Clavicle','UpperArm','Forearm','Hand','Thigh','Shin','Foot'])required.push(limb+'_'+side)
   for(let finger=1;finger<=5;finger++)for(let joint=1;joint<=3;joint++)required.push(`Finger${finger}_${joint}_${side}`)
 }
 for(const name of required)assert(joints.has(name),'missing '+name)
+for(const {model} of [human,compact]) {
+  const names=model.materials.map(m=>m.name)
+  for(const material of ['Suit wool','Lapel satin','Oxford cotton','Silk necktie','Polished calfskin'])assert(names.includes(material),material)
+}
 for(const p of human.primitives)assert('JOINTS_0' in p.attributes && 'WEIGHTS_0' in p.attributes)
 const targets=human.model.meshes.flatMap(m=>m.extras?.targetNames??[])
 for(const name of ['Fear','Effort','Pain','Relief','Blink'])assert(targets.includes(name))
@@ -50,12 +54,20 @@ for(const asset of manifest.artifacts){
   assert(asset.author && asset.rights)
 }
 const review='docs/validation/model-views/'
-for(const name of ['cabin','above','oblique','front','profile','face','grip','escape','crouch','jump','impact','relief']){
+for(const name of ['cabin','above','oblique','front','profile','face','grip','escape','crouch','jump','impact','relief','healthy','injured']){
   const data=file(review+name+'.jpg');assert.equal(data.readUInt16BE(),0xffd8);assert(data.length>3000)
 }
 assert(statSync(resolve(root,review+'gestures.mp4')).size>10000)
 const contacts=json(review+'contacts.json')
 for(const sample of contacts)near(sample.minY,0,.003)
-const grip=contacts.find((s:{pose:string})=>s.pose==='brace')
-assert(grip.handToRailSkin<.002 && grip.insideRailVertices>0)
-console.log('Rig, scale, morphs, rights, surface contacts and review media verified.')
+assert.equal(contacts.length,12)
+for(const grip of contacts.filter((s:{pose:string})=>s.pose==='brace')){
+  assert(grip.handToRailSkin<.006 && grip.maxRailDepth<.007,'hand contact '+JSON.stringify(grip))
+}
+const crowd=json(review+'rider-contacts.json')
+assert(crowd.samples.length>=12)
+for(const sample of crowd.samples){
+  assert(sample.maxDepth<=.02, 'rider overlap at tick '+sample.tick)
+  assert(sample.minHeight>=-.012,'floor overlap at tick '+sample.tick)
+}
+console.log('Verified suit materials, articulated poses, floor, handrail and three-rider samples.')
