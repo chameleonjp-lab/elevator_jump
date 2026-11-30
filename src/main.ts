@@ -1,4 +1,5 @@
 import "./ui/styles.css";
+import { forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
   createSimulation,
@@ -57,6 +58,7 @@ let simulation: Simulation | null = null,
   camera = 0,
   paused = false,
   skipping = false;
+let preparationTick = 0;
 let lastTime = 0,
   debt = 0,
   replayTick = 0,
@@ -67,6 +69,8 @@ let lastTime = 0,
   activePointer: number | null = null;
 const get = <E extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as E | null;
+const formatForce = (newtons: number) =>
+  forceKg(newtons).toLocaleString(settings.lang) + " kg";
 const input = (id: string) => get<HTMLInputElement>(id)!;
 const save = () => {
   write("settings", settings);
@@ -85,6 +89,7 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
     });
   const frame = sim.frame();
   sim.dispose();
+  frame.people[0].load = 0;
   return frame;
 }
 shown = preview();
@@ -92,10 +97,12 @@ function draw() {
   if (scene) scene.draw(shown, settings.quality, camera);
 }
 function close() {
+  showPage = undefined;
   if (modal.open) modal.close();
   modal.innerHTML = "";
 }
 function dialog(title: string, content: string) {
+  showPage = undefined;
   if (modal.open) modal.close();
   modal.innerHTML =
     '<div class="stack"><div class="section-title"><h2>' +
@@ -162,7 +169,7 @@ function experimentFields(e: Experiment) {
     val +
     '"></label>';
   return (
-    '<div class="stack"><div class="grid2">' +
+    '<div class="experiment-form"><div class="grid2">' +
     num("expFloor", "entryFloor", e.floor, 2, 300) +
     num("expCount", "occupants", e.count, 1, 3) +
     num("expLimit", "attempts", e.limit ?? 3, 1, 99) +
@@ -204,6 +211,7 @@ function readExperiment(): Experiment | null {
     seed: input("seed").valueAsNumber,
   };
   if (!validExperiment(e)) {
+    audio.play("invalid");
     get("expError")!.textContent = t("invalid");
     return null;
   }
@@ -235,53 +243,156 @@ function showSettings() {
       "</select></label>",
   );
 }
+// Large histories and rankings are read one page at a time in the same dialog.
+let showPage: ((index: number) => void) | undefined;
+function pagedDialog(
+  title: string,
+  pages: number,
+  body: (page: number) => string,
+  first = 0,
+) {
+  const paint = (page: number) => {
+    page = Math.max(0, Math.min(page, pages - 1));
+    const controls =
+      pages <= 1
+        ? ""
+        : '<nav class="pager" aria-label="' +
+          esc(title) +
+          '">' +
+          button("previousPage", "◀", "ghost", page === 0) +
+          "<span>" +
+          (page + 1) +
+          " / " +
+          pages +
+          "</span>" +
+          button("nextPage", "▶", "ghost", page === pages - 1) +
+          "</nav>";
+    dialog(title, body(page) + controls);
+    showPage = (delta) => paint(page + delta);
+    if (pages > 1) {
+      get("previousPage")!.setAttribute(
+        "aria-label",
+        title + " · " + Math.max(1, page),
+      );
+      get("nextPage")!.setAttribute(
+        "aria-label",
+        title + " · " + Math.min(pages, page + 2),
+      );
+    }
+  };
+  paint(first);
+}
+function showHistory() {
+  const rows = run!.history;
+  pagedDialog(
+    t("history"),
+    Math.max(1, rows.length),
+    (i) => {
+      const row = rows[i];
+      if (!row) return "<p>" + esc(t("empty")) + "</p>";
+      const { trial, outcome } = row,
+        condition = trial.experiment;
+      const facts = [
+        fact(t("entryFloor"), trial.stage.floor + " F"),
+        fact(t("score"), row.score + " pt"),
+        fact(t("force"), formatForce(trial.forceN)),
+        fact(t("effective"), formatForce(trial.effectiveForceN)),
+      ];
+      if (condition)
+        facts.push(
+          fact(t("occupants"), condition.count),
+          fact(
+            t("initial"),
+            t(["healthy", "mild", "moderate"][condition.initial]),
+          ),
+          fact(t("carry"), t(condition.carry ? "on" : "off")),
+          fact(t("attempts"), condition.limit ?? t("unlimited")),
+          fact(t("seed"), condition.seed),
+        );
+      return (
+        "<strong>#" +
+        (i + 1) +
+        " · " +
+        esc(t(outcome.alive ? "survived" : "failed")) +
+        '</strong><div class="record-facts">' +
+        facts.join("") +
+        "</div>"
+      );
+    },
+    rows.length - 1,
+  );
+}
+function rankingStatus(status: string) {
+  return t(
+    status === "accepted"
+      ? "empty"
+      : status === "unavailable"
+        ? "unavailable"
+        : status === "pending_retry"
+          ? "pending"
+          : "rejected",
+  );
+}
+function updateRankPreview(mode: "hard" | "normal") {
+  const target = get("rankPreview");
+  if (!target) return;
+  void fetchTop30(mode)
+    .then((value) => {
+      if (!target.isConnected) return;
+      const first = value.entries[0];
+      target.textContent =
+        value.status === "accepted" && first
+          ? "#" + first.rank + " · " + first.name + " · " + first.score + " pt"
+          : rankingStatus(value.status);
+    })
+    .catch(() => {
+      if (target.isConnected) target.textContent = t("pending");
+    });
+}
 function rankPanel(mode: "hard" | "normal", full: boolean) {
   const url = detailUrl(mode);
   if (full && url) {
     window.open(url, "_blank", "noopener,noreferrer");
     return;
   }
-  if (full)
-    dialog(
-      t("ranking"),
-      '<div id="rankList" aria-live="polite">' + esc(t("loading")) + "</div>",
-    );
-  const target = get("rankList");
-  if (!target) return;
+  const title = t(full ? "ranking" : "top30");
+  dialog(
+    title,
+    '<div id="rankList" aria-live="polite">' + esc(t("loading")) + "</div>",
+  );
+  const target = get("rankList")!;
   void fetchTop30(mode)
     .then((value) => {
-      if (!target.isConnected) return;
-      target.innerHTML =
-        value.status === "accepted"
-          ? value.entries.length
-            ? value.entries
-                .map(
-                  (row) =>
-                    '<div class="rankrow"><b>#' +
-                    row.rank +
-                    "</b><span>" +
-                    esc(row.name) +
-                    "</span><strong>" +
-                    row.score +
-                    "</strong></div>",
-                )
-                .join("")
-            : esc(t("empty"))
-          : esc(
-              t(
-                value.status === "unavailable"
-                  ? "unavailable"
-                  : value.status === "pending_retry"
-                    ? "pending"
-                    : "rejected",
-              ),
-            );
+      if (!target.isConnected || !modal.open) return;
+      if (value.status === "accepted" && value.entries.length) {
+        pagedDialog(
+          title,
+          Math.ceil(value.entries.length / 4),
+          (i) =>
+            '<div id="rankList">' +
+            value.entries
+              .slice(i * 4, i * 4 + 4)
+              .map(
+                (row) =>
+                  '<div class="rankrow"><b>#' +
+                  row.rank +
+                  "</b><span>" +
+                  esc(row.name) +
+                  "</span><strong>" +
+                  row.score +
+                  "</strong></div>",
+              )
+              .join("") +
+            "</div>",
+        );
+      } else target.textContent = rankingStatus(value.status);
     })
     .catch(() => {
       if (target.isConnected) target.textContent = t("pending");
     });
 }
 function render() {
+  app.dataset.screen = screen;
   document.documentElement.lang = settings.lang;
   document.title = t("title");
   stageElement
@@ -351,13 +462,8 @@ function render() {
       btn("settings", "settings", "ghost") +
       (mode === "experiment" ? "" : btn("ranking", "ranking", "ghost")) +
       "</div>" +
-      '<details class="rules"><summary>' +
-      t("guide") +
-      "</summary><p>" +
-      t("instructions") +
-      '</p><p class="note">' +
-      t("fiction") +
-      "</p></details></section>";
+      btn("guide", "guide", "ghost") +
+      "</section>";
     return;
   }
   if (!run) return;
@@ -406,15 +512,21 @@ function render() {
         : "") +
       "<label>" +
       t("force") +
-      '<span class="force-row"><input id="force" type="number" inputmode="numeric" min="0" max="200000" step="1" value="' +
-      settings.force +
-      '"><b>N</b></span></label>' +
+      '<span class="force-row"><input id="force" type="number" inputmode="decimal" min="0" max="' +
+      maxForceKg +
+      '" step="0.01" value="' +
+      forceKg(settings.force) +
+      '"><b title="' +
+      esc(t("forceUnit")) +
+      '">kg</b></span></label>' +
       '<input id="forceRange" aria-label="' +
       esc(t("force")) +
-      '" type="range" min="0" max="200000" step="100" value="' +
-      settings.force +
+      '" type="range" min="0" max="' +
+      maxForceKg +
+      '" step="0.01" value="' +
+      forceKg(settings.force) +
       '"><div class="delta">' +
-      [-5000, -100, 100, 5000]
+      [-500, -10, 10, 500]
         .map(
           (n) =>
             '<button data-delta="' +
@@ -515,8 +627,8 @@ function render() {
       ' pt</span></div><div class="stats">' +
       fact(t("timing"), grade) +
       fact(t("newInjury"), t(o.alive ? STATES[severityFor(row)] : "dead")) +
-      fact(t("force"), row.trial.forceN + " N") +
-      fact(t("effective"), Math.round(row.trial.effectiveForceN) + " N") +
+      fact(t("force"), formatForce(row.trial.forceN)) +
+      fact(t("effective"), formatForce(row.trial.effectiveForceN)) +
       "</div>" +
       damageView(t, o.injuryAfter, o.alive) +
       (o.escapedRoof ? "<strong>" + t("breach") + "</strong>" : "") +
@@ -593,31 +705,14 @@ function render() {
       r.history.every((x) => x.outcome.newDamage === 0)
         ? "<strong>" + t("unscathed") + "</strong>"
         : "") +
-      '<details class="rules"><summary>' +
-      t("history") +
-      " (" +
-      r.history.length +
-      ')</summary><ol class="history">' +
-      r.history.map((row, index) => {
-        const trial=row.trial;
-        const condition=trial.experiment;
-        const headline="#"+(index+1)+" · "+trial.stage.floor+"F · "+t(row.outcome.alive?"survived":"failed");
-        const facts=[t("force")+" "+trial.forceN+" N", t("effective")+" "+Math.round(trial.effectiveForceN)+" N"];
-        if(condition)facts.push(t("occupants")+" "+condition.count,t("initial")+" "+t(["healthy","mild","moderate"][condition.initial]),t("carry")+" "+t(condition.carry?"on":"off"),t("attempts")+" "+(condition.limit??t("unlimited")),t("seed")+" "+condition.seed);
-        return '<li><details class="trial-record"><summary><span>'+esc(headline)+'</span><strong>'+row.score+' pt</strong></summary><p class="note">'+facts.map(esc).join(" · ")+"</p></details></li>";
-      }).join("") +
-      "</ol></details>" +
-      (!exp
-        ? '<div class="stack"><p id="receipt" class="note">' +
-          esc(receipt) +
-          "</p><h3>" +
-          t("top30") +
-          '</h3><div id="rankList" class="note">' +
-          t("loading") +
-          "</div></div>"
-        : "") +
+      '<div class="actions">' +
+      button("history", t("history") + " (" + r.history.length + ")", "ghost") +
+      (exp ? "" : btn("showTop", "top30", "ghost")) +
+      "</div>" +
+      (exp ? "" : '<p id="receipt" class="note">' + esc(receipt) + "</p>") +
+      (exp ? "" : '<p class="note" id="rankPreview" aria-live="polite"></p>') +
       "</section>";
-    if (!exp) rankPanel(r.mode === "hard" ? "hard" : "normal", false);
+    if (!exp) updateRankPreview(r.mode === "hard" ? "hard" : "normal");
   }
 }
 function severityFor(row: RecordRow) {
@@ -631,9 +726,8 @@ function updateEffective() {
     t("effective") +
     " · " +
     (Number.isFinite(n)
-      ? Math.round(n * effectiveRatio(run.entry)).toLocaleString(settings.lang)
-      : "—") +
-    " N";
+      ? formatForce(forceNewtons(n) * effectiveRatio(run.entry))
+      : "—");
 }
 function start() {
   if (loadError) {
@@ -653,16 +747,25 @@ function prepare() {
   simulation = null;
   recording = new Recording();
   camera = 0;
+  audio.play("crouch");
+  preparationTick = 0;
   shown = preview(currentStage(), run!.entry);
   navigate("prepare");
 }
 function drop() {
   if (!run || run.active || screen !== "prepare" || !scene) return;
-  const force = input("force").valueAsNumber;
-  if (!Number.isInteger(force) || force < 0 || force > 200000) {
+  const kg = input("force").valueAsNumber;
+  if (
+    !Number.isFinite(kg) ||
+    !input("force").validity.valid ||
+    kg < 0 ||
+    kg > maxForceKg
+  ) {
+    audio.play("invalid");
     get("forceError")!.textContent = t("invalid");
     return;
   }
+  const force = forceNewtons(kg);
   settings.force = force;
   save();
   const trial = beginAttempt(run, force);
@@ -670,6 +773,7 @@ function drop() {
     floor: trial.stage.floor,
     passengers: trial.stage.passengers,
     forceN: force,
+    preparationTicks: preparationTick,
     injury: trial.entry,
   });
   recording = new Recording();
@@ -681,7 +785,7 @@ function drop() {
   skipping = false;
   camera = 0;
   audio.unlock();
-  audio.play("start");
+  audio.play("drop");
   navigate("live");
 }
 function updateHud() {
@@ -710,11 +814,13 @@ function jump() {
     modal.open
   )
     return;
-  if (simulation.jump() === "accepted") audio.play("jump");
+  audio.play(simulation.jump() === "accepted" ? "jump" : "invalid");
   updateHud();
 }
 function skipToResult() {
-  if (!simulation?.inputClosed || screen !== "live" || paused || modal.open) return;
+  if (!simulation?.inputClosed || screen !== "live" || paused || modal.open)
+    return;
+  audio.play("skip");
   skipping = true;
   updateHud();
 }
@@ -725,6 +831,10 @@ function step() {
   if (!sim || !r || !key) return;
   const terminal = sim.step();
   recording.sample(sim, Boolean(terminal));
+  if (!skipping)
+    for (const event of sim.stepEvents) {
+      if (event !== "jump") audio.play(event);
+    }
   if (terminal) {
     shown = sim.frame();
     sim.dispose();
@@ -752,19 +862,11 @@ function step() {
     navigate("attempt");
     return;
   }
-  if (!skipping) {
-    for (const event of sim.stepEvents)
-      if (
-        ["floor", "return", "ceiling", "break", "passenger", "debris"].includes(
-          event,
-        )
-      )
-        audio.play(event);
-  }
 }
 function summary() {
   if (!run) return;
   const r = run;
+  audio.play("finish");
   best = recordLocal(r);
   navigate("summary");
   if (r.mode !== "experiment")
@@ -782,6 +884,16 @@ function summary() {
 }
 function tick(now: number) {
   if (!document.hidden && !paused) {
+    if (!skipping && !(screen === "replay" && !replayPlaying))
+      audio.update(
+        screen === "live" || screen === "replay"
+          ? "fall"
+          : screen === "prepare"
+            ? "ready"
+            : screen === "home"
+              ? "lobby"
+              : "result",
+      );
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
     if (screen === "live" && simulation) {
       if (!skipping && !simulation.inputClosed && debt > 600) {
@@ -792,7 +904,9 @@ function tick(now: number) {
         // Once the jump is closed, catch up after an expensive three-rider draw.
         // Continue the same fixed steps while budgeting time for the next frame.
         const catchingUp = skipping || simulation.inputClosed;
-        const count = skipping ? 480 : Math.min(catchingUp ? 120 : 24, Math.floor(debt));
+        const count = skipping
+          ? 480
+          : Math.min(catchingUp ? 120 : 24, Math.floor(debt));
         const until = performance.now() + 8;
         for (let i = 0; i < count && simulation; i++) {
           if (i && catchingUp && performance.now() > until) break;
@@ -805,6 +919,11 @@ function tick(now: number) {
           draw();
         }
       }
+    } else if (screen === "prepare" && !modal.open && preparationTick < 60) {
+      preparationTick = Math.min(60, preparationTick + dt * 120);
+      shown.tick = Math.floor(preparationTick);
+      shown.people[0].load = preparationTick / 60;
+      draw();
     } else if (screen === "replay" && replayPlaying) {
       const end = recording.frames.at(-1)?.tick ?? 0;
       const from = replayTick;
@@ -833,6 +952,7 @@ function pauseGame() {
   paused = true;
   activePointer = null;
   audio.stop();
+  audio.play("pause");
   dialog(
     t("pause"),
     '<div class="stack">' +
@@ -847,6 +967,7 @@ function resume() {
   paused = false;
   lastTime = performance.now();
   audio.unlock();
+  audio.play("resume");
 }
 function askRetire() {
   if (run?.endReason) {
@@ -921,11 +1042,52 @@ modal.addEventListener("cancel", (e) => {
     if (!document.hidden) resume();
   }
 });
+document.addEventListener("pointerdown", () => audio.unlock(), {
+  capture: true,
+  passive: true,
+});
 document.addEventListener("click", (e) => {
+  if ((e.target as HTMLElement).closest("a,summary")) {
+    audio.unlock();
+    audio.play("click");
+  }
   const el = (e.target as HTMLElement).closest<HTMLElement>(
     "button,[data-mode]",
   );
   if (!el || el.hasAttribute("disabled")) return;
+  audio.unlock();
+  const cues: Record<string, string> = {
+    language: "open",
+    settings: "open",
+    ranking: "open",
+    guide: "open",
+    history: "open",
+    showTop: "open",
+    editExperiment: "open",
+    share: "open",
+    watch: "replay",
+    replayPlay: "replay",
+    dismiss: "back",
+    home: "back",
+    back: "back",
+    retire: "back",
+    cancelRetire: "back",
+    camera: "select",
+    saveExperiment: "select",
+    again: "start",
+  };
+  if (
+    !["start", "again", "drop", "jump", "skip", "pause", "resume"].includes(
+      el.id,
+    )
+  )
+    audio.play(
+      el.dataset.delta
+        ? "adjust"
+        : el.dataset.mode || el.dataset.lang
+          ? "select"
+          : (cues[el.id] ?? "click"),
+    );
   if (el.dataset.mode && screen === "home") {
     mode = el.dataset.mode as Mode;
     render();
@@ -942,16 +1104,36 @@ document.addEventListener("click", (e) => {
     const v = Math.max(
       0,
       Math.min(
-        200000,
+        maxForceKg,
         (input("force").valueAsNumber || 0) + Number(el.dataset.delta),
       ),
     );
-    input("force").value = String(v);
-    input("forceRange").value = String(v);
+    input("force").value = String(Number(v.toFixed(2)));
+    input("forceRange").value = input("force").value;
     updateEffective();
     return;
   }
   switch (el.id) {
+    case "guide":
+      dialog(
+        t("guide"),
+        "<p>" +
+          esc(t("instructions")) +
+          '</p><p class="note">' +
+          esc(t("fiction")) +
+          "</p>",
+      );
+      break;
+    case "history":
+      showHistory();
+      break;
+    case "showTop":
+      rankPanel(mode === "hard" ? "hard" : "normal", false);
+      break;
+    case "previousPage":
+    case "nextPage":
+      showPage?.(el.id === "nextPage" ? 1 : -1);
+      break;
     case "language":
       dialog(
         "language",
@@ -1100,6 +1282,10 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.matches("input:not([type=checkbox]),select")) {
+    audio.unlock();
+    audio.play("adjust");
+  }
   switch (el.id) {
     case "name":
       settings.name = Array.from(el.value).slice(0, 20).join("");
@@ -1108,10 +1294,12 @@ document.addEventListener("input", (e) => {
       save();
       break;
     case "forceRange":
+      get("forceError")!.textContent = "";
       input("force").value = el.value;
       updateEffective();
       break;
     case "force":
+      get("forceError")!.textContent = "";
       input("forceRange").value = el.value;
       updateEffective();
       break;
@@ -1130,6 +1318,10 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id !== "sound" && el.matches("select,[type=checkbox]")) {
+    audio.unlock();
+    audio.play("select");
+  }
   switch (el.id) {
     case "sound":
       settings.sound = el.checked;
@@ -1154,7 +1346,13 @@ document.addEventListener("change", (e) => {
 });
 ui.addEventListener("pointerdown", (e) => {
   const action = (e.target as HTMLElement).id;
-  if ((action !== "jump" && action !== "skip") || !e.isPrimary || e.button !== 0 || activePointer !== null) return;
+  if (
+    (action !== "jump" && action !== "skip") ||
+    !e.isPrimary ||
+    e.button !== 0 ||
+    activePointer !== null
+  )
+    return;
   // One press owns one action even when the jump button is replaced under the finger.
   e.preventDefault();
   activePointer = e.pointerId;

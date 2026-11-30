@@ -85,3 +85,49 @@ it.each(["subject", "subject-low"])(
     }
   },
 );
+
+it.each(["subject", "subject-low"])(
+  "plants the feet, lowers the pelvis and swings both arms on %s",
+  async (name) => {
+    const subject = createSubject(await loadGeometry(name), 0);
+    const base = {
+      x: 0,
+      y: 0,
+      z: -0.42,
+      heightM: 1.75,
+      tilt: 0,
+      pose: "stand",
+      knee: 0.08,
+    };
+    function pose(load: number, age: number) {
+      subject.draw(
+        { ...base, load, launchAge: age, pose: age < 40 ? "jump" : "stand" },
+        0,
+        0,
+      );
+      const at = (n: string) =>
+        subject.root.getObjectByName(n)!.getWorldPosition(new Vector3());
+      return {
+        hips: at("Hips"),
+        knee: at("Shin_l"),
+        foot: at("Foot_l"),
+        hands: [at("Hand_l"), at("Hand_r")],
+      };
+    }
+    try {
+      const standing = pose(0, 1000),
+        crouched = pose(1, 1000),
+        takeoff = pose(1, 18);
+      expect(standing.hips.y - crouched.hips.y).toBeGreaterThan(0.27);
+      expect(crouched.knee.z - standing.knee.z).toBeGreaterThan(0.12);
+      expect(crouched.foot.distanceTo(standing.foot)).toBeLessThan(0.025);
+      expect(takeoff.hips.y - crouched.hips.y).toBeGreaterThan(0.27);
+      for (let i = 0; i < 2; i++) {
+        expect(takeoff.hands[i].y - crouched.hands[i].y).toBeGreaterThan(0.5);
+        expect(takeoff.hands[i].z - crouched.hands[i].z).toBeGreaterThan(0.23);
+      }
+    } finally {
+      subject.dispose();
+    }
+  },
+);

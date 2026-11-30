@@ -157,7 +157,7 @@
   "deduction": "Failure penalty",
   "newInjury": "Injuries from this attempt",
   "impact": "Impact",
-  "forceUnit": "Newtons",
+  "forceUnit": "Kilogram-force equivalent",
   "fullScreen": "Full screen",
   "localOnly": "For now, records are saved on this device."
 }

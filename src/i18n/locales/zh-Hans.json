@@ -157,7 +157,7 @@
   "deduction": "失败扣分",
   "newInjury": "本次伤势",
   "impact": "碰撞",
-  "forceUnit": "牛顿",
+  "forceUnit": "折合千克力",
   "fullScreen": "全屏显示",
   "localOnly": "目前，成绩保存在此设备上。"
 }

@@ -157,7 +157,7 @@
   "deduction": "Başarısızlık nedeniyle puan kaybı",
   "newInjury": "Bu denemedeki yaralar",
   "impact": "Çarpışma",
-  "forceUnit": "Newton",
+  "forceUnit": "Kilogram-kuvvet eşdeğeri",
   "fullScreen": "Tam ekran",
   "localOnly": "Şimdilik sonuçlar bu cihazda kaydedilir."
 }

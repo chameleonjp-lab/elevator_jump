@@ -157,7 +157,7 @@
   "deduction": "失敗による減点",
   "newInjury": "今回の怪我",
   "impact": "衝突",
-  "forceUnit": "ニュートン",
+  "forceUnit": "重量キログラム相当",
   "fullScreen": "画面全体で表示",
   "localOnly": "現在、記録はこの端末に保存します。"
 }

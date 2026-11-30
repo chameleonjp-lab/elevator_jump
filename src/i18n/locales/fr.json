@@ -157,7 +157,7 @@
   "deduction": "Pénalité d’échec",
   "newInjury": "Blessures de cet essai",
   "impact": "Choc",
-  "forceUnit": "Newtons",
+  "forceUnit": "Équivalent kilogramme-force",
   "fullScreen": "Plein écran",
   "localOnly": "Pour le moment, les résultats sont enregistrés sur cet appareil."
 }

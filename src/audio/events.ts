@@ -1,69 +1,196 @@
+// Original score in sixteenth-note steps. Each pair is a bass note and an upper voice.
+const scores = {
+  lobby: {
+    beat: 0.34,
+    bass: [146.83, 116.54, 130.81, 110],
+    melody: [0, 293.66, 0, 349.23, 0, 329.63, 261.63, 0],
+  },
+  ready: {
+    beat: 0.27,
+    bass: [146.83, 146.83, 130.81, 110],
+    melody: [220, 0, 293.66, 0, 0, 261.63, 0, 196],
+  },
+  fall: {
+    beat: 0.18,
+    bass: [73.42, 77.78, 73.42, 65.41],
+    melody: [146.83, 0, 155.56, 0, 220, 0, 196, 0],
+  },
+  result: {
+    beat: 0.4,
+    bass: [130.81, 174.61, 146.83, 196],
+    melody: [261.63, 0, 329.63, 0, 392, 0, 293.66, 0],
+  },
+};
+type Music = keyof typeof scores;
+// Start/end pitch, duration, waveform and optional filtered noise for physical sounds.
+type Effect = [number, number, number, OscillatorType, number?];
+const effects: Record<string, Effect> = {
+  click: [565, 670, 0.065, "sine"],
+  select: [380, 560, 0.1, "triangle"],
+  back: [440, 270, 0.12, "sine"],
+  adjust: [610, 650, 0.045, "sine"],
+  open: [300, 475, 0.12, "triangle"],
+  pause: [470, 235, 0.16, "sine"],
+  resume: [235, 470, 0.16, "sine"],
+  skip: [480, 840, 0.11, "triangle"],
+  invalid: [166, 118, 0.15, "square"],
+  start: [293, 587, 0.22, "sine"],
+  crouch: [145, 70, 0.22, "sine", 720],
+  drop: [220, 56, 0.35, "triangle", 950],
+  jump: [105, 410, 0.18, "triangle", 1300],
+  riderJump: [145, 290, 0.13, "sine", 800],
+  pass: [790, 640, 0.055, "sine"],
+  approach: [550, 790, 0.15, "triangle"],
+  brake: [160, 45, 0.32, "sawtooth", 570],
+  floor: [114, 32, 0.31, "sine", 380],
+  return: [85, 32, 0.4, "triangle", 640],
+  ceiling: [610, 180, 0.16, "triangle", 2000],
+  break: [1080, 190, 0.35, "sawtooth", 3500],
+  passenger: [150, 64, 0.12, "sine", 420],
+  apex: [660, 392, 0.32, "sine"],
+  injury: [145, 98, 0.25, "triangle"],
+  wall: [425, 125, 0.18, "triangle", 1250],
+  debris: [1320, 390, 0.2, "square", 3100],
+  survived: [392, 523, 0.28, "sine"],
+  failed: [220, 98, 0.35, "triangle"],
+  finish: [392, 659, 0.27, "sine"],
+  replay: [350, 520, 0.11, "triangle"],
+};
 export class GameAudio {
-  private ctx: AudioContext | null = null;
-  private voices = new Set<OscillatorNode>();
+  private ctx?: AudioContext;
+  private master?: GainNode;
+  private noise?: AudioBuffer;
+  private voices = new Set<AudioScheduledSourceNode>();
+  private last = new Map<string, number>();
+  private music: Music | null = null;
+  private nextBeat = 0;
+  private step = 0;
   enabled = true;
-  volume = 0.55;
+  private level = 0.55;
+  set volume(value: number) {
+    this.level = value;
+    if (this.master && this.ctx)
+      this.master.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+  }
   unlock() {
-    if (!this.enabled) return;
+    if (!this.enabled || document.hidden) return;
     try {
-      this.ctx ??= new AudioContext();
-      void this.ctx.resume().catch(() => {});
+      if (!this.ctx) {
+        this.ctx = new AudioContext();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.level;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state !== "running") void this.ctx.resume().catch(() => {});
     } catch {
-      /* Playback is optional. */
+      /* The game can run without an audio device. */
     }
+  }
+  private envelope(
+    source: AudioScheduledSourceNode,
+    output: AudioNode,
+    at: number,
+    duration: number,
+    gain: number,
+  ) {
+    const ctx = this.ctx!,
+      env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(gain, at + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    output.connect(env);
+    env.connect(this.master!);
+    this.voices.add(source);
+    source.onended = () => {
+      this.voices.delete(source);
+      source.disconnect();
+      output.disconnect();
+      env.disconnect();
+    };
+    source.start(at);
+    source.stop(at + duration + 0.01);
+  }
+  private tone(
+    from: number,
+    to: number,
+    at: number,
+    length: number,
+    wave: OscillatorType,
+    gain: number,
+  ) {
+    const osc = this.ctx!.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + length);
+    this.envelope(osc, osc, at, length, gain);
+  }
+  private rustle(at: number, length: number, cutoff: number) {
+    const ctx = this.ctx!;
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(
+        1,
+        Math.ceil(ctx.sampleRate * 0.5),
+        ctx.sampleRate,
+      );
+      const data = this.noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter();
+    source.buffer = this.noise;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(cutoff, at);
+    filter.frequency.exponentialRampToValueAtTime(cutoff * 0.25, at + length);
+    source.connect(filter);
+    this.envelope(source, filter, at, length, 0.17);
   }
   stop() {
-    for (const s of this.voices) {
-      try {
-        s.stop();
-      } catch {}
-    }
+    for (const voice of this.voices) voice.stop();
     this.voices.clear();
+    this.last.clear();
+    this.music = null;
   }
   play(event: string) {
-    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
-    const notes: Record<string, number[]> = {
-      start: [262, 392],
-      jump: [190, 550],
-      break: [1330, 420],
-      floor: [110, 36],
-      return: [82, 30],
-      ceiling: [510, 160],
-      passenger: [132, 68],
-      debris: [1100, 620],
-      survived: [523, 659, 784],
-      failed: [277, 196],
-      click: [520],
-    };
-    const seq = notes[event];
-    if (!seq) return;
-    const ctx = this.ctx;
-    seq.forEach((f, i) => {
-      const osc = ctx.createOscillator(),
-        g = ctx.createGain(),
-        at = ctx.currentTime + i * 0.085;
-      osc.type = ["floor", "return", "break", "ceiling", "debris"].includes(
-        event,
-      )
-        ? "triangle"
-        : "sine";
-      osc.frequency.setValueAtTime(f, at);
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(
-        Math.max(0.0002, this.volume * 0.16),
-        at + 0.012,
-      );
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.21);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      this.voices.add(osc);
-      osc.onended = () => {
-        osc.disconnect();
-        g.disconnect();
-        this.voices.delete(osc);
-      };
-      osc.start(at);
-      osc.stop(at + 0.23);
-    });
+    const ctx = this.ctx,
+      cue = effects[event];
+    if (!this.enabled || !ctx || !cue || document.hidden) return;
+    const now = ctx.currentTime;
+    if (now - (this.last.get(event) ?? -1) < (event === "pass" ? 0.11 : 0.055))
+      return;
+    this.last.set(event, now);
+    const [from, to, length, wave, noise] = cue;
+    this.tone(
+      from,
+      to,
+      now,
+      length,
+      wave,
+      wave === "square" || wave === "sawtooth" ? 0.09 : 0.23,
+    );
+    if (noise) this.rustle(now, length, noise);
+    if (event === "survived" || event === "finish")
+      this.tone(to * 1.25, to * 1.5, now + 0.16, 0.26, "sine", 0.15);
+  }
+  update(track: Music) {
+    if (!this.enabled || this.ctx?.state !== "running" || document.hidden)
+      return;
+    const now = this.ctx.currentTime,
+      score = scores[track];
+    if (this.music !== track || this.nextBeat < now - 0.12) {
+      this.music = track;
+      this.step = 0;
+      this.nextBeat = now + 0.015;
+    }
+    while (this.nextBeat <= now + 0.12) {
+      const beat = this.step % 8,
+        at = Math.max(now, this.nextBeat);
+      const bass = score.bass[Math.floor(this.step / 8) % 4];
+      if (beat % 4 === 0)
+        this.tone(bass, bass, at, score.beat * 2.8, "sine", 0.085);
+      const note = score.melody[beat];
+      if (note) this.tone(note, note, at, score.beat * 1.35, "triangle", 0.048);
+      this.step++;
+      this.nextBeat += score.beat;
+    }
   }
 }
