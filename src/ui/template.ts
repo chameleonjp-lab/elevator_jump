@@ -36,10 +36,13 @@ export function fact(label: string, value: unknown) {
     "</strong></div>"
   );
 }
-export function damageView(t: T, injury: number[], alive: boolean) {
-  const parts = PARTS.map((id, i) => ({ id, n: injury[i] ?? 0 }))
+export function affectedParts(injury: number[]) {
+  return PARTS.map((id, i) => ({ id, n: injury[i] ?? 0 }))
     .filter((x) => x.n > 0.001)
     .sort((a, b) => b.n - a.n);
+}
+export function damageView(t: T, injury: number[], alive: boolean) {
+  const parts = affectedParts(injury);
   const dots = [
     [32, 9],
     [32, 18],
@@ -80,7 +83,22 @@ export function damageView(t: T, injury: number[], alive: boolean) {
     "<div><strong>" +
     esc(t(alive ? STATES[totalSeverity(injury)] : "dead")) +
     "</strong><p>" +
-    esc(parts.length ? parts.map((x) => t(x.id)).join(" · ") : t("none")) +
-    "</p></div></div>"
+    esc(
+      parts.length
+        ? parts
+            .slice(0, 2)
+            .map((x) => t(x.id))
+            .join(" · ")
+        : t("none"),
+    ) +
+    "</p></div>" +
+    (parts.length > 2
+      ? button(
+          "injuryDetails",
+          t("injuries") + " (" + parts.length + ")",
+          "ghost",
+        )
+      : "") +
+    "</div>"
   );
 }

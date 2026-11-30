@@ -185,6 +185,8 @@ test("model load failure recovers from the title without registering a run", asy
 for (const [width, height] of [
   [402, 700],
   [700, 402],
+  [852, 320],
+  [320, 568],
 ]) {
   test(
     "every control is reachable without scrolling at " + width + "x" + height,

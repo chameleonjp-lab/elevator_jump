@@ -32,7 +32,7 @@ import {
   retryPending,
 } from "./integration/lab";
 import { imageCard, shareText } from "./integration/share";
-import { button, esc, fact, damageView } from "./ui/template";
+import { button, esc, fact, damageView, affectedParts } from "./ui/template";
 
 type Screen = "home" | "prepare" | "live" | "attempt" | "summary" | "replay";
 const app = document.querySelector<HTMLElement>("#app")!,
@@ -1124,6 +1124,23 @@ document.addEventListener("click", (e) => {
           "</p>",
       );
       break;
+    case "injuryDetails": {
+      const parts = affectedParts(
+        currentRow()?.outcome.injuryAfter ?? run!.entry,
+      );
+      pagedDialog(
+        t("injuries"),
+        Math.ceil(parts.length / 6),
+        (page) =>
+          '<ul class="injury-list">' +
+          parts
+            .slice(page * 6, page * 6 + 6)
+            .map((part) => "<li>" + esc(t(part.id)) + "</li>")
+            .join("") +
+          "</ul>",
+      );
+      break;
+    }
     case "history":
       showHistory();
       break;
