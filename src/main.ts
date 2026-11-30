@@ -713,6 +713,11 @@ function jump() {
   if (simulation.jump() === "accepted") audio.play("jump");
   updateHud();
 }
+function skipToResult() {
+  if (!simulation?.inputClosed || screen !== "live" || paused || modal.open) return;
+  skipping = true;
+  updateHud();
+}
 function step() {
   const sim = simulation,
     r = run,
@@ -999,10 +1004,7 @@ document.addEventListener("click", (e) => {
       if ((e as MouseEvent).detail === 0) jump();
       break;
     case "skip":
-      if (simulation?.inputClosed && !paused) {
-        skipping = true;
-        updateHud();
-      }
+      if ((e as MouseEvent).detail === 0) skipToResult();
       break;
     case "pause":
       pauseGame();
@@ -1148,16 +1150,13 @@ document.addEventListener("change", (e) => {
   }
 });
 ui.addEventListener("pointerdown", (e) => {
-  if (
-    (e.target as HTMLElement).id === "jump" &&
-    e.isPrimary &&
-    e.button === 0 &&
-    activePointer === null
-  ) {
-    e.preventDefault();
-    activePointer = e.pointerId;
-    jump();
-  }
+  const action = (e.target as HTMLElement).id;
+  if ((action !== "jump" && action !== "skip") || !e.isPrimary || e.button !== 0 || activePointer !== null) return;
+  // One press owns one action even when the jump button is replaced under the finger.
+  e.preventDefault();
+  activePointer = e.pointerId;
+  if (action === "jump") jump();
+  else skipToResult();
 });
 for (const event of ["pointercancel", "pointerup"])
   document.addEventListener(event, (e) => {

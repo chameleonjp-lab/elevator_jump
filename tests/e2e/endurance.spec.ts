@@ -34,6 +34,8 @@ test("ten consecutive sessions, then a three-passenger 103F maximum-force flight
   await page.locator("#force").fill("200000");
   await page.locator("#drop").click();
   await page.locator("#jump").tap();
+  await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
+  await expect(page.locator("#skip")).toBeEnabled();
   await page.locator("#skip").click();
   await page.locator("#advance").click();
   await expect(page.locator(".history li")).toContainText("103F");
