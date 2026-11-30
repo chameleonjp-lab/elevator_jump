@@ -1,0 +1,12 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Model review</title><style>*{margin:0}html,body,canvas{width:100%;height:100%;display:block;overflow:hidden}</style><canvas></canvas><script type="module">
+import {createScene} from '/src/render/scene.ts'
+const view=await createScene(document.querySelector('canvas'))
+const p={x:0,y:0,z:-.42,tilt:0,pose:'stand',heightM:1.75,knee:.08,arm:.16,hip:0}
+window.show=(pose,camera,tick=0,quality='standard',count=1,amount=1)=>{
+ const person={...p,pose,knee:pose==='crouch'?amount:pose==='impact'?.85*amount:.08,arm:pose==='jump'?1.5:.16,y:pose==='escape'?3.3:pose==='jump'?.33:0}
+ const people=[person,...[-.76,.76].slice(0,count-1).map((x,i)=>({...person,x,heightM:1.64+i*.15}))];
+ view.draw({tick,cabinY:0,floor:12,events:[],people,panels:[-.8,0,.8].map(x=>({x,y:2.45,z:0,tilt:0,broken:false}))},quality,camera); return view.metrics()
+}
+window.contacts=async()=> (await import('./contact.ts')).measureContact()
+window.show('stand',0)
+</script></html>

@@ -1,0 +1,76 @@
+{
+  "upstream": {
+    "name": "MakeHuman core assets",
+    "authors": [
+      "Data Collection AB",
+      "Joel Palmius",
+      "Jonas Hauquier"
+    ],
+    "license": "CC0-1.0",
+    "licenseText": "assets/source/CC0.md",
+    "licenseUrl": "https://www.makehumancommunity.org/about/license.html",
+    "repository": "https://github.com/makehumancommunity/makehuman",
+    "revision": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+    "sourcePrefix": "makehuman/data/",
+    "sourcePaths": [
+      "3dobjs/base.obj",
+      "targets/macrodetails/asian-male-young.target",
+      "targets/expression/units/asian/",
+      "eyes/low-poly/",
+      "eyes/materials/brown_eye.png"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "public/models/subject.glb",
+      "sources": [
+        "assets/build-models.py",
+        "assets/source"
+      ],
+      "author": "MakeHuman core asset authors and Elevator Jump project",
+      "rights": "CC0 core mesh and original project clothing, rig and materials"
+    },
+    {
+      "path": "public/models/subject-low.glb",
+      "sources": [
+        "assets/build-models.py",
+        "assets/source"
+      ],
+      "author": "MakeHuman core asset authors and Elevator Jump project",
+      "rights": "CC0 core mesh and original project clothing, rig and materials"
+    },
+    {
+      "path": "public/models/cabin.glb",
+      "sources": [
+        "assets/build-models.py"
+      ],
+      "author": "Elevator Jump project",
+      "rights": "Original project geometry"
+    },
+    {
+      "path": "public/models/roof.glb",
+      "sources": [
+        "assets/build-models.py"
+      ],
+      "author": "Elevator Jump project",
+      "rights": "Original project geometry"
+    },
+    {
+      "path": "public/images/share.jpg",
+      "sources": [
+        "assets/share-card.py",
+        "docs/validation/model-views/oblique.jpg"
+      ],
+      "author": "Elevator Jump project",
+      "rights": "Game rendering; CC0 source mesh; rasterized Noto Sans CJK JP (SIL OFL 1.1)"
+    },
+    {
+      "path": "src/audio/events.ts",
+      "sources": [
+        "src/audio/events.ts"
+      ],
+      "author": "Elevator Jump project",
+      "rights": "Original synthesized sound; no third-party recording"
+    }
+  ]
+}

@@ -36,6 +36,7 @@ export interface Trial {
   reference: { tick: number; forceN: number; survivalReachable: boolean };
 }
 export interface Settled {
+  escapedRoof?: boolean;
   kind: "settled";
   alive: boolean;
   injuryAfter: number[];

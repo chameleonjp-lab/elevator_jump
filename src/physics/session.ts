@@ -41,6 +41,7 @@ interface OutcomeData {
   jumpTick: number | null;
   landingImpulse: number;
   ceilingBroken: boolean;
+  escapedRoof: boolean;
 }
 export type Outcome = OutcomeData &
   (
@@ -224,6 +225,7 @@ export function createSimulation(
       endTick: tick,
       jumpTick,
       landingImpulse: player.landing,
+      escapedRoof: player.escaped,
       ceilingBroken: panels.some((p) => p.broken),
     };
     return outcome;

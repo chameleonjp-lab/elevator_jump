@@ -1,0 +1,20 @@
+[
+  {
+    "pose": "stand",
+    "minY": -0.00028955865336285566,
+    "maxY": 1.747485315897058,
+    "roofClearance": 0.7025146841029422,
+    "handToRailSkin": 0.38576335443567494,
+    "insideRailVertices": 0,
+    "leftHandVertices": 1687
+  },
+  {
+    "pose": "brace",
+    "minY": -0.00030281619743903997,
+    "maxY": 1.6803732127151887,
+    "roofClearance": 0.7696267872848115,
+    "handToRailSkin": 3.2663024940662866e-7,
+    "insideRailVertices": 226,
+    "leftHandVertices": 1687
+  }
+]

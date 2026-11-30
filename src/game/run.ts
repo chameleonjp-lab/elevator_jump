@@ -143,7 +143,6 @@ export function changeExperiment(r: Run, e: Experiment) {
   )
     return false;
   if (!e.carry || e.initial !== r.experiment.initial) r.entry = initial(e);
-  r.seed = e.seed;
   r.experiment = { ...e };
   r.stages = [experimentStage(e)];
   return true;

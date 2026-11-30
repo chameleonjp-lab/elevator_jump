@@ -1,0 +1,261 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createRun } from "../../src/game/run";
+import type { Run } from "../../src/game/types";
+
+const approval = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock("../../ranking-manifest.json", () => ({
+  default: {
+    get enabled() {
+      return approval.enabled;
+    },
+    canonical_url: "https://game.example/",
+    client_version: "ej-1/lift-1",
+    lab: { project_url: "https://rank.example" },
+    ranking_entries: [
+      {
+        mode_id: "normal",
+        game_slug: "test-normal-v1",
+        detail_url: "https://rank.example/ranking.html?game=test-normal-v1",
+      },
+      {
+        mode_id: "hard",
+        game_slug: "test-hard-v1",
+        detail_url: "https://rank.example/ranking.html?game=test-hard-v1",
+      },
+    ],
+    play_count: { rpc: "lab_record_play_start_v1" },
+    submission: { rpc: "test_finish", timeout_ms: 100 },
+  },
+}));
+
+const fetchMock = vi.fn<typeof fetch>();
+type RequestBody = { p_play_id: string; [name: string]: unknown };
+
+function body(call = 0): RequestBody {
+  return JSON.parse(String(fetchMock.mock.calls[call][1]?.body)) as RequestBody;
+}
+
+function useStorage() {
+  const saved = new Map<string, string>();
+  const storage: Storage = {
+    get length() {
+      return saved.size;
+    },
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => {
+      saved.set(key, value);
+    },
+    removeItem: (key) => {
+      saved.delete(key);
+    },
+    clear: () => saved.clear(),
+    key: (index) => Array.from(saved.keys())[index] ?? null,
+  };
+  vi.stubGlobal("localStorage", storage);
+}
+
+function finish(
+  run: Run,
+  reason: Run["endReason"] = "gameOver",
+  score = 0,
+  clears = 0,
+) {
+  return { ...run, endReason: reason, score, clears };
+}
+
+async function adapter() {
+  return await import("../../src/integration/lab");
+}
+
+beforeEach(() => {
+  approval.enabled = true;
+  vi.resetModules();
+  vi.stubEnv("VITE_LAB_PUBLISHABLE_KEY", "sb_publishable_mock");
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (_url, request) => {
+    const data = JSON.parse(String(request?.body)) as RequestBody;
+    return data.p_result_type
+      ? Response.json({ accepted: true, play_id: data.p_play_id })
+      : Response.json(true);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  useStorage();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("Lab rankings", () => {
+  it("does not call a server or promote runs played with a disabled catalog", async () => {
+    const lab = await adapter();
+    approval.enabled = false;
+    const run = createRun("normal", "太郎", 10);
+    expect(await lab.recordRunStart(run)).toEqual({ status: "unavailable" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({
+      status: "unavailable",
+    });
+    expect(await lab.fetchTop30("normal")).toEqual({
+      status: "unavailable",
+      entries: [],
+    });
+    expect(lab.detailUrl("normal")).toBeNull();
+    approval.enabled = true;
+    await lab.retryPending();
+    expect(await lab.submitRunResult(finish(run))).toEqual({
+      status: "ineligible",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("counts anonymous starts without a name and keeps experimental play out", async () => {
+    const lab = await adapter();
+    const guest = createRun("normal", "", 4);
+    const experiment = createRun("experiment", "太郎", 5);
+    expect(await lab.recordRunStart(experiment)).toEqual({
+      status: "ineligible",
+    });
+    expect(await lab.recordRunStart(guest)).toEqual({ status: "accepted" });
+    expect(
+      await lab.submitRunResult(finish({ ...guest, name: "太郎" })),
+    ).toEqual({ status: "ineligible" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(body()).toEqual({
+      p_play_id: guest.id,
+      p_game_slug: "test-normal-v1",
+    });
+  });
+
+  it.each([
+    ["allClear", "clear", 9000, 9],
+    ["gameOver", "game_over", 0, 0],
+    ["retired", "retire", 370, 1],
+  ] as const)(
+    "sends %s once, with the name fixed at the start",
+    async (reason, result, score, clears) => {
+      const lab = await adapter();
+      const run = createRun("hard", "太郎", 4);
+      const ended = finish({ ...run, name: "" }, reason, score, clears);
+      await lab.recordRunStart(run);
+      expect(await lab.submitRunResult(ended)).toEqual({ status: "accepted" });
+      expect(await lab.submitRunResult(ended)).toEqual({ status: "accepted" });
+      expect(await lab.submitRunResult({ ...ended, score: score + 1 })).toEqual(
+        { status: "rejected" },
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(body(1)).toEqual({
+        p_display_name: "太郎",
+        p_game_slug: "test-hard-v1",
+        p_client_version: "ej-1/lift-1",
+        p_play_id: run.id,
+        p_score: score,
+        p_result_type: result,
+        p_cleared_stages: clears,
+      });
+    },
+  );
+
+  it("reuses the queued ID after interruption in two independent tabs", async () => {
+    const firstTab = await adapter();
+    const first = createRun("normal", "二人", 11);
+    const second = createRun("hard", "三人", 12);
+    fetchMock
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("network"));
+    expect(await firstTab.recordRunStart(first)).toEqual({
+      status: "pending_retry",
+    });
+    vi.resetModules();
+    const secondTab = await adapter();
+    expect(await secondTab.recordRunStart(second)).toEqual({
+      status: "pending_retry",
+    });
+    await Promise.all([firstTab.retryPending(), secondTab.retryPending()]);
+    expect(
+      fetchMock.mock.calls.slice(2).map((_, i) => body(i + 2).p_play_id),
+    ).toEqual(expect.arrayContaining([first.id, second.id]));
+    const count = fetchMock.mock.calls.length;
+    await secondTab.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(count);
+    expect(await firstTab.submitRunResult(finish(first))).toEqual({
+      status: "accepted",
+    });
+    expect(await secondTab.submitRunResult(finish(second))).toEqual({
+      status: "accepted",
+    });
+  });
+
+  it("waits for the start before sending a result and keeps the exact result for retry", async () => {
+    const lab = await adapter();
+    const run = createRun("normal", "太郎", 13);
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect(await lab.recordRunStart(run)).toEqual({ status: "pending_retry" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({
+      status: "pending_retry",
+    });
+    expect(fetchMock.mock.calls.map((_, i) => body(i).p_result_type)).toEqual([
+      undefined,
+      undefined,
+    ]);
+    await lab.retryPending();
+    expect(body(2)).toEqual(body(0));
+    expect(body(3).p_play_id).toBe(run.id);
+    expect(body(3).p_result_type).toBe("game_over");
+  });
+
+  it("rejects a hard client error and retains a mismatched receipt for retry", async () => {
+    const lab = await adapter();
+    const denied = createRun("normal", "太郎", 14);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    expect(await lab.recordRunStart(denied)).toEqual({ status: "rejected" });
+    expect(await lab.submitRunResult(finish(denied))).toEqual({
+      status: "rejected",
+    });
+    const run = createRun("normal", "太郎", 15);
+    await lab.recordRunStart(run);
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ accepted: true, play_id: denied.id }),
+    );
+    expect(await lab.submitRunResult(finish(run))).toEqual({
+      status: "pending_retry",
+    });
+    await lab.retryPending();
+    expect(body(2)).toEqual(body(3));
+  });
+
+  it("reads up to 30 best-score entries per mode, keeping ties and empty boards", async () => {
+    const lab = await adapter();
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json([
+          { rank_no: 1, display_name: "太郎", best_score: 100 },
+          { rank_no: 1, display_name: "三人", best_score: 100 },
+          { rank_no: 3, display_name: "二人", best_score: 0 },
+        ]),
+      )
+      .mockResolvedValueOnce(Response.json([]));
+    expect(await lab.fetchTop30("normal")).toEqual({
+      status: "accepted",
+      entries: [
+        { rank: 1, name: "太郎", score: 100 },
+        { rank: 1, name: "三人", score: 100 },
+        { rank: 3, name: "二人", score: 0 },
+      ],
+    });
+    expect(await lab.fetchTop30("hard")).toEqual({
+      status: "accepted",
+      entries: [],
+    });
+    expect(body()).toEqual({
+      p_game_slug: "test-normal-v1",
+      p_tab: "best",
+      p_limit: 30,
+      p_offset: 0,
+    });
+    expect(body(1).p_game_slug).toBe("test-hard-v1");
+    expect(lab.detailUrl("hard")).toContain("game=test-hard-v1");
+  });
+});
