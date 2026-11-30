@@ -1,0 +1,161 @@
+{
+  "floor": 103,
+  "seed": 11,
+  "gridMetres": 0.02,
+  "samples": [
+    {
+      "tick": 4,
+      "poses": [
+        "brace",
+        "brace",
+        "brace"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": 8.061806229896854e-8
+    },
+    {
+      "tick": 1096,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0008639270598307797
+    },
+    {
+      "tick": 1104,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0008639325288664068
+    },
+    {
+      "tick": 1112,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0008522392114626784
+    },
+    {
+      "tick": 1116,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.001231416750948372
+    },
+    {
+      "tick": 1120,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0.005721130228500015,
+      "overlapColumns": 2,
+      "minHeight": -0.002548451809604585
+    },
+    {
+      "tick": 1124,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0037560558980432868
+    },
+    {
+      "tick": 1132,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0019095158805287338
+    },
+    {
+      "tick": 1140,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.00041056000450226393
+    },
+    {
+      "tick": 1156,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0.0013628059186370223,
+      "overlapColumns": 1,
+      "minHeight": -1.3563932778348775e-7
+    },
+    {
+      "tick": 1176,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -7.108673828748469e-8
+    },
+    {
+      "tick": 1208,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -6.851835843146858e-8
+    },
+    {
+      "tick": 1256,
+      "poses": [
+        "impact",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0008422520475117046
+    },
+    {
+      "tick": 1548,
+      "poses": [
+        "aching",
+        "down",
+        "down"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -0.0019368703764360284
+    }
+  ]
+}

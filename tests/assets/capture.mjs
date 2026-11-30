@@ -18,19 +18,26 @@ try{
     await page.evaluate(([p,c])=>window.show(p,c),[pose,camera])
     await page.screenshot({path:output+name+'.jpg',type:'jpeg',quality:86})
   }
+  for(const [label,damage] of [['healthy',0],['injured',90]]){
+    await page.evaluate(n=>window.showInjury(n),damage)
+    await page.screenshot({path:output+label+'.jpg',quality:86})
+  }
   const files=await mkdtemp(tmpdir()+'/elevator-motion-')
   try{
     // Capture actual skinned frames in the test browser, then encode a compact clip.
-    for(let i=0;i<48;i++){
-      const pose=['stand','crouch','brace','impact'][Math.floor(i/12)]
-      const camera=i>=24&&i<36?5:i>=36?2:1
-      const amount=.2+.8*Math.sin((i%12)/11*Math.PI)
-      await page.evaluate(([pose,camera,i,amount])=>window.show(pose,camera,i*5,'standard',1,amount),[pose,camera,i,amount])
+    for(let i=0;i<72;i++){
+      if(i<24){
+        const amount=.1+.88*Math.sin(i/23*Math.PI)
+        await page.evaluate(([i,amount])=>window.show('crouch',1,i*4,'standard',1,amount),[i,amount])
+      }else{
+        await page.evaluate(t=>window.showCrowd(t),(i-24)/47)
+      }
       await page.screenshot({path:files+'/'+String(i).padStart(3,'0')+'.jpg',type:'jpeg',quality:80})
     }
     execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','12','-i',files+'/%03d.jpg','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',output+'gestures.mp4'])
   }finally{await rm(files,{recursive:true,force:true})}
   await writeFile(output+'contacts.json',JSON.stringify(await page.evaluate(()=>window.contacts()),null,2)+'\n')
+  await writeFile(output+'rider-contacts.json',JSON.stringify(await page.evaluate(()=>window.crowd()),null,2)+'\n')
   await page.setViewportSize({width:402,height:360})
   const results=[]
   for(const quality of ['low','standard']){

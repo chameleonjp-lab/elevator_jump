@@ -17,6 +17,7 @@ export function makeHuman(spec: Passenger, start: number, injury: number[]) {
     kneeSpeed: 0,
     attached: true,
     supported: true,
+    supportId: null as number | null,
     spent: false,
     above: false,
     escaped: false,
@@ -30,6 +31,9 @@ export function makeHuman(spec: Passenger, start: number, injury: number[]) {
     landing: 0,
     pose: "stand",
     lastImpact: -1000,
+    launchTick: -1000,
+    previousPose: "stand",
+    poseTick: -1000,
   };
 }
 export type Human = ReturnType<typeof makeHuman>;

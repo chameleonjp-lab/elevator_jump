@@ -13,40 +13,40 @@
       "count": 1,
       "width": 402,
       "height": 360,
-      "calls": 32,
-      "triangles": 25885,
-      "medianMs": 106.80000000074506,
-      "p95Ms": 148.80000000074506
+      "calls": 31,
+      "triangles": 26045,
+      "medianMs": 332.7000000011176,
+      "p95Ms": 537.3000000007451
     },
     {
       "quality": "low",
       "count": 3,
       "width": 402,
       "height": 360,
-      "calls": 62,
-      "triangles": 49867,
-      "medianMs": 163.5,
-      "p95Ms": 209.40000000037253
+      "calls": 59,
+      "triangles": 50347,
+      "medianMs": 510.6000000014901,
+      "p95Ms": 866.5
     },
     {
       "quality": "standard",
       "count": 1,
       "width": 402,
       "height": 360,
-      "calls": 32,
-      "triangles": 60154,
-      "medianMs": 163.7000000011176,
-      "p95Ms": 239.90000000037253
+      "calls": 31,
+      "triangles": 60794,
+      "medianMs": 448,
+      "p95Ms": 586.2000000011176
     },
     {
       "quality": "standard",
       "count": 3,
       "width": 402,
       "height": 360,
-      "calls": 62,
-      "triangles": 84136,
-      "medianMs": 229.69999999925494,
-      "p95Ms": 301.5
+      "calls": 59,
+      "triangles": 85096,
+      "medianMs": 561.4000000003725,
+      "p95Ms": 774
     }
   ]
 }

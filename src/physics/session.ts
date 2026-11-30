@@ -20,6 +20,7 @@ import {
 import { getReference } from "./calibration";
 import { impulse, distributeImpulse } from "./jump";
 import type { Passenger } from "./passengers";
+import { separateRiders } from "./body-contact";
 import { roofContact, roofRelativeSpeed } from "./ceiling";
 import { bodyAtRest, quietTicks } from "./settlement";
 export { getReference, healthyInjury, effectiveRatio };
@@ -157,6 +158,7 @@ export function createSimulation(
       return "closed" as const;
     h.spent = true;
     h.attached = false;
+    h.supportId = null;
     if (!h.supported || Math.abs(h.y - cabinY) > 0.04)
       return "no_contact" as const;
     const j = impulse(h.forceN, effectiveRatio(h.injury));
@@ -165,6 +167,7 @@ export function createSimulation(
     const distributed = distributeImpulse(j, massShares);
     h.vy += distributed.reduce((sum, segment) => sum + segment, 0) / h.massKg;
     h.supported = false;
+    h.launchTick = tick;
     h.kneeSpeed = -1.8;
     if (h.slotId)
       h.vx = -Math.sign(h.x) * Math.min(1.3, (j / h.massKg) * 0.024);
@@ -191,6 +194,11 @@ export function createSimulation(
         hip: h.hip,
         arm: h.arm,
         alive: h.alive,
+        injury: [...h.injury],
+        launchAge: tick - h.launchTick,
+        impactAge: tick - h.lastImpact,
+        previousPose: h.previousPose,
+        poseAge: tick - h.poseTick,
       })),
       panels: panels.map(({ x, y, z, tilt, broken }) => ({
         x,
@@ -259,6 +267,7 @@ export function createSimulation(
         p.supported = tick >= end;
       }
     }
+    const priorPoses = people.map((h) => h.pose);
     for (const h of people) {
       if (h.attached && tick < end) {
         h.y = cabinY;
@@ -318,6 +327,15 @@ export function createSimulation(
       if (h.y >= cabinY + GEOMETRY.roof) h.above = true;
       let support = cabinY;
       if (h.above && !p.broken) support += GEOMETRY.roof + 0.04;
+      const carrier = h.supportId === null ? undefined : people[h.supportId];
+      const riding =
+        carrier?.supported &&
+        Math.abs(h.z - carrier.z) < 0.29 &&
+        Math.abs(h.x - (carrier.x - Math.sin(carrier.tilt) * carrier.heightM)) <
+          0.36;
+      if (carrier && riding)
+        support = Math.max(support, carrier.y + crownHeight(carrier));
+      else h.supportId = null;
       if (h.y <= support + 0.000001 && h.vy <= cabinV + 0.0001) {
         const speed = Math.max(0, cabinV - h.vy);
         if (!h.supported || tick === end) {
@@ -367,20 +385,22 @@ export function createSimulation(
             ? "impact"
             : "down"
           : "stand"
-        : h.vy > 0
+        : h.vy - cabinV > 0
           ? "jump"
           : "fall";
     }
     for (let i = 0; i < people.length; i++)
       for (let k = i + 1; k < people.length; k++) {
         const a = people[i],
-          b = people[k],
-          dx = b.x - a.x;
-        if (Math.abs(dx) >= 0.36) continue;
+          b = people[k];
+
         const [upper, lower] = a.y > b.y ? [a, b] : [b, a];
         const crown = crownHeight(lower);
         const separation = upper.y - lower.y;
         if (
+          Math.abs(upper.x - (lower.x - Math.sin(lower.tilt) * lower.heightM)) <
+            0.36 &&
+          Math.abs(b.z - a.z) < 0.29 &&
           separation >= crown - 0.2 &&
           separation <= crown + 0.002 &&
           upper.vy <= lower.vy &&
@@ -394,6 +414,8 @@ export function createSimulation(
           upper.y = lower.y + crown;
           upper.vy = lower.vy;
           upper.supported = lower.supported;
+          upper.supportId = lower === a ? i : k;
+          if (lower.supported) upper.vx *= 0.88;
           if (lower.supported && tick >= end && lower.alive) {
             // Sustained load above a quiet standing preload is applied per second.
             const added = compressionDamage(
@@ -409,21 +431,29 @@ export function createSimulation(
           }
           continue;
         }
-        if (separation > Math.min(a.heightM, b.heightM) * 0.85) continue;
-        const sign = dx >= 0 ? 1 : -1,
-          approach = (a.vx - b.vx) * sign;
-        const penetration = 0.36 - Math.abs(dx);
-        a.x -= sign * penetration * 0.5;
-        b.x += sign * penetration * 0.5;
-        if (approach > 0) {
+        const contact = separateRiders(a, b, cabinY);
+        if (contact && contact.approach > 0) {
+          const approach = contact.approach;
           const kick = approach / (1 / a.massKg + 1 / b.massKg);
-          a.vx -= (kick / a.massKg) * sign;
-          b.vx += (kick / b.massKg) * sign;
+          a.vx -= (kick / a.massKg) * contact.nx;
+          b.vx += (kick / b.massKg) * contact.nx;
           const speed = approach + Math.abs(a.vy - b.vy) * 0.16;
           strike(a, speed, "passenger", 2.2);
           strike(b, speed, "passenger", 2.2);
         }
       }
+    // Project remaining three-body overlap without issuing a second impact.
+    if (people.length === 3) {
+      for (let pass = 0; pass < 3; pass++)
+        for (let i = 0; i < people.length; i++)
+          for (let j = i + 1; j < people.length; j++) {
+            const a = people[i],
+              b = people[j];
+            if (Math.abs(a.y - b.y) >= crownHeight(a.y < b.y ? a : b) - 0.002)
+              continue;
+            separateRiders(a, b, cabinY);
+          }
+    }
     if (
       people.some(
         (h) =>
@@ -437,15 +467,21 @@ export function createSimulation(
       people.every(bodyAtRest) &&
       panels.every((p) => !p.broken || p.supported);
     quiet = resting ? quiet + 1 : 0;
-    if (quiet >= quietTicks) {
+    if (quiet >= quietTicks - 30) {
       // Only change the visible reaction. The settled body retains its measured transform.
       for (const h of people) {
         const level = totalSeverity(h.injury);
         h.pose =
           !h.alive || level >= 3 ? "down" : level > 0 ? "aching" : "relief";
       }
-      return finish("settled");
     }
+    for (const [i, h] of people.entries()) {
+      if (h.pose !== priorPoses[i]) {
+        h.previousPose = priorPoses[i];
+        h.poseTick = tick;
+      }
+    }
+    if (quiet >= quietTicks) return finish("settled");
     return null;
   }
   return {

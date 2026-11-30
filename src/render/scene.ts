@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { fitRiderPoses } from './rider-contact'
 import { createSubject, type PersonFrame } from './subject'
 
 export interface SceneFrame {
@@ -109,12 +110,15 @@ export async function createScene(canvas:HTMLCanvasElement){
     const hero=frame.people[0],alt=hero?hero.y-frame.cabinY:0
     frame.panels.forEach((p,i)=>{if(roofs[i]){roofs[i].position.set(p.x,p.y-frame.cabinY+.021,p.z);roofs[i].rotation.z=p.tilt;roofs[i].visible=p.broken || (camera!==6 && !(camera===2 && alt>.74) && !(alt>1.02 && alt<2.45))}})
     lowHero.root.visible=false;subjects[0].root.visible=false
+    const active:Parameters<typeof fitRiderPoses>[0][number][]=[]
     subjects.forEach((standard,i)=>{
       const s=i===0 && quality==='low'?lowHero:standard
       const p=frame.people[i];s.root.visible=!!p;shadows[i].visible=!!p;wallShadows[i].visible=!!p
-      if(p){s.draw(p,frame.cabinY,frame.tick);const rise=Math.max(0,p.y-frame.cabinY)
+      if(p){s.draw(p,frame.cabinY,frame.tick);active.push({hull:s.hull,gripping:p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
         wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
+    fitRiderPoses(active)
+    active.forEach(({hull},i)=>{shadows[i].position.z=hull.root.position.z})
     shaft.position.y=-(frame.cabinY%3)+Math.floor(Math.max(0,alt)/3)*3
     const aspect=cam.aspect
     const overviewDistance=Math.max(3.38,2.73/Math.max(aspect,.1))

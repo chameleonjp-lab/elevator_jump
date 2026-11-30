@@ -36,11 +36,13 @@ def material(name,col,metal=0,rough=.62):
     return m
 skin=material('Skin • warm ochre',(.49,.265,.167)); lip=material('Vermilion',(.39,.145,.102))
 hair=material('Hair • espresso',(.024,.015,.013)); eyes=material('Sclera',(.69,.62,.51));iris=material('Iris',(.085,.042,.013));pupil=material('Pupil',(.011,.009,.008));white=material('Glass glint',(.91,.83,.62))
-fabric=material('Signal orange • twill',(.63,.142,.037)); quilt=material('Rust • seams',(.31,.055,.018))
-navy=material('Indigo • coverall',(.028,.066,.086));navyl=material('Indigo • raised seam',(.057,.106,.125))
-stripe=material('Silver • reflective tape',(.57,.67,.64),.25,.35);rubber=material('Charcoal • boot sole',(.022,.027,.027))
-leather=material('Oiled leather',(.070,.052,.039));hardware=material('Brushed nickel',(.22,.28,.29),.72,.32)
-helmet=material('Ivory • protective shell',(.82,.77,.60),.1,.36)
+fabric=material('Suit wool',(.033,.051,.081),rough=.78)
+lapel=material('Lapel satin',(.058,.084,.124),rough=.48)
+shirt=material('Oxford cotton',(.84,.86,.83),rough=.88)
+tie=material('Silk necktie',(.24,.038,.047),rough=.38)
+rubber=material('Black outsole',(.011,.014,.018))
+leather=material('Polished calfskin',(.025,.022,.023),rough=.33)
+hardware=material('Horn buttons',(.034,.030,.026),rough=.4)
 def textile(mat,seed,finish='twill'):
     # A locally generated, repeating weave. Pixel values are expressed in linear light.
     rng=np.random.default_rng(seed)
@@ -57,7 +59,7 @@ def textile(mat,seed,finish='twill'):
     image.pixels.foreach_set(rgba.astype('f').ravel());image.pack()
     node=mat.node_tree.nodes.new('ShaderNodeTexImage');node.image=image
     mat.node_tree.links.new(node.outputs['Color'],mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
-textile(fabric,734);textile(navy,410)
+textile(fabric,734)
 
 arm=bpy.data.armatures.new('Subject joints'); rig=bpy.data.objects.new('Subject',arm)
 bpy.context.collection.objects.link(rig);bpy.context.view_layer.objects.active=rig;rig.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
@@ -66,11 +68,12 @@ def bone(n,a,b,parent=None):
     eb=arm.edit_bones.new(n);eb.head=xyz(a);eb.tail=xyz(b);bones[n]=(np.array(a),np.array(b))
     if parent:eb.parent=arm.edit_bones[parent]
 pel=center('pelvis'); sh=center('spine-1'); neck=center('neck')
-bone('Hips',pel,center('spine-3'));bone('Spine',center('spine-3'),sh,'Hips');bone('Chest',sh,neck,'Spine');bone('Neck',neck,center('head'),'Chest');bone('Head',center('head'),center('head-2'),'Neck')
+bone('Hips',pel,center('spine-3'));bone('Spine',center('spine-3'),center('spine-2'),'Hips');bone('Ribcage',center('spine-2'),sh,'Spine');bone('Chest',sh,neck,'Ribcage');bone('Neck',neck,center('head'),'Chest');bone('Head',center('head'),center('head-2'),'Neck')
 for side in ['l','r']:
     j=lambda s:center(side+'-'+s)
     n=lambda s:s+'_'+side
-    for b,a,z,par in [('Thigh','upper-leg','knee','Hips'),('Shin','knee','ankle',n('Thigh')),('Foot','ankle','foot-2',n('Shin')),('UpperArm','shoulder','elbow','Chest'),('Forearm','elbow','hand',n('UpperArm')),('Hand','hand','hand-3',n('Forearm'))]:bone(n(b),j(a),j(z),par)
+    bone(n('Clavicle'),j('clavicle'),j('shoulder'),'Chest')
+    for b,a,z,par in [('Thigh','upper-leg','knee','Hips'),('Shin','knee','ankle',n('Thigh')),('Foot','ankle','foot-2',n('Shin')),('UpperArm','shoulder','elbow',n('Clavicle')),('Forearm','elbow','hand',n('UpperArm')),('Hand','hand','hand-3',n('Forearm'))]:bone(n(b),j(a),j(z),par)
     for digit in range(1,6):
         for ph in range(1,4):
             k=f'Finger{digit}_{ph}_{side}';bone(k,j(f'finger-{digit}-{ph}'),j(f'finger-{digit}-{ph+1}'),n('Hand') if ph==1 else f'Finger{digit}_{ph-1}_{side}')
@@ -194,36 +197,53 @@ for p in head.data.polygons:
             base=colour.data[vertex].color
             # Never accumulate paint across adjacent faces.
             colour.data[vertex].color=(.46-.074*wash,.245-.085*wash,.153-.034*wash,1)
-# Shell, rolled brim and raised crown ribs. Height of the finished shell is 1.75 m.
-cx=0;cz=.040
-rings('Helmet • shell',[(0,1.651,cz,.098,.125),(0,1.662,cz,.101,.129),(0,1.689,cz,.098,.121),(0,1.716,cz,.084,.094),(0,1.735,cz,.057,.064),(0,1.741,cz,.024,.036)],helmet,'Head',48)
-rings('Helmet • rolled brim',[(0,1.649,cz+.013,.102,.130),(0,1.653,cz+.016,.107,.137),(0,1.658,cz+.013,.105,.133),(0,1.660,cz,.098,.114)],helmet,'Head',48)
-for x in [0]:
-    tube('Helmet • crown rib',[(x,1.695,cz-.092),(x,1.728,cz-.063),(x,1.743 if x else 1.747,cz-.025),(x,1.743 if x else 1.747,cz+.023),(x,1.728,cz+.061),(x,1.699,cz+.091)],.003,helmet,'Head')
-# Hair below the helmet, tapering around the temples and nape.
+# A side-parted cap follows the scalp, including the crown above the hairline.
 from mathutils.bvhtree import BVHTree
 scalp=BVHTree.FromPolygons([v.co for v in head.data.vertices],[list(p.vertices) for p in head.data.polygons])
-hv=[];hf=[];segments=84
-for j in range(10):
+hv=[];hf=[];segments=80;rows=18
+for j in range(rows):
+    t=j/rows
     for k in range(segments):
-        a=2*pi*k/segments;direction=np.array([sin(a),0,cos(a)])
-        # Keep the ear exposed, sweep around the temple and lower the cut at the nape.
-        low=1.574+.077*(.5+.5*cos(a))+.028*exp(-((cos(a)+.13)/.34)**2)-.013*exp(-((cos(a)-.46)/.13)**2)
-        y=low+(1.695-low)*j/9
-        q=np.array([0,y,.043]);hit=scalp.ray_cast(Vector(xyz(q)),Vector(xyz(direction)),.23)[0]
-        v=q+direction*.074 if hit is None else np.array([hit.x,hit.z,-hit.y])+direction*.0018
+        a=2*pi*k/segments
+        low=1.569+.084*(.5+.5*cos(a))+.027*exp(-((cos(a)+.13)/.34)**2)-.014*exp(-((cos(a)-.46)/.13)**2)
+        low+=.012*cos(2*a-.8)*max(0,cos(a))+.010*sin(3*a+.4)*max(0,cos(a))
+        origin=np.array((0,1.631,.040))
+        pitch=math.atan2(low-origin[1],.091)*(1-t)+pi/2*t
+        direction=np.array((sin(a)*cos(pitch),sin(pitch),cos(a)*cos(pitch)))
+        hit=scalp.ray_cast(Vector(xyz(origin)),Vector(xyz(direction)),.24)[0]
+        v=origin+direction*.085 if hit is None else np.array((hit.x,hit.z,-hit.y))
+        volume=.0023+.008*sin(pi*t/2)+.006*t*max(0,cos(a))
+        parting=.004*exp(-((a-.47-.52*t)/.12)**2)*sin(pi*t)
+        v+=direction*(volume-parting+.0009*sin(25*a-5*t)*sin(pi*t))
+        v[0]-=.013*t*t
+        v[1]+=.016*t*t
+        if t>.72:v[1]=min(v[1],1.75-.035*(1-t)**2)
         hv.append(v)
         if j:hf.append(((j-1)*segments+k,(j-1)*segments+(k+1)%segments,j*segments+(k+1)%segments,j*segments+k))
-mesh('Close-cropped hair',hv,hf,hair,'Head')
+crown=len(hv);hv.append((-.013,1.75,.040))
+for k in range(segments):hf.append(((rows-1)*segments+k,(rows-1)*segments+(k+1)%segments,crown))
+mesh('Combed hair',hv,hf,hair,'Head')
+# Narrow swept locks follow the fitted scalp and taper into the side part.
+strand=material('Hair highlights',(.030,.021,.017),rough=.68)
+for k in range(0,segments,2):
+    lock=[]
+    for j in range(2,rows-2):
+        offset=k+3*sin(pi*j/rows)
+        idx=int(offset)%segments;frac=offset-int(offset)
+        q=(1-frac)*hv[j*segments+idx]+frac*hv[j*segments+(idx+1)%segments]
+        q[1]+=.0005
+        lock.append(q)
+    tube('Swept hair',lock,[.0002+.00065*sin(pi*i/(len(lock)-1)) for i in range(len(lock))],strand,'Head',5)
+
 # Tailor a continuous garment to the core clothing topology. Its original shoulder
 # and crotch loops stay connected when the armature bends.
-torso=['Hips','Spine','Chest']
+torso=['Hips','Spine','Ribcage','Chest']
 def clothes_weights(v):
     sg='l' if v[0]>0 else 'r'
     ar=['UpperArm_'+sg,'Forearm_'+sg,'Hand_'+sg]
-    if v[1]<.954 and abs(v[0])<.28:return ['Hips','Thigh_'+sg,'Shin_'+sg]
+    if v[1]<.888 and abs(v[0])<.28:return ['Hips','Thigh_'+sg,'Shin_'+sg]
     if abs(v[0])>.26:return ar
-    return torso+ar if abs(v[0])>.11 and v[1]>1.22 else torso
+    return torso+['Clavicle_'+sg]+ar if abs(v[0])>.11 and v[1]>1.22 else torso
 def garment(name,fs,mat,trousers):
     o,used=part(name,fs,mat,clothes_weights)
     # Subdivide the garment before introducing folds so the knee and elbows retain
@@ -235,17 +255,21 @@ def garment(name,fs,mat,trousers):
     for v,co,no in zip(data.vertices,coords,norms):
         x,yy,y=co;z=-yy
         if trousers:
-            allowance=.012+.015*exp(-((y-.26)/.19)**2)
+            allowance=.011+.010*exp(-((y-.26)/.19)**2)
             knee=exp(-((y-.46)/.093)**2);cuff=exp(-((y-.17)/.074)**2)
             diagonal=sin(y*109+abs(x)*41+z*15)
-            folds=(.0075*knee+.008*cuff)*diagonal+.0035*exp(-((y-.76)/.15)**2)*sin(y*50+abs(x)*57-z*19)
+            folds=(.0035*knee+.0035*cuff)*diagonal+.0035*exp(-((y-.76)/.15)**2)*sin(y*50+abs(x)*57-z*19)
             co.z-=.032*exp(-(x/.088)**2-((y-.80)/.135)**2)
         else:
             elbow=exp(-((abs(x)-.32)/.12)**2-((y-1.215)/.095)**2)
             waist=exp(-((y-.977)/.114)**2-(x/.22)**4)
-            allowance=.019+.012*waist
-            folds=.0065*elbow*sin(y*126+abs(x)*50-z*22)+.008*waist*sin(y*83+abs(x)*23+z*10)
+            allowance=.018+.006*waist
+            folds=.0065*elbow*sin(y*126+abs(x)*50-z*22)+.0028*waist*sin(y*83+abs(x)*23+z*10)
             folds+=.003*sin(77*x+z*10)*exp(-((y-1.18)/.23)**2-(x/.20)**4)
+        if not trousers and y>1.36 and abs(x)<.22:
+            # Slope the inner shoulder down to the neckline under the collar.
+            inward=np.clip((.22-abs(x))/.135,0,1)
+            co.z-=inward*np.clip((y-1.36)/.09,0,1)*.067
         v.co=co+no*(allowance+folds)
     data.update()
     uv=data.uv_layers.new(name='Twill')
@@ -257,14 +281,14 @@ def garment(name,fs,mat,trousers):
 pants=[];jacket=[]
 for f in faces['helper-tights']:
     x,y,z=vs[f].mean(0)
-    if .112<y<.938 and abs(x)<.29:pants.append(f)
-    if y>.903 and y<1.465 and not (y>1.421 and abs(x)<.082 and z>.008):
+    if .076<y<.968 and abs(x)<.29:pants.append(f)
+    if y>.867 and y<1.465 and not (y>1.421 and abs(x)<.082 and z>.008):
         # The helper also includes hands. Trim sleeves at the wrist along the arm axis.
         arm_axis=center(('l' if x>0 else 'r')+'-hand')-center(('l' if x>0 else 'r')+'-elbow')
         along=np.dot(np.array([x,y,z])-center(('l' if x>0 else 'r')+'-elbow'),arm_axis)/np.dot(arm_axis,arm_axis)
-        if abs(x)<.238 or along<.94:jacket.append(f)
-trousers=garment('Trousers • articulated seat and knee',pants,navy,True)
-jacket_obj=garment('Field jacket • continuous shoulders',jacket,fabric,False)
+        if (abs(x)<.238 or along<.94) and (y>1.075 or abs(x)>.212):jacket.append(f)
+trousers=garment('Trousers • articulated seat and knee',pants,fabric,True)
+jacket_obj=garment('Single-breasted jacket',jacket,fabric,False)
 from mathutils.bvhtree import BVHTree
 def surface(o):
     tr=BVHTree.FromPolygons([v.co for v in o.data.vertices],[list(p.vertices) for p in o.data.polygons])
@@ -272,85 +296,82 @@ def surface(o):
         hit=tr.ray_cast(Vector((x,-1,y)),Vector((0,1,0)))[0]
         return -hit.y+.0017 if hit else None
     return point
-jfront=surface(jacket_obj);pfront=surface(trousers)
-def patch(name,project,outline,mat,group):
-    pts=[]
-    for x,y in outline:
-        z=project(x,y)
-        if z is None:return
-        pts.append((x,y,z))
-    return mesh(name,pts,[tuple(range(len(pts)))],mat,group)
-def stitch(name,project,points,mat,group,r=.002):
-    path=[(x,y,project(x,y)) for x,y in points]
-    if all(v[2] is not None for v in path):tube(name,path,r,mat,group)
-def rect(name,project,x0,x1,y0,y1,mat,group,n=12):
-    for i in range(n):
-        a=x0+(x1-x0)*i/n;b=x0+(x1-x0)*(i+1)/n
-        patch(name,project,[(a,y0),(b,y0),(b,y1),(a,y1)],mat,group)
-rings('Stand collar',[(0,1.415,.019,.094,.079),(0,1.449,.026,.086,.073),(0,1.475,.034,.079,.070)],navy,['Chest','Neck'])
-# The tape, pockets, placket and fine stitches follow the finished jacket surface.
-for y in [1.158,1.181]:rect('Reflective tape',jfront,-.153,.153,y,y+.012,stripe,torso,28)
-for sx in [-1,1]:
-    group=torso
-    rect('Chest pocket',jfront,sx*.037,sx*.112,1.232,1.296,quilt,group)
-    rect('Pocket flap',jfront,sx*.033,sx*.118,1.286,1.301,navy,group)
-    stitch('Pocket stitching',jfront,[(sx*t,1.238) for t in [.041,.055,.07,.085,.104]],fabric,group,.0012)
-    stitch('Shoulder yoke',jfront,[(sx*.047,1.38),(sx*.082,1.374),(sx*.116,1.371),(sx*.152,1.366),(sx*.178,1.36)],quilt,group,.0022)
-    stitch('Waist pocket opening',jfront,[(sx*.085,1.002),(sx*.098,1.017),(sx*.113,1.036),(sx*.13,1.056)],navy,group,.0045)
-stitch('Storm flap',jfront,[(.003,float(y)) for y in np.linspace(.94,1.424,40)],quilt,torso,.004)
-stitch('Zipper teeth',jfront,[(.005,float(y)) for y in np.linspace(.94,1.424,40)],hardware,torso,.0012)
+# A suit jacket hangs from the waist over both hips. The hem has its own
+# continuous edge so there is clear daylight below the jacket when crouching.
+coat_rows=[
+    (.835,.175,.151,.010),(.848,.179,.153,.010),(.890,.177,.150,.010),
+    (.970,.158,.135,.012),(1.035,.150,.132,.016),(1.115,.157,.143,.016),
+    (1.205,.179,.157,.020),(1.293,.187,.152,.020),(1.345,.186,.143,.020),
+    (1.382,.171,.126,.020),(1.412,.131,.103,.023),(1.438,.079,.074,.030),
+    (1.452,.062,.061,.035)]
+coat=rings('Tailored jacket body',[(0,y,z,rx,rz) for y,rx,rz,z in coat_rows],fabric,torso,64)
+# Match the projection used for the lapel to the outermost layer at the shoulder.
+coatfront=surface(coat);sleevefront=surface(jacket_obj)
+def jfront(x,y):
+    hits=[z for z in (coatfront(x,y),sleevefront(x,y)) if z is not None]
+    return max(hits) if hits else None
+
+# Horizontal rows conform the shirt opening and both notched lapels to the chest.
+def facing(name,rows,mat,lift=.002):
+    points=[];polys=[];cols=7
+    dense=[rows[0]]
+    for a,b in zip(rows,rows[1:]):
+        steps=max(1,math.ceil((b[0]-a[0])/.008))
+        dense.extend(tuple(u+(v-u)*i/steps for u,v in zip(a,b)) for i in range(1,steps+1))
+    for j,(y,left,right) in enumerate(dense):
+        for k in range(cols):
+            x=left+(right-left)*k/(cols-1)
+            z=jfront(x,y)
+            if z is None:
+                # The open neck is filled by the shirt collar underneath.
+                z=.035+.061*math.sqrt(max(0,1-(x/.066)**2))
+            points.append((x,y,z+lift))
+            if j and k:
+                i=j*cols+k
+                polys.append((i-cols-1,i-cols,i,i-1))
+    mesh(name,points,polys,mat,torso)
+
+rings('Shirt neckband',[(0,1.438,.019,.094,.075),(0,1.454,.019,.085,.070),(0,1.476,.021,.067,.062)],shirt,['Chest','Neck'])
+facing('Shirt front',[(1.126,-.008,.008),(1.22,-.033,.033),(1.32,-.058,.058),(1.409,-.079,.079),(1.440,-.063,.063),(1.452,-.058,.058),(1.460,-.048,.048)],shirt)
+facing('Tie blade',[(1.143,-.002,.002),(1.165,-.018,.018),(1.275,-.016,.016),(1.397,-.009,.009),(1.436,-.010,.010)],tie,.006)
+facing('Four-in-hand knot',[(1.420,-.008,.008),(1.441,-.018,.018),(1.447,-.014,.014)],tie,.009)
+for sg in [1,-1]:
+    def panel(name,rows,mat,lift):
+        facing(name,[(y,min(sg*l,sg*r),max(sg*l,sg*r)) for y,l,r in rows],mat,lift)
+    panel('Shirt collar point',[(1.386,.040,.043),(1.416,.009,.066),(1.454,.039,.056)],shirt,.010)
+    panel('Notched lapel',[(1.121,.001,.009),(1.205,.022,.070),(1.323,.049,.118),
+          (1.358,.058,.126),(1.367,.060,.099),(1.385,.065,.111),(1.436,.051,.081)],lapel,.005)
+    panel('Jetted pocket',[(1.012,.067,.142),(1.023,.067,.142)],lapel,.004)
+facing('Breast welt',[(1.290,.077,.134),(1.301,.077,.134)],lapel,.006)
+facing('Overlapping jacket front',[(.846,.016,.020),(.92,.009,.012),(1.03,.008,.011),(1.126,.003,.006)],lapel,.002)
+for y in [1.109,1.031]:
+    orb('Jacket button',(.012,y,jfront(.012,y)+.005),(.007,.007,.0035),hardware,torso,12)
 for side,sg in [('l',1),('r',-1)]:
     b=lambda s:s+'_'+side
-    hip=center(side+'-upper-leg');knee=center(side+'-knee');ankle=center(side+'-ankle')
-    # Articulated kneepad seams and a gusseted upper-thigh pocket.
-    for y in [.411,.513]:
-        stitch('Double knee topstitch',pfront,[(sg*(.116+t*.074),y-.012*sin(t*pi)) for t in np.linspace(0,1,10)],navyl,[b('Thigh'),b('Shin')],.0021)
-    a=sg*.098;e=sg*.169
-    rect('Work trouser patch pocket',pfront,a,e,.585,.713,navyl,b('Thigh'))
-    rect('Cargo pocket flap',pfront,a,e,.692,.718,navy,b('Thigh'))
-    stitch('Pocket centre pleat',pfront,[(sg*.135,y) for y in np.linspace(.596,.69,8)],navy,b('Thigh'),.003)
-    x=ankle[0];z=ankle[2]
-    boot=rings('Safety boot '+side,[(x,.013,z+.055,.077,.148),(x,.038,z+.059,.077,.149),(x,.064,z+.058,.074,.14),(x,.085,z+.047,.068,.119),(x,.10,z+.026,.065,.094),(x,.131,z+.005,.063,.077),(x,.153,z,.065,.072)],leather,b('Foot'),32)
-    rings('Lug sole '+side,[(x,0,z+.06,.077,.148),(x,.009,z+.061,.08,.153),(x,.024,z+.061,.079,.15),(x,.028,z+.061,.075,.146)],rubber,b('Foot'),32)
-    rings('Padded boot cuff',[(x,.127,z+.006,.065,.079),(x,.148,z+.004,.068,.077),(x,.157,z+.003,.065,.074)],rubber,b('Foot'),26)
-    boot_tree=BVHTree.FromPolygons([v.co for v in boot.data.vertices],[list(p.vertices) for p in boot.data.polygons])
-    def upper(dx,dz,offset=.002):
-        hit=boot_tree.ray_cast(Vector((x+dx,-z-dz,.30)),Vector((0,0,-1)))[0]
-        return (x+dx,hit.z+offset if hit else .10,z+dz)
-    toe=[upper(t*.058,.150-.035*t*t) for t in np.linspace(-1,1,15)]
-    tube('Toe cap welt',toe,.0023,rubber,b('Foot'))
-    tongue=[upper(-.028,.068,.004),upper(.028,.068,.004),upper(.022,.122,.004),upper(-.022,.122,.004)]
-    mesh('Boot tongue',tongue,[(0,1,2,3)],rubber,b('Foot'))
+    ankle=center(side+'-ankle');x=ankle[0];z=ankle[2]
+    shoe=rings('Oxford upper '+side,[(x,.014,z+.048,.062,.133),(x,.034,z+.052,.067,.139),
+        (x,.055,z+.05,.065,.133),(x,.073,z+.033,.060,.109),
+        (x,.094,z+.005,.053,.076),(x,.112,z-.004,.051,.065)],leather,b('Foot'),32)
+    rings('Leather sole '+side,[(x,0,z+.05,.066,.138),(x,.012,z+.05,.069,.142),
+        (x,.018,z+.05,.067,.14)],rubber,b('Foot'),32)
+    tree=BVHTree.FromPolygons([v.co for v in shoe.data.vertices],[list(p.vertices) for p in shoe.data.polygons])
     for i in range(4):
-        dz=.132-i*.013
-        for sign in [-1,1]:
-            path=[upper(sign*.030,dz,.004),upper(0,dz-.007,.006),upper(-sign*.032,dz-.013,.004)]
-            tube('Boot laces',path,.0025,navyl,b('Foot'))
-            orb('Boot eyelet',upper(sign*.032,dz,.0025),(.004,.002,.004),hardware,b('Foot'),10)
-    sh=center(side+'-shoulder');el=center(side+'-elbow');wr=center(side+'-hand')
-    def ap(t):return sh+(el-sh)*min(t,1)+(wr-el)*max(t-1,0)
-    apool=[b('UpperArm'),b('Forearm')]
-    # Project circumferential tape onto the deformed sleeve.
-    tr=BVHTree.FromPolygons([v.co for v in jacket_obj.data.vertices],[list(p.vertices) for p in jacket_obj.data.polygons])
-    for t in [.63,.73]:
-        vv=[];ff=[]
-        axis=(el-sh)/np.linalg.norm(el-sh);u=np.cross(axis,[0,0,1]);u/=np.linalg.norm(u);v=np.cross(axis,u)
-        for t2 in [t,t+.05]:
-            c=ap(t2)
-            for k in range(40):
-                direction=cos(2*pi*k/40)*u+sin(2*pi*k/40)*v
-                hit=tr.ray_cast(Vector(xyz(c+direction*.17)),Vector(xyz(-direction)),.23)[0]
-                q=c+direction*.070 if hit is None else np.array((hit.x,hit.z,-hit.y)) +direction*.0014
-                vv.append(q)
-        ff=[(i,(i+1)%40,40+(i+1)%40,40+i) for i in range(40)]
-        mesh('Sleeve safety tape',vv,ff,stripe,apool)
-    tube('Elastic cuff '+side,[ap(1.85),ap(1.94),ap(2.01)],[.049,.047,.040],navy,b('Forearm'),24)
+        dz=.059+i*.012
+        path=[]
+        for dx in [-.020,0,.020]:
+            hit=tree.ray_cast(Vector((x+dx,-z-dz,.2)),Vector((0,0,-1)))[0]
+            path.append((x+dx,hit.z+.002,z+dz))
+        tube('Oxford laces',path,.0016,rubber,b('Foot'),8)
+    elbow=center(side+'-elbow');wrist=center(side+'-hand')
+    sleeve_axis=wrist-elbow
+    tube('Cotton cuff '+side,[elbow+sleeve_axis*.922,elbow+sleeve_axis*.99],
+         [.041,.038],shirt,b('Forearm'),24)
 # Merge compatible surfaces to reduce the number of scene nodes. Material primitives
 # stay separate in glTF, while one skeleton drives all items and the facial morphs.
 bpy.ops.object.select_all(action='DESELECT')
 items=[o for o in bpy.context.scene.objects if o.type=='MESH' and o!=head]
 for obj in items:obj.select_set(True)
-bpy.context.view_layer.objects.active=items[0];bpy.ops.object.join();bpy.context.object.name='Uniform and accessories'
+bpy.context.view_layer.objects.active=items[0];bpy.ops.object.join();bpy.context.object.name='Tailored suit and accessories'
 def export(name):
     bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',export_animations=False,export_yup=True,export_all_influences=False,export_materials='EXPORT',export_cameras=False,export_lights=False)
 export('subject')

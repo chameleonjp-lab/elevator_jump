@@ -41,3 +41,14 @@ it("detects an actual passenger contact on a reproducible three-body trajectory"
   );
   expect(a.events.has("passenger")).toBe(true);
 });
+
+it("settles the 300-floor pileup when a fallen carrier's head leaves the rider's feet", () => {
+  const sim = createSimulation({
+    floor: 300,
+    forceN: 0,
+    injury: healthyInjury(),
+    passengers: generatePassengers(4, 1, 3, 300),
+  });
+  while (!sim.closed) sim.step();
+  expect(sim.outcome?.kind).toBe("settled");
+});

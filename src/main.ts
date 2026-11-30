@@ -784,15 +784,18 @@ function tick(now: number) {
   if (!document.hidden && !paused) {
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
     if (screen === "live" && simulation) {
-      if (!skipping && debt > 600) {
+      if (!skipping && !simulation.inputClosed && debt > 600) {
         debt = 0;
         pauseGame();
       } else {
         if (!skipping) debt += dt * 120;
-        const count = skipping ? 480 : Math.min(24, Math.floor(debt));
+        // Once the jump is closed, catch up after an expensive three-rider draw.
+        // Continue the same fixed steps while budgeting time for the next frame.
+        const catchingUp = skipping || simulation.inputClosed;
+        const count = skipping ? 480 : Math.min(catchingUp ? 120 : 24, Math.floor(debt));
         const until = performance.now() + 8;
         for (let i = 0; i < count && simulation; i++) {
-          if (skipping && performance.now() > until) break;
+          if (i && catchingUp && performance.now() > until) break;
           if (!skipping) debt--;
           step();
         }
