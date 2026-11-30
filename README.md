@@ -8,5 +8,7 @@
 | --- | --- |
 | [要件仕様書](docs/superpowers/specs/2026-12-01-elevator-jump-requirements.md) | 確定したルール、今回補った設計、受け入れ条件 |
 | [実装計画書](docs/superpowers/plans/2026-12-01-elevator-jump-implementation.md) | 作業順、変更予定ファイル、確認方法、公開までの判断条件 |
+| [敵対的検証・修正記録](docs/reviews/2026-12-01-adversarial-review.md) | 初版から見つかった12件の問題と修正内容 |
+| [実験場連携の調査記録](docs/reference/lab-integration-evidence.md) | 既存の送信・順位表との対応、実装前に確認する制約 |
 
 決定済みの内容と調整中の数値を分けて記載しています。文書の日付は日本時間です。
