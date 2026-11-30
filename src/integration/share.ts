@@ -20,9 +20,9 @@ export function shareText(t: T, mode: string, run?: Run) {
   } else lines.push(t("tagline"));
   lines.push("#エレベータージャンプ");
   const base =
-    import.meta.env.VITE_PUBLIC_URL ??
+    import.meta.env.VITE_PUBLIC_URL?.trim() ||
     "https://chameleonjp-lab.github.io/elevator_jump/";
-  lines.push(base);
+  lines.push(base.replace(/\/+$/, "") + "/");
   return lines.join("\n");
 }
 export function imageCard(

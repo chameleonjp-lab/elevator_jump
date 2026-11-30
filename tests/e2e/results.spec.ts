@@ -1,3 +1,4 @@
+import { publishedGameUrl } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 
@@ -52,6 +53,7 @@ test(
       .route("https://x.com/**", (route) =>
         route.fulfill({ body: "Composer test" }),
       );
+    const publicUrl = await publishedGameUrl(page);
     async function compose() {
       const next = page.waitForEvent("popup");
       await page.locator("#share").click();
@@ -62,9 +64,7 @@ test(
       expect(url.origin + url.pathname).toBe("https://x.com/intent/tweet");
       const text = url.searchParams.get("text")!;
       expect(text).toContain("#エレベータージャンプ");
-      expect(text).toContain(
-        "https://chameleonjp-lab.github.io/elevator_jump/",
-      );
+      expect(text.split("\n").at(-1)).toBe(publicUrl);
       return text;
     }
     const home = await compose();

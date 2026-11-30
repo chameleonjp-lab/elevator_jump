@@ -1,3 +1,4 @@
+import { publishedGameUrl } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 async function home(page: Page) {
@@ -50,8 +51,8 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   expect(dest.origin + dest.pathname).toBe("https://x.com/intent/tweet");
   expect(dest.searchParams.get("text")).toContain("実験");
   expect(dest.searchParams.get("text")).toContain("#エレベータージャンプ");
-  expect(dest.searchParams.get("text")).toContain(
-    "https://chameleonjp-lab.github.io/elevator_jump/",
+  expect(dest.searchParams.get("text")?.split("\n").at(-1)).toBe(
+    await publishedGameUrl(page),
   );
   await page
     .context()
