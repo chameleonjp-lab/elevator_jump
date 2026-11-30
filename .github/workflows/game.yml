@@ -1,0 +1,67 @@
+name: Build and verify Elevator Jump
+on:
+  pull_request:
+    branches: [docs/bootstrap]
+  push:
+    branches: [docs/bootstrap]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:physics
+      - run: npm run test:integration
+      - run: npm run test:assets
+      - name: Read the configured public URL
+        id: pages
+        if: github.event_name == 'push'
+        uses: actions/configure-pages@v5
+      - run: npm run build
+        env:
+          VITE_PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+      - name: Keep browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 5
+      - name: Keep the verified game
+        uses: actions/upload-artifact@v4
+        with:
+          name: elevator-jump-game
+          path: dist
+      - name: Prepare Pages release
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: elevator-jump-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy verified game
+        id: deployment
+        uses: actions/deploy-pages@v4

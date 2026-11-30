@@ -1,0 +1,102 @@
+[
+  {
+    "floor": 2,
+    "forceN": 4341,
+    "tick": 93,
+    "alive": true,
+    "endTick": 225,
+    "cause": "none",
+    "breakTick": null,
+    "apexM": 3
+  },
+  {
+    "floor": 2,
+    "forceN": 200000,
+    "tick": 0,
+    "alive": false,
+    "endTick": 8664,
+    "cause": "return",
+    "breakTick": 1,
+    "apexM": 5920.045
+  },
+  {
+    "floor": 5,
+    "forceN": 8951,
+    "tick": 187,
+    "alive": true,
+    "endTick": 340,
+    "cause": "none",
+    "breakTick": null,
+    "apexM": 12
+  },
+  {
+    "floor": 5,
+    "forceN": 200000,
+    "tick": 0,
+    "alive": false,
+    "endTick": 8667,
+    "cause": "return",
+    "breakTick": 1,
+    "apexM": 5929.045
+  },
+  {
+    "floor": 30,
+    "forceN": 24100,
+    "tick": 505,
+    "alive": true,
+    "endTick": 671,
+    "cause": "none",
+    "breakTick": null,
+    "apexM": 87
+  },
+  {
+    "floor": 30,
+    "forceN": 200000,
+    "tick": 0,
+    "alive": false,
+    "endTick": 8694,
+    "cause": "return",
+    "breakTick": 1,
+    "apexM": 6004.045
+  },
+  {
+    "floor": 103,
+    "forceN": 45199,
+    "tick": 947,
+    "alive": true,
+    "endTick": 1137,
+    "cause": "none",
+    "breakTick": null,
+    "apexM": 306
+  },
+  {
+    "floor": 103,
+    "forceN": 200000,
+    "tick": 0,
+    "alive": false,
+    "endTick": 8760,
+    "cause": "return",
+    "breakTick": 1,
+    "apexM": 6223.045
+  },
+  {
+    "floor": 300,
+    "forceN": 77386,
+    "tick": 1622,
+    "alive": true,
+    "endTick": 1811,
+    "cause": "ceiling",
+    "breakTick": 1623,
+    "apexM": 897
+  },
+  {
+    "floor": 300,
+    "forceN": 200000,
+    "tick": 0,
+    "alive": false,
+    "endTick": 8968,
+    "cause": "return",
+    "breakTick": 1,
+    "apexM": 6814.045
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "schema_version": "chameleonjp-ranking-manifest-v1",
+  "game_id": "elevator_jump",
+  "title": "エレベータージャンプ",
+  "description": "落下するエレベーターの中でジャンプして生還を目指すゲーム。",
+  "share_text": "エレベータージャンプ",
+  "canonical_url": null,
+  "release_date": null,
+  "client_version": "ej-1/lift-1",
+  "submission_mode": "shared",
+  "enabled": false,
+  "lab": { "representative_slug": null, "project_url": "https://mlpnjgezrnhdxsxolyzj.supabase.co" },
+  "player_name": { "required_before_start": false, "min_length": 1, "max_length": 20, "storage_key": "elevator-jump:1:settings" },
+  "play_count": { "count_at": "start", "rpc": "lab_record_play_start_v1", "idempotency": true },
+  "submission": { "rpc": null, "automatic": true, "idempotency": true, "timeout_ms": 8000 },
+  "ranking_entries": [
+    {
+      "mode_id": "normal", "game_slug": null, "detail_url": null,
+      "title": "エレベータージャンプ（ノーマル）", "display_order": null,
+      "top_ranking_type": "best", "score_order": "desc", "score_unit": "点",
+      "score_scale": 1, "score_decimals": 0,
+      "score_label": "スコア", "first_score_label": "初回スコア", "best_score_label": "自己ベスト",
+      "score_min": 0, "score_max": 9000, "ranked_results": ["clear", "game_over", "retire"]
+    },
+    {
+      "mode_id": "hard", "game_slug": null, "detail_url": null,
+      "title": "エレベータージャンプ（ハード）", "display_order": null,
+      "top_ranking_type": "best", "score_order": "desc", "score_unit": "点",
+      "score_scale": 1, "score_decimals": 0,
+      "score_label": "スコア", "first_score_label": "初回スコア", "best_score_label": "自己ベスト",
+      "score_min": 0, "score_max": 9000, "ranked_results": ["clear", "game_over", "retire"]
+    }
+  ]
+}

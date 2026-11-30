@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { readFileSync,existsSync,statSync } from 'node:fs'
+import { resolve } from 'node:path'
+const root=resolve(import.meta.dirname,'..')
+const file=(name:string)=>readFileSync(resolve(root,name))
+const json=(name:string)=>JSON.parse(file(name).toString())
+interface Accessor {count:number;min:number[];max:number[]}
+interface Primitive {indices:number;attributes:Record<string,number>}
+interface Model {
+  asset:{version:string};nodes:{name:string}[];meshes:{primitives:Primitive[];extras?:{targetNames:string[]}}[]
+  skins?:{joints:number[]}[];accessors:Accessor[];buffers:{byteLength:number}[]
+}
+function readGlb(name:string){
+  const bytes=file('public/models/'+name+'.glb')
+  assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(4),2)
+  assert.equal(bytes.readUInt32LE(8),bytes.length);assert.equal(bytes.toString('ascii',16,20),'JSON')
+  const end=20+bytes.readUInt32LE(12)
+  const model:Model=JSON.parse(bytes.toString('utf8',20,end))
+  assert.equal(model.asset.version,'2.0');assert.equal(bytes.toString('ascii',end+4,end+7),'BIN')
+  assert(bytes.length-end-8 >= model.buffers[0].byteLength)
+  const primitives=model.meshes.flatMap(m=>m.primitives)
+  const positions=primitives.map(p=>model.accessors[p.attributes.POSITION])
+  const bounds=[0,1,2].map(axis=>[Math.min(...positions.map(a=>a.min[axis])),Math.max(...positions.map(a=>a.max[axis]))])
+  const triangles=primitives.reduce((sum,p)=>sum+model.accessors[p.indices].count/3,0)
+  console.log(name,{bytes:bytes.length,triangles,primitives:primitives.length,bounds})
+  return {model,bounds,primitives}
+}
+const human=readGlb('subject'),cabin=readGlb('cabin'),roof=readGlb('roof')
+const compact=readGlb('subject-low')
+assert.equal(compact.model.skins![0].joints.length,human.model.skins![0].joints.length)
+assert.deepEqual(compact.model.meshes.flatMap(m=>m.extras?.targetNames??[]),human.model.meshes.flatMap(m=>m.extras?.targetNames??[]))
+const near=(actual:number,predicted:number,tolerance:number)=>assert(Math.abs(actual-predicted)<=tolerance,`${actual} differs from ${predicted}`)
+near(human.bounds[1][0],0,.001);near(human.bounds[1][1],1.75,.001)
+near(cabin.bounds[1][0],-.12,.001);near(cabin.bounds[1][1],2.45,.001)
+near(roof.bounds[0][1]-roof.bounds[0][0],.79,.001);near(roof.bounds[2][1]-roof.bounds[2][0],1.988,.001)
+const joints=new Set(human.model.skins![0].joints.map(j=>human.model.nodes[j].name))
+const required=['Head','Neck','Chest','Spine','Hips']
+for(const side of ['l','r']){
+  for(const limb of ['UpperArm','Forearm','Hand','Thigh','Shin','Foot'])required.push(limb+'_'+side)
+  for(let finger=1;finger<=5;finger++)for(let joint=1;joint<=3;joint++)required.push(`Finger${finger}_${joint}_${side}`)
+}
+for(const name of required)assert(joints.has(name),'missing '+name)
+for(const p of human.primitives)assert('JOINTS_0' in p.attributes && 'WEIGHTS_0' in p.attributes)
+const targets=human.model.meshes.flatMap(m=>m.extras?.targetNames??[])
+for(const name of ['Fear','Effort','Pain','Relief','Blink'])assert(targets.includes(name))
+const manifest=json('assets/manifest.json')
+assert.equal(manifest.upstream.license,'CC0-1.0');assert(existsSync(resolve(root,manifest.upstream.licenseText)))
+for(const asset of manifest.artifacts){
+  for(const path of [asset.path,...asset.sources])assert(existsSync(resolve(root,path)),'missing '+path)
+  assert(asset.author && asset.rights)
+}
+const review='docs/validation/model-views/'
+for(const name of ['cabin','above','oblique','front','profile','face','grip','escape','crouch','jump','impact','relief']){
+  const data=file(review+name+'.jpg');assert.equal(data.readUInt16BE(),0xffd8);assert(data.length>3000)
+}
+assert(statSync(resolve(root,review+'gestures.mp4')).size>10000)
+const contacts=json(review+'contacts.json')
+for(const sample of contacts)near(sample.minY,0,.003)
+const grip=contacts.find((s:{pose:string})=>s.pose==='brace')
+assert(grip.handToRailSkin<.002 && grip.insideRailVertices>0)
+console.log('Rig, scale, morphs, rights, surface contacts and review media verified.')

@@ -1,0 +1,56 @@
+{
+  "browser": "26.5",
+  "platform": "Linux, software rendering",
+  "viewport": [
+    402,
+    360
+  ],
+  "devicePixelRatio": 3,
+  "samples": 12,
+  "results": [
+    {
+      "quality": "low",
+      "count": 1,
+      "width": 402,
+      "height": 360,
+      "calls": 32,
+      "triangles": 25885,
+      "medianMs": 23.5,
+      "p95Ms": 31,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "quality": "low",
+      "count": 3,
+      "width": 402,
+      "height": 360,
+      "calls": 62,
+      "triangles": 49867,
+      "medianMs": 39.5,
+      "p95Ms": 61,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "quality": "standard",
+      "count": 1,
+      "width": 663,
+      "height": 594,
+      "calls": 32,
+      "triangles": 60154,
+      "medianMs": 59.5,
+      "p95Ms": 81,
+      "renderer": "WebKit WebGL"
+    },
+    {
+      "quality": "standard",
+      "count": 3,
+      "width": 663,
+      "height": 594,
+      "calls": 62,
+      "triangles": 84136,
+      "medianMs": 68.5,
+      "p95Ms": 122,
+      "renderer": "WebKit WebGL"
+    }
+  ]
+}

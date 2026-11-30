@@ -1,0 +1,480 @@
+import {
+  makeHuman,
+  holdPose,
+  massShares,
+  crownHeight,
+  confineBody,
+  type Human,
+} from "./human";
+import { GEOMETRY, cabinAt } from "./elevator";
+import { DT, G, LIMIT, stopTick, height } from "./clock";
+import {
+  damage,
+  compressionDamage,
+  totalSeverity,
+  effectiveRatio,
+  healthyInjury,
+  isAlive,
+  type Cause,
+} from "./contacts";
+import { getReference } from "./calibration";
+import { impulse, distributeImpulse } from "./jump";
+import type { Passenger } from "./passengers";
+import { roofContact, roofRelativeSpeed } from "./ceiling";
+import { bodyAtRest, quietTicks } from "./settlement";
+export { getReference, healthyInjury, effectiveRatio };
+export { physicsVersion } from "./calibration";
+export { severity, totalSeverity } from "./contacts";
+export { generatePassengers, type Passenger } from "./passengers";
+export interface AttemptInput {
+  floor: number;
+  forceN: number;
+  injury: number[];
+  passengers: Passenger[];
+}
+interface OutcomeData {
+  injuryAfter: number[];
+  newDamage: number;
+  timingErrorTicks: number | null;
+  cause: Cause;
+  endTick: number;
+  jumpTick: number | null;
+  landingImpulse: number;
+  ceilingBroken: boolean;
+  escapedRoof: boolean;
+}
+export type Outcome = OutcomeData &
+  (
+    | {
+        kind: "settled";
+        alive: boolean;
+      }
+    | {
+        kind: "technical_abort";
+        alive: null;
+        reason: string;
+      }
+  );
+type Reference = {
+  tick: number;
+};
+export function createSimulation(
+  input: AttemptInput,
+  measuredReference?: Reference,
+) {
+  const { floor, forceN } = input;
+  const end = stopTick(floor),
+    start = height(floor),
+    stopSeconds = Math.sqrt((2 * start) / G);
+  const people = [
+    makeHuman(
+      {
+        id: "player",
+        heightM: 1.75,
+        massKg: 70,
+        slotId: 0,
+        jumpTick: null,
+        forceN,
+      },
+      start,
+      input.injury,
+    ),
+    ...input.passengers.map((p) =>
+      makeHuman(p, start, p.injury ?? healthyInjury()),
+    ),
+  ];
+  for (const h of people) holdPose(h, floor);
+  const panels = Array.from({ length: 3 }, (_, i) => ({
+    x: (i - 1) * 0.8,
+    y: start + GEOMETRY.roof,
+    z: 0,
+    tilt: 0,
+    vy: 0,
+    broken: false,
+    supported: false,
+    spin: 0,
+  }));
+  let tick = 0,
+    cabinY = start,
+    quiet = 0,
+    closed = false,
+    jumpTick: number | null = null,
+    outcome: Outcome | null = null;
+  const events: string[] = [];
+  const pendingEvents: string[] = [];
+  const player = people[0];
+  const inputValid =
+    Number.isInteger(floor) &&
+    floor >= 2 &&
+    floor <= 300 &&
+    Number.isFinite(forceN) &&
+    forceN >= 0 &&
+    forceN <= 200000 &&
+    input.injury.length === 18 &&
+    input.injury.every((v) => Number.isFinite(v) && v >= 0 && v <= 100) &&
+    input.passengers.length <= 2 &&
+    input.passengers.every(
+      (p) =>
+        Number.isFinite(p.heightM + p.massKg + p.forceN) &&
+        (!p.injury ||
+          (p.injury.length === 18 &&
+            p.injury.every((v) => Number.isFinite(v) && v >= 0 && v <= 100))) &&
+        p.heightM > 0 &&
+        p.massKg > 0 &&
+        (p.slotId === 1 || p.slotId === 2) &&
+        (p.jumpTick === null ||
+          (Number.isInteger(p.jumpTick) && p.jumpTick >= 0)),
+    );
+  function strike(h: Human, speed: number, cause: Cause, allowance: number) {
+    if (speed > 0.9) {
+      h.lastImpact = tick;
+      h.spin += Math.min(5, speed * 0.12) * (h.slotId === 1 ? -1 : 1);
+      h.kneeSpeed += Math.min(10, speed * 0.28);
+      events.push(cause);
+    }
+    if (!h.alive) return;
+    const added = damage(
+      h.injury,
+      speed - allowance,
+      cause,
+      h.attached && floor >= 30,
+    );
+    h.raw += added;
+    if (added > h.largest) {
+      h.cause = cause;
+      h.largest = added;
+    }
+    h.alive = isAlive(h.injury);
+  }
+  function launch(h: Human) {
+    if (
+      closed ||
+      tick >= end ||
+      h.spent ||
+      !h.alive ||
+      !Number.isFinite(h.forceN)
+    )
+      return "closed" as const;
+    h.spent = true;
+    h.attached = false;
+    if (!h.supported || Math.abs(h.y - cabinY) > 0.04)
+      return "no_contact" as const;
+    const j = impulse(h.forceN, effectiveRatio(h.injury));
+    if (j <= 0) return "no_contact" as const;
+    // The rigid translation is the sum of the segment impulses, not a separate push per limb.
+    const distributed = distributeImpulse(j, massShares);
+    h.vy += distributed.reduce((sum, segment) => sum + segment, 0) / h.massKg;
+    h.supported = false;
+    h.kneeSpeed = -1.8;
+    if (h.slotId)
+      h.vx = -Math.sign(h.x) * Math.min(1.3, (j / h.massKg) * 0.024);
+    if (h === player) pendingEvents.push("jump");
+    else events.push("jump");
+    if (h === player) jumpTick = tick;
+    return "accepted" as const;
+  }
+  function frame() {
+    return {
+      tick,
+      cabinY,
+      floor: Math.min(floor, 1 + Math.ceil(cabinY / 3)),
+      events: [...events],
+      people: people.map((h) => ({
+        id: h.id,
+        x: h.x,
+        y: h.y,
+        z: h.z,
+        tilt: h.tilt,
+        pose: h.pose,
+        heightM: h.heightM,
+        knee: h.knee,
+        hip: h.hip,
+        arm: h.arm,
+        alive: h.alive,
+      })),
+      panels: panels.map(({ x, y, z, tilt, broken }) => ({
+        x,
+        y,
+        z,
+        tilt,
+        broken,
+      })),
+    };
+  }
+  function finish(kind: Outcome["kind"]) {
+    closed = true;
+    const reference =
+      kind === "settled" && jumpTick !== null
+        ? (measuredReference ?? getReference(floor, input.injury))
+        : null;
+    const terminal =
+      kind === "settled"
+        ? { kind: "settled" as const, alive: player.alive }
+        : {
+            kind: "technical_abort" as const,
+            alive: null,
+            reason: "invalid_or_timeout",
+          };
+    outcome = {
+      ...terminal,
+      injuryAfter: [...player.injury],
+      newDamage: player.raw,
+      timingErrorTicks:
+        reference && jumpTick !== null ? jumpTick - reference.tick : null,
+      cause: player.cause,
+      endTick: tick,
+      jumpTick,
+      landingImpulse: player.landing,
+      escapedRoof: player.escaped,
+      ceilingBroken: panels.some((p) => p.broken),
+    };
+    return outcome;
+  }
+  function step() {
+    if (closed) return null;
+    if (!inputValid) return finish("technical_abort");
+    events.splice(0, events.length, ...pendingEvents.splice(0));
+    for (const h of people.slice(1)) if (h.jumpTick === tick) launch(h);
+    const cabinStartV = tick >= end ? 0 : -G * tick * DT;
+    const movingSeconds = Math.max(0, Math.min(DT, stopSeconds - tick * DT));
+    ++tick;
+    cabinY = cabinAt(floor, tick);
+    const cabinV = tick >= end ? 0 : -G * tick * DT;
+    const oldPanelY = panels.map((p) => p.y);
+    for (const p of panels) {
+      if (!p.broken) {
+        p.y = cabinY + GEOMETRY.roof;
+        p.vy = cabinV;
+        continue;
+      }
+      if (!p.supported) {
+        p.y += p.vy * DT - (G * DT * DT) / 2;
+        p.vy -= G * DT;
+        p.tilt += p.spin * DT;
+      }
+      if (p.y <= cabinY + 0.025) {
+        p.y = cabinY + 0.025;
+        p.vy = cabinV;
+        p.spin = 0;
+        p.supported = tick >= end;
+      }
+    }
+    for (const h of people) {
+      if (h.attached && tick < end) {
+        h.y = cabinY;
+        h.vy = cabinV;
+        holdPose(h, floor);
+        continue;
+      }
+      h.attached = false;
+      h.priorY = h.y;
+      const oldY = h.y;
+      h.y += h.vy * DT - (G * DT * DT) / 2;
+      h.vy -= G * DT;
+      h.x += h.vx * DT;
+      const wall = Math.sign(h.x);
+      // Above the roof the shaft has its own, wider pair of walls.
+      const wallLimit = h.y >= cabinY + GEOMETRY.roof ? 1.42 : 1.05;
+      if (Math.abs(h.x) > wallLimit) {
+        h.x = wall * wallLimit;
+        strike(h, Math.abs(h.vx), "wall", 2);
+        h.vx *= -0.17;
+      }
+      const panelIndex = Math.max(
+        0,
+        Math.min(2, Math.floor((h.x + 1.2) / 0.8)),
+      );
+      const p = panels[panelIndex],
+        head = crownHeight(h);
+      const relative =
+        !p.broken && !h.above
+          ? roofRelativeSpeed(
+              oldPanelY[panelIndex] - oldY - head,
+              h.vy + G * DT,
+              h.vy,
+              cabinStartV,
+              movingSeconds,
+              h.y + head >= p.y,
+            )
+          : null;
+      if (relative !== null) {
+        // The moving panel is tested against the swept head before applying a rigid response.
+        const contact = roofContact(relative, h.massKg);
+        if (contact.broken) {
+          p.broken = true;
+          p.vy = h.vy + 0.9;
+          p.spin = 1.4;
+          p.y = h.y + head + 0.012;
+          h.vy -= contact.loss;
+          h.escaped = true;
+          strike(h, contact.injurySpeed, "ceiling", 4.5);
+          events.push("break");
+        } else {
+          h.y = Math.min(h.y, p.y - head);
+          h.vy -= contact.loss;
+          strike(h, relative, "ceiling", 2.7);
+        }
+      }
+      if (h.y >= cabinY + GEOMETRY.roof) h.above = true;
+      let support = cabinY;
+      if (h.above && !p.broken) support += GEOMETRY.roof + 0.04;
+      if (h.y <= support + 0.000001 && h.vy <= cabinV + 0.0001) {
+        const speed = Math.max(0, cabinV - h.vy);
+        if (!h.supported || tick === end) {
+          h.landing += speed * h.massKg;
+          strike(h, speed, h.escaped ? "return" : "floor", 4.4);
+          h.hit = true;
+        }
+        h.y = support;
+        h.vy = cabinV;
+        h.supported = true;
+        h.vx *= 0.88;
+        if (p.broken) h.above = false;
+      } else h.supported = false;
+      if (
+        p.broken &&
+        p.z === 0 &&
+        p.vy < h.vy &&
+        oldPanelY[panelIndex] >= oldY + head &&
+        p.y < h.y + head &&
+        !p.supported
+      ) {
+        strike(h, (h.vy - p.vy) * 0.025, "debris", 1.5);
+        // Thin loose sheets glance off a shoulder into the side of the shaft.
+        p.z = 0.85;
+      }
+      const tiltTarget =
+        h.supported && h.hit ? Math.min(1.44, h.raw * 0.015) : 0;
+      h.spin += ((tiltTarget - h.tilt) * 36 - h.spin * 9) * DT;
+      h.tilt += h.spin * DT;
+      const targetKnee = h.supported
+        ? h.hit
+          ? 0.1 + Math.min(0.9, h.raw * 0.012)
+          : 0.08
+        : 0.24;
+      h.kneeSpeed += ((targetKnee - h.knee) * 70 - h.kneeSpeed * 12) * DT;
+      const wallImpact = confineBody(h, wallLimit);
+      if (wallImpact > 0.1) strike(h, wallImpact, "wall", 3.2);
+      h.knee = Math.max(0, h.knee + h.kneeSpeed * DT);
+      h.hip = 0.5 * h.knee + 0.45 * h.tilt;
+      h.arm = Math.min(
+        1.4,
+        Math.abs(h.spin) * 0.4 + h.knee * 0.55 + (h.supported ? 0 : 0.45),
+      );
+      h.pose = h.supported
+        ? h.hit
+          ? h.alive && h.raw < 45
+            ? "impact"
+            : "down"
+          : "stand"
+        : h.vy > 0
+          ? "jump"
+          : "fall";
+    }
+    for (let i = 0; i < people.length; i++)
+      for (let k = i + 1; k < people.length; k++) {
+        const a = people[i],
+          b = people[k],
+          dx = b.x - a.x;
+        if (Math.abs(dx) >= 0.36) continue;
+        const [upper, lower] = a.y > b.y ? [a, b] : [b, a];
+        const crown = crownHeight(lower);
+        const separation = upper.y - lower.y;
+        if (
+          separation >= crown - 0.2 &&
+          separation <= crown + 0.002 &&
+          upper.vy <= lower.vy &&
+          upper.priorY >= lower.priorY + crown - 0.03
+        ) {
+          const approach = lower.vy - upper.vy;
+          if (approach > 0.4) {
+            strike(upper, approach * 0.65, "passenger", 2);
+            strike(lower, approach * 0.55, "passenger", 2);
+          }
+          upper.y = lower.y + crown;
+          upper.vy = lower.vy;
+          upper.supported = lower.supported;
+          if (lower.supported && tick >= end && lower.alive) {
+            // Sustained load above a quiet standing preload is applied per second.
+            const added = compressionDamage(
+              lower.injury,
+              upper.massKg,
+              lower.massKg,
+              DT,
+            );
+            lower.raw += added;
+            lower.alive = isAlive(lower.injury);
+            lower.cause = "passenger";
+            quiet = 0;
+          }
+          continue;
+        }
+        if (separation > Math.min(a.heightM, b.heightM) * 0.85) continue;
+        const sign = dx >= 0 ? 1 : -1,
+          approach = (a.vx - b.vx) * sign;
+        const penetration = 0.36 - Math.abs(dx);
+        a.x -= sign * penetration * 0.5;
+        b.x += sign * penetration * 0.5;
+        if (approach > 0) {
+          const kick = approach / (1 / a.massKg + 1 / b.massKg);
+          a.vx -= (kick / a.massKg) * sign;
+          b.vx += (kick / b.massKg) * sign;
+          const speed = approach + Math.abs(a.vy - b.vy) * 0.16;
+          strike(a, speed, "passenger", 2.2);
+          strike(b, speed, "passenger", 2.2);
+        }
+      }
+    if (
+      people.some(
+        (h) =>
+          !Number.isFinite(h.y + h.x + h.vy + h.tilt) || Math.abs(h.y) > 20000,
+      ) ||
+      tick > LIMIT
+    )
+      return finish("technical_abort");
+    const resting =
+      tick >= end &&
+      people.every(bodyAtRest) &&
+      panels.every((p) => !p.broken || p.supported);
+    quiet = resting ? quiet + 1 : 0;
+    if (quiet >= quietTicks) {
+      // Only change the visible reaction. The settled body retains its measured transform.
+      for (const h of people) {
+        const level = totalSeverity(h.injury);
+        h.pose =
+          !h.alive || level >= 3 ? "down" : level > 0 ? "aching" : "relief";
+      }
+      return finish("settled");
+    }
+    return null;
+  }
+  return {
+    get stepEvents(): readonly string[] {
+      return events;
+    },
+    get tick() {
+      return tick;
+    },
+    get closed() {
+      return closed;
+    },
+    get inputClosed() {
+      return closed || player.spent || !player.alive || tick >= end;
+    },
+    closeInput() {
+      player.spent = true;
+    },
+    get outcome() {
+      return outcome;
+    },
+    step,
+    jump: () => launch(player),
+    queueJump: (at: number) =>
+      at === tick ? launch(player) : ("closed" as const),
+    frame,
+    getFrame: frame,
+    dispose() {
+      closed = true;
+    },
+  };
+}
