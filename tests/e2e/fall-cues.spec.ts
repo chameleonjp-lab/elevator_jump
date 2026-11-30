@@ -1,0 +1,101 @@
+import { test, expect, type Page } from "@playwright/test";
+
+async function prepare(page: Page, floor: number, kg: string) {
+  await page.goto("./");
+  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  await page.locator("#settings").click();
+  await page.locator("#quality").selectOption("low");
+  await page.locator("#dismiss").click();
+  await page.locator("[data-mode=experiment]").click();
+  await page.locator("#editExperiment").click();
+  await page.locator("#expFloor").fill("5");
+  await page.locator("#saveExperiment").click();
+  await expect(page.locator("#expError")).not.toBeEmpty();
+  await page.locator("#expFloor").fill(String(floor));
+  await page.locator("#saveExperiment").click();
+  await page.locator("#start").click();
+  await page.locator("#force").fill(kg);
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(+time + 100));
+  await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
+  await page.clock.runFor(16); // first painted live frame
+}
+
+test("one-second warning, blocked repeat input, five-second scream and exterior flight", async ({
+  page,
+}, info) => {
+  await prepare(page, 103, "3569.01");
+  const speech = page.locator("#speech"),
+    jump = page.locator("#jump");
+  await expect(speech).toHaveText("エレベーター止まった...？?");
+  await expect(jump).toBeDisabled();
+  await page.keyboard.press("Space");
+  await jump.dispatchEvent("pointerdown", {
+    button: 0,
+    pointerId: 2,
+    isPrimary: true,
+  });
+  await jump.dispatchEvent("pointerup", { pointerId: 2, isPrimary: true });
+  await page.clock.fastForward(960);
+  await expect(jump).toBeDisabled();
+  await expect(page.locator("#floor")).toHaveText("103 F");
+  await expect(page.locator(".floor-display")).not.toHaveClass(/falling/);
+  await page.locator("#pause").evaluate((el: HTMLButtonElement) => el.click());
+  await page.clock.fastForward(2000);
+  await page.locator("#resume").evaluate((el: HTMLButtonElement) => el.click());
+  await page.clock.fastForward(80);
+  await expect(jump).toBeEnabled();
+  await expect(speech).toHaveText("うわぁぁあああ！！");
+  await expect(page.locator(".floor-display")).toHaveClass(/falling/);
+  const box = (await jump.boundingBox())!;
+  expect(
+    Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2),
+  ).toBeLessThan(2);
+  expect(box.height).toBeGreaterThanOrEqual(60);
+  await page.clock.fastForward(4750);
+  await expect(speech).toHaveText("うわぁぁあああ！！");
+  await page.clock.fastForward(300);
+  await expect(speech).toBeHidden();
+  await page.keyboard.press("Space");
+  await expect(speech).toHaveText("そりゃっ！");
+  await page.keyboard.press("Space");
+  await page.clock.fastForward(200);
+  await expect(page.locator("#altitude")).toBeVisible();
+  await expect(page.locator("#altitude strong")).toHaveText(/[\d,.]+ m/);
+  await page.screenshot({ path: info.outputPath("outside.png") });
+  await page.setViewportSize({ width: 320, height: 568 });
+  const left = (await page.locator(".floor-display").boundingBox())!;
+  const center = (await page.locator("#altitude").boundingBox())!;
+  const right = (await page.locator("#pause").boundingBox())!;
+  expect(left.x + left.width).toBeLessThan(center.x);
+  expect(center.x + center.width).toBeLessThan(right.x);
+  await page.clock.fastForward(1200);
+  await expect(speech).toBeHidden();
+  await page.clock.fastForward(2400);
+  await expect(page.locator("#altitude")).toBeVisible();
+  await expect(page.locator(".floor-display")).not.toHaveClass(/falling/);
+  for (let i = 0; i < 8 && !(await page.locator("#watch").isVisible()); i++)
+    await page.clock.fastForward(1300);
+  await expect(page.locator("#watch")).toBeVisible();
+  await expect(page.locator("#ui")).toContainText("天井突破");
+});
+
+for (const kg of ["0", "20394.32"]) {
+  test(
+    "pink timing is available with " + kg + " kg",
+    async ({ page }, info) => {
+      await prepare(page, 6, kg);
+      await page.clock.fastForward(1000);
+      await page.clock.fastForward(1680);
+      const jump = page.locator("#jump");
+      await expect(jump).toBeEnabled();
+      await expect(jump).toHaveClass(/survival-time/);
+      await expect(page.locator("#phase")).toHaveText("今ジャンプ！");
+      await page.screenshot({ path: info.outputPath("pink.png") });
+      await page.clock.fastForward(100);
+      await expect(jump).toBeHidden();
+      await expect(page.locator("#floor")).toHaveText("1 F");
+    },
+  );
+}

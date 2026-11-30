@@ -159,5 +159,18 @@
   "impact": "Benturan",
   "forceUnit": "Setara kilogram-gaya",
   "fullScreen": "Layar penuh",
-  "localOnly": "Untuk saat ini, hasil disimpan di perangkat ini."
+  "localOnly": "Untuk saat ini, hasil disimpan di perangkat ini.",
+  "stoppedLine": "Lifnya berhenti…?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Hop!",
+  "altitude": "Dari tanah",
+  "timingCue": "Lompat sekarang!",
+  "pinkGuide": "Tombol merah muda menandai waktu untuk selamat jika melompat dengan kekuatan acuan.",
+  "increaseLarge": "Naikkan banyak",
+  "increase": "Naikkan",
+  "increaseLittle": "Naikkan sedikit",
+  "holdForce": "Pertahankan",
+  "decreaseLittle": "Kurangi sedikit",
+  "decrease": "Kurangi",
+  "decreaseLarge": "Kurangi banyak"
 }

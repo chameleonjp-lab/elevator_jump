@@ -15,9 +15,10 @@ import type {
   Trial,
 } from "./types";
 
-export const RULESET = "ej-1";
+export const RULESET = "ej-2";
 export { physicsVersion as PHYSICS } from "../physics/calibration";
-export const BASES = [2, 3, 5, 10, 20, 30, 50, 80, 100];
+export const MIN_FLOOR = 6;
+export const BASES = [6, 7, 8, 10, 20, 30, 50, 80, 100];
 export const PARTS = [
   "head",
   "neck",
@@ -63,7 +64,7 @@ export function validExperiment(e: Experiment) {
   const between = (v: number, min: number, max: number) =>
     Number.isInteger(v) && v >= min && v <= max;
   return (
-    between(e.floor, 2, 300) &&
+    between(e.floor, MIN_FLOOR, 300) &&
     between(e.count, 1, 3) &&
     (e.limit === null || between(e.limit, 1, 99)) &&
     between(e.initial, 0, 2) &&
@@ -82,7 +83,7 @@ function experimentStage(e: Experiment): Stage {
 export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
   const next = random(seed);
   return BASES.map((base, index) => {
-    const low = Math.max(2, base - 3),
+    const low = Math.max(MIN_FLOOR, base - 3),
       floor = low + Math.floor(next() * (base + 4 - low)),
       count = mode === "hard" ? 2 + Math.floor(next() * 2) : 1;
     return {
@@ -188,6 +189,15 @@ export function retire(r: Run) {
   r.retiring = true;
   if (!r.active) r.endReason = "retired";
 }
+export function forceGuidance(ratio: number) {
+  if (ratio < 0.6) return "increaseLarge";
+  if (ratio < 0.85) return "increase";
+  if (ratio < 0.98) return "increaseLittle";
+  if (ratio <= 1.02) return "holdForce";
+  if (ratio <= 1.18) return "decreaseLittle";
+  if (ratio <= 1.6) return "decrease";
+  return "decreaseLarge";
+}
 export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
   const t = r.active;
   if (
@@ -218,20 +228,7 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
             ? "late"
             : "slightlyLate";
   const ratio = t.forceN / Math.max(1, t.reference.forceN);
-  const forceHint =
-    diff === null ||
-    Math.abs(diff) > 18 ||
-    ["passenger", "debris"].includes(o.cause)
-      ? "uncertain"
-      : ratio < 0.65
-        ? "weak"
-        : ratio < 0.9
-          ? "slightlyWeak"
-          : ratio > 1.5
-            ? "strong"
-            : ratio > 1.12
-              ? "slightlyStrong"
-              : "near";
+  const forceHint = forceGuidance(ratio);
   const score = o.alive ? timingPoints + injuryPoints : 0;
   r.history.push({
     trial: t,

@@ -159,5 +159,18 @@
   "impact": "Impacto",
   "forceUnit": "Equivalente en kilogramos-fuerza",
   "fullScreen": "Pantalla completa",
-  "localOnly": "Por ahora, los resultados se guardan en este dispositivo."
+  "localOnly": "Por ahora, los resultados se guardan en este dispositivo.",
+  "stoppedLine": "¿Se paró el ascensor…?",
+  "fallLine": "¡¡Aaaaaah!!",
+  "jumpLine": "¡Allá voy!",
+  "altitude": "Sobre el suelo",
+  "timingCue": "¡Salta ya!",
+  "pinkGuide": "El rosa indica que puedes sobrevivir si saltas con la fuerza de referencia.",
+  "increaseLarge": "Aumenta mucho",
+  "increase": "Aumenta",
+  "increaseLittle": "Aumenta un poco",
+  "holdForce": "Mantén esta fuerza",
+  "decreaseLittle": "Reduce un poco",
+  "decrease": "Reduce",
+  "decreaseLarge": "Reduce mucho"
 }

@@ -159,5 +159,18 @@
   "impact": "Va chạm",
   "forceUnit": "Tương đương kilôgam lực",
   "fullScreen": "Toàn màn hình",
-  "localOnly": "Hiện tại, kết quả được lưu trên thiết bị này."
+  "localOnly": "Hiện tại, kết quả được lưu trên thiết bị này.",
+  "stoppedLine": "Thang máy dừng rồi à…?",
+  "fallLine": "Á á á á!!",
+  "jumpLine": "Nhảy nào!",
+  "altitude": "Cách mặt đất",
+  "timingCue": "Nhảy ngay!",
+  "pinkGuide": "Nút màu hồng báo thời điểm có thể sống sót nếu nhảy với sức chân tham chiếu.",
+  "increaseLarge": "Tăng nhiều",
+  "increase": "Tăng thêm",
+  "increaseLittle": "Tăng một chút",
+  "holdForce": "Giữ nguyên",
+  "decreaseLittle": "Giảm một chút",
+  "decrease": "Giảm bớt",
+  "decreaseLarge": "Giảm nhiều"
 }

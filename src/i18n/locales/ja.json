@@ -159,5 +159,18 @@
   "impact": "衝突",
   "forceUnit": "重量キログラム相当",
   "fullScreen": "画面全体で表示",
-  "localOnly": "現在、記録はこの端末に保存します。"
+  "localOnly": "現在、記録はこの端末に保存します。",
+  "stoppedLine": "エレベーター止まった...？?",
+  "fallLine": "うわぁぁあああ！！",
+  "jumpLine": "そりゃっ！",
+  "altitude": "地上まで",
+  "timingCue": "今ジャンプ！",
+  "pinkGuide": "ボタンがピンクなら、基準の脚力で生還できるタイミングです。",
+  "increaseLarge": "大きく増やそう",
+  "increase": "増やそう",
+  "increaseLittle": "あと少し増やそう",
+  "holdForce": "このままでOK",
+  "decreaseLittle": "ほんの少し減らそう",
+  "decrease": "減らそう",
+  "decreaseLarge": "大きく減らそう"
 }

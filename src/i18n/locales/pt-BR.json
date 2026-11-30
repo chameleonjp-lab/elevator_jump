@@ -159,5 +159,18 @@
   "impact": "Colisão",
   "forceUnit": "Equivalente em quilogramas-força",
   "fullScreen": "Tela cheia",
-  "localOnly": "Por enquanto, os resultados ficam salvos neste dispositivo."
+  "localOnly": "Por enquanto, os resultados ficam salvos neste dispositivo.",
+  "stoppedLine": "O elevador parou…?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Lá vou eu!",
+  "altitude": "Altura do solo",
+  "timingCue": "Pule agora!",
+  "pinkGuide": "Rosa indica que é possível sobreviver pulando com a força de referência.",
+  "increaseLarge": "Aumente bastante",
+  "increase": "Aumente",
+  "increaseLittle": "Aumente um pouco",
+  "holdForce": "Mantenha esta força",
+  "decreaseLittle": "Reduza um pouco",
+  "decrease": "Reduza",
+  "decreaseLarge": "Reduza bastante"
 }

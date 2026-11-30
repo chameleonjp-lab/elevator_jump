@@ -159,5 +159,18 @@
   "impact": "Kollision",
   "forceUnit": "Kilopond",
   "fullScreen": "Vollbild",
-  "localOnly": "Ergebnisse werden derzeit auf diesem Gerät gespeichert."
+  "localOnly": "Ergebnisse werden derzeit auf diesem Gerät gespeichert.",
+  "stoppedLine": "Hält der Aufzug an …?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Los geht’s!",
+  "altitude": "Über Grund",
+  "timingCue": "Jetzt springen!",
+  "pinkGuide": "Rosa zeigt, wann ein Sprung mit der Referenzkraft das Überleben ermöglicht.",
+  "increaseLarge": "Stark erhöhen",
+  "increase": "Erhöhen",
+  "increaseLittle": "Leicht erhöhen",
+  "holdForce": "So lassen",
+  "decreaseLittle": "Leicht senken",
+  "decrease": "Senken",
+  "decreaseLarge": "Stark senken"
 }

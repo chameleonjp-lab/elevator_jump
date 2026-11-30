@@ -159,5 +159,18 @@
   "impact": "碰撞",
   "forceUnit": "換算為公斤力",
   "fullScreen": "全螢幕顯示",
-  "localOnly": "目前，成績會儲存在這部裝置上。"
+  "localOnly": "目前，成績會儲存在這部裝置上。",
+  "stoppedLine": "電梯停了……？",
+  "fallLine": "啊啊啊啊啊！！",
+  "jumpLine": "嘿呀！",
+  "altitude": "距地面",
+  "timingCue": "現在跳！",
+  "pinkGuide": "按鈕變粉紅時，以參考腿力起跳可以生還。",
+  "increaseLarge": "大幅增加",
+  "increase": "增加腿力",
+  "increaseLittle": "再增加一點",
+  "holdForce": "維持目前腿力",
+  "decreaseLittle": "稍微減小",
+  "decrease": "減小腿力",
+  "decreaseLarge": "大幅減小"
 }

@@ -10,7 +10,7 @@ vi.mock("../../ranking-manifest.json", () => ({
       return approval.enabled;
     },
     canonical_url: "https://game.example/",
-    client_version: "ej-1/lift-2",
+    client_version: "ej-2/lift-2",
     lab: { project_url: "https://rank.example" },
     ranking_entries: [
       {
@@ -147,7 +147,7 @@ describe("Lab rankings", () => {
       expect(body(1)).toEqual({
         p_display_name: "太郎",
         p_game_slug: "test-hard-v1",
-        p_client_version: "ej-1/lift-2",
+        p_client_version: "ej-2/lift-2",
         p_play_id: run.id,
         p_score: score,
         p_result_type: result,

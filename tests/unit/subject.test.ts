@@ -131,3 +131,43 @@ it.each(["subject", "subject-low"])(
     }
   },
 );
+
+it.each(["subject", "subject-low"])(
+  "keeps each rider moving through ascent, apex and descent on %s",
+  async (name) => {
+    const template = await loadGeometry(name);
+    for (const index of [0, 1, 2]) {
+      const rider = createSubject(template, index);
+      const base = {
+        x: 0,
+        y: 20,
+        z: -0.42,
+        tilt: 0,
+        heightM: 1.75,
+        pose: "jump",
+        launchAge: 90,
+      };
+      const joints = ["Chest", "Head", "Hand_l", "Hand_r", "Foot_l", "Foot_r"];
+      const snapshot = (time: number, verticalSpeed: number) => {
+        rider.draw(
+          { ...base, verticalSpeed, pose: verticalSpeed < 0 ? "fall" : "jump" },
+          0,
+          time,
+        );
+        return joints.map((n) =>
+          rider.root.getObjectByName(n)!.getWorldPosition(new Vector3()),
+        );
+      };
+      const up = snapshot(90, 23),
+        peak = snapshot(160, 0),
+        down = snapshot(225, -24);
+      for (const i of [2, 3, 4, 5]) {
+        expect(up[i].distanceTo(peak[i])).toBeGreaterThan(0.025);
+        expect(down[i].distanceTo(peak[i])).toBeGreaterThan(0.025);
+      }
+      const replay = snapshot(160, 0);
+      expect(replay.every((v, i) => v.distanceTo(peak[i]) < 1e-7)).toBe(true);
+      rider.dispose();
+    }
+  },
+);

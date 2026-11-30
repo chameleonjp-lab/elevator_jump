@@ -15,6 +15,9 @@ export interface PersonFrame {
   alive?: boolean;
   injury?: readonly number[];
   launchAge?: number;
+  verticalSpeed?: number;
+  trackingFlight?: boolean;
+  returnAge?: number;
   load?: number;
   impactAge?: number;
   previousPose?: string;
@@ -167,6 +170,16 @@ export function createSubject(template: T.Object3D, index: number) {
       down = phase("down"),
       fall = phase("fall");
     const breath = p.alive === false ? 0 : Math.sin(tick * 0.031 + index);
+    // Distinct balance reactions for each passenger. All phases use recorded time.
+    const seconds = tick / 120;
+    const live = p.alive === false ? 0 : 1;
+    const balance =
+      live * Math.sin(seconds * (4.1 + index * 0.32) + index * 2.2);
+    const response =
+      live * Math.sin(seconds * (6.3 - index * 0.34) + index * 1.7);
+    const sway = (1 - settle - down) * balance;
+    const tuck = air * (1 - smoothstep(Math.abs(p.verticalSpeed ?? 12), 0, 19));
+    const fallingFast = air * smoothstep(-(p.verticalSpeed ?? 0), 1, 23);
     const shock = (p.impactAge ?? 1000) / 120;
     const recoil = Math.exp(-shock * 9) * Math.sin(Math.min(shock, 0.46) * 16);
     const extension = 1 - smoothstep(p.launchAge ?? 1000, 0, 19);
@@ -190,7 +203,8 @@ export function createSubject(template: T.Object3D, index: number) {
       (1 - air) *
         (0.72 * (1 - Math.cos(knee)) + 0.055 * brace + 0.22 * recoil) +
         0.035 * back +
-        load * 0.34,
+        load * 0.34 +
+        0.033 * Math.abs(sway),
       0,
       0.54,
     );
@@ -214,7 +228,11 @@ export function createSubject(template: T.Object3D, index: number) {
     hips.position.y -= crouch;
     hips.position.z -= load * 0.13;
     hips.position.x += favor * 0.042 * (1 - air);
-    hips.rotateZ(0.048 * favor);
+    hips.position.x += sway * (0.025 + 0.016 * air);
+    hips.rotateZ(0.048 * favor + sway * 0.053);
+    bone("Spine").rotateZ(-0.078 * sway);
+    bone("Ribcage").rotateY(0.061 * response * (1 - down));
+    bone("Chest").rotateX(tuck * 0.19 - fallingFast * 0.11);
     bone("Spine").rotateX(lean * 0.43);
     bone("Ribcage").rotateX(lean * 0.34);
     bone("Chest").rotateX(lean * 0.23);
@@ -225,7 +243,9 @@ export function createSubject(template: T.Object3D, index: number) {
     bone("Neck").rotateX(
       -lean * 0.45 + 0.065 * settle + 0.11 * recoil + limp(injury(1)) * 0.1,
     );
-    bone("Head").rotateX(0.045 * fall + 0.12 * down);
+    bone("Head").rotateX(
+      0.045 * fall + 0.12 * down + 0.13 * fallingFast - 0.1 * tuck,
+    );
     bone("Head").rotateY(
       (p.alive === false ? 0 : Math.sin(tick * 0.009 + index)) * 0.058 +
         0.085 * brace,
@@ -248,6 +268,9 @@ export function createSubject(template: T.Object3D, index: number) {
         ankleHurt = injury(legIndex + 2);
       const up = clamp(p.arm ?? 0.16, 0, 1.8);
       const stride = Math.sin(index * 2.1 + 0.7) * s;
+      const cycle =
+        live * Math.sin(seconds * (4.6 + index * 0.22) + index + s * 1.35);
+      const freeLeg = air * (1 - extension) * (1 - 0.6 * limp(leg));
       const ankleX = s * (0.19 + 0.018 * limp(leg));
       const ankle = world(
         ankleX,
@@ -257,8 +280,12 @@ export function createSubject(template: T.Object3D, index: number) {
             (0.045 + 0.23 * knee + 0.095 * fall + 0.045 * stride) *
             (1 - extension) +
           0.016 * limp(leg) +
-          0.035 * sweep,
-        0.016 + air * (0.065 * stride - 0.12 * fall) + 0.034 * limp(leg),
+          0.035 * sweep +
+          freeLeg * (0.13 * tuck + 0.062 * (1 + cycle)),
+        0.016 +
+          air * (0.065 * stride - 0.12 * fall) +
+          freeLeg * (0.13 * cycle + 0.11 * tuck) +
+          0.034 * limp(leg),
       );
       reach(
         b("Thigh"),
@@ -293,7 +320,9 @@ export function createSubject(template: T.Object3D, index: number) {
           ? brace * (1 - limp(elbow) * 0.7) * (1 - limp(wristHurt))
           : 0;
       const shoulder = b("Clavicle");
-      shoulder.rotateX(0.08 * air + 0.055 * recoil);
+      shoulder.rotateX(
+        0.08 * air + 0.055 * recoil + 0.075 * cycle * (1 - grip),
+      );
       shoulder.rotateZ(s * (0.07 * up + 0.09 * grip - 0.085 * limp(elbow)));
       const swing =
         (air *
@@ -302,20 +331,28 @@ export function createSubject(template: T.Object3D, index: number) {
           recoil * 0.08) *
         (1 - 0.65 * limp(elbow));
       const wrist = world(
-        s * (0.251 + 0.035 * up + 0.045 * air),
+        s *
+          (0.251 +
+            0.035 * up +
+            0.045 * air +
+            0.12 * fallingFast +
+            0.042 * cycle * air),
         0.925 -
           crouch +
           0.064 * up +
           swing -
           0.045 * limp(elbow) +
-          0.55 * sweep,
+          0.55 * sweep +
+          air * (0.15 * cycle + 0.2 * fallingFast) +
+          0.04 * sway * s,
         0.07 +
           0.095 * up +
           0.17 * air -
           0.18 * extension * air +
           0.06 * limp(elbow) -
           0.25 * load +
-          0.24 * sweep,
+          0.24 * sweep +
+          cycle * (0.036 + 0.11 * air),
       );
       if (side === "r")
         wrist.lerp(
@@ -338,8 +375,13 @@ export function createSubject(template: T.Object3D, index: number) {
         world(0, 0, 0),
       );
       if (sweep > 0) {
-        const forward = pos(hand).sub(pos(b("Forearm"))).normalize();
-        fingerDirection.lerp(forward.multiplyScalar(fingerDirection.length()), sweep);
+        const forward = pos(hand)
+          .sub(pos(b("Forearm")))
+          .normalize();
+        fingerDirection.lerp(
+          forward.multiplyScalar(fingerDirection.length()),
+          sweep,
+        );
       }
       if (side === "r")
         fingerDirection.lerp(

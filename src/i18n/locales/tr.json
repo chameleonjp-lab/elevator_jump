@@ -159,5 +159,18 @@
   "impact": "Çarpışma",
   "forceUnit": "Kilogram-kuvvet eşdeğeri",
   "fullScreen": "Tam ekran",
-  "localOnly": "Şimdilik sonuçlar bu cihazda kaydedilir."
+  "localOnly": "Şimdilik sonuçlar bu cihazda kaydedilir.",
+  "stoppedLine": "Asansör durdu mu…?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Haydi!",
+  "altitude": "Yerden yükseklik",
+  "timingCue": "Şimdi zıpla!",
+  "pinkGuide": "Pembe düğme, referans kuvvetle zıpladığında hayatta kalabileceğin anı gösterir.",
+  "increaseLarge": "Çok artır",
+  "increase": "Artır",
+  "increaseLittle": "Biraz artır",
+  "holdForce": "Böyle bırak",
+  "decreaseLittle": "Biraz azalt",
+  "decrease": "Azalt",
+  "decreaseLarge": "Çok azalt"
 }

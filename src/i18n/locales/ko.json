@@ -159,5 +159,18 @@
   "impact": "충돌",
   "forceUnit": "킬로그램힘 환산값",
   "fullScreen": "전체 화면",
-  "localOnly": "현재 기록은 이 기기에 저장됩니다."
+  "localOnly": "현재 기록은 이 기기에 저장됩니다.",
+  "stoppedLine": "엘리베이터가 멈췄나…?",
+  "fallLine": "으아아아아악！！",
+  "jumpLine": "영차!",
+  "altitude": "지상까지",
+  "timingCue": "지금 점프!",
+  "pinkGuide": "버튼이 분홍색일 때 기준 다리 힘으로 뛰면 살아남을 수 있어요.",
+  "increaseLarge": "크게 올리세요",
+  "increase": "올리세요",
+  "increaseLittle": "조금 더 올리세요",
+  "holdForce": "그대로 유지하세요",
+  "decreaseLittle": "아주 조금 줄이세요",
+  "decrease": "줄이세요",
+  "decreaseLarge": "크게 줄이세요"
 }

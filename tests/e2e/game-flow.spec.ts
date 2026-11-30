@@ -7,7 +7,7 @@ async function home(page: Page) {
 async function lab(page: Page, limit = 1) {
   await page.locator('[data-mode="experiment"]').click();
   await page.locator("#editExperiment").click();
-  await page.locator("#expFloor").fill("2");
+  await page.locator("#expFloor").fill("6");
   await page.locator("#expLimit").fill(String(limit));
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
@@ -23,7 +23,7 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await page.locator("#expFloor").fill("301");
   await page.locator("#saveExperiment").click();
   await expect(page.locator("#expError")).toBeVisible();
-  await page.locator("#expFloor").fill("2");
+  await page.locator("#expFloor").fill("6");
   await page.locator("#expCount").fill("3");
   await page.locator("#expLimit").fill("1");
   await page.locator("#saveExperiment").click();
@@ -31,12 +31,8 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#force")).toHaveValue("458.87");
   await page.locator("#force").fill("1223.66");
   await expect(page.locator("#effective")).toContainText("1,223.66 kg");
-  // Exercise the two controls in the same browser task. A round trip to the
-  // test runner can outlast the entire two-floor drop on a busy machine.
-  await page.evaluate(() => {
-    document.getElementById("drop")!.click();
-    document.getElementById("jump")!.click();
-  });
+  await page.locator("#drop").click();
+  await page.locator("#jump").click();
   await page.locator("#skip").click();
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
@@ -249,7 +245,7 @@ for (const [width, height] of [
       await fit("prepare");
       await page.locator("#drop").click();
       await fit("live");
-      await page.locator("#jump").dispatchEvent("click", { detail: 0 });
+      await page.locator("#jump").click();
       await page.locator("#skip").click();
       await page.locator("#watch").waitFor();
       await fit("attempt");

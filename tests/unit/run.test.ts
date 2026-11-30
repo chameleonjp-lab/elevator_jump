@@ -4,6 +4,9 @@ import {
   beginAttempt,
   applyOutcome,
   makeStages,
+  forceGuidance,
+  validExperiment,
+  DEFAULT_EXPERIMENT,
   pointsForTiming,
   totalScore,
   scoreTitle,
@@ -85,7 +88,7 @@ describe("progression", () => {
     const buckets = [0, 0, 0, 0];
     for (let i = 0; i < 1200; i++) {
       const s = makeStages("normal", i);
-      buckets[s[0].floor - 2]++;
+      buckets[s[0].floor - 6]++;
       expect(s[8].floor).toBeGreaterThanOrEqual(97);
       expect(s[8].floor).toBeLessThanOrEqual(103);
     }
@@ -146,4 +149,24 @@ describe("scoring", () => {
       "title5",
     ]);
   });
+});
+
+it("accepts 6–300 floors and gives seven directional strength hints", () => {
+  expect(
+    [5, 6, 300, 301].map((floor) =>
+      validExperiment({ ...DEFAULT_EXPERIMENT, floor }),
+    ),
+  ).toEqual([false, true, true, false]);
+  expect(
+    [0, 0.6, 0.85, 0.98, 1.02, 1.03, 1.19, 1.61].map(forceGuidance),
+  ).toEqual([
+    "increaseLarge",
+    "increase",
+    "increaseLittle",
+    "holdForce",
+    "holdForce",
+    "decreaseLittle",
+    "decrease",
+    "decreaseLarge",
+  ]);
 });

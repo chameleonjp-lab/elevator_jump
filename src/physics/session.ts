@@ -29,6 +29,7 @@ export { severity, totalSeverity } from "./contacts";
 export { generatePassengers, type Passenger } from "./passengers";
 export interface AttemptInput {
   preparationTicks?: number;
+  motionOffset?: number;
   floor: number;
   forceN: number;
   injury: number[];
@@ -184,6 +185,9 @@ export function createSimulation(
     return {
       tick,
       cabinY,
+      jumpTick,
+      motionTick: (input.motionOffset ?? 0) + tick,
+      stopTick: end,
       floor: Math.min(floor, 1 + Math.ceil(cabinY / 3)),
       events: [...events],
       people: people.map((h) => ({
@@ -192,6 +196,12 @@ export function createSimulation(
         y: h.y,
         z: h.z,
         tilt: h.tilt,
+        verticalSpeed: h.vy,
+        outside:
+          h.y + h.heightM * 0.5 > cabinY + GEOMETRY.roof &&
+          (h.trackingFlight || h.above),
+        trackingFlight: h.trackingFlight,
+        returnAge: tick - h.returnTick,
         pose: h.pose,
         // Keep the visual preload on the recorded frame, including an immediate launch.
         load:
@@ -348,6 +358,10 @@ export function createSimulation(
           strike(h, relative, "ceiling", 2.7);
         }
       }
+      if (p.broken && h.y + h.heightM * 0.5 > cabinY + GEOMETRY.roof) {
+        h.trackingFlight = true;
+        h.escaped = true;
+      }
       if (h.y >= cabinY + GEOMETRY.roof) h.above = true;
       let support = cabinY;
       if (h.above && !p.broken) support += GEOMETRY.roof + 0.04;
@@ -367,6 +381,8 @@ export function createSimulation(
           strike(h, speed, h.escaped ? "return" : "floor", 4.4);
           h.hit = true;
         }
+        if (h.trackingFlight) h.returnTick = tick;
+        h.trackingFlight = false;
         h.y = support;
         h.vy = cabinV;
         h.supported = true;
@@ -438,6 +454,10 @@ export function createSimulation(
           upper.y = lower.y + crown;
           upper.vy = lower.vy;
           upper.supported = lower.supported;
+          if (lower.supported && upper.trackingFlight) {
+            upper.returnTick = tick;
+            upper.trackingFlight = false;
+          }
           upper.supportId = lower === a ? i : k;
           if (lower.supported) upper.vx *= 0.88;
           if (lower.supported && tick >= end && lower.alive) {
@@ -509,6 +529,38 @@ export function createSimulation(
     return null;
   }
   return {
+    // Before the first input, riders in distinct slots ride the intact cabin.
+    // A forecast can start at that exact state and then use the normal solver.
+    advanceAttached(target: number) {
+      if (
+        tick !== 0 ||
+        jumpTick !== null ||
+        !inputValid ||
+        player.spent ||
+        new Set(people.map((h) => h.slotId)).size !== people.length
+      )
+        return;
+      const first = Math.min(
+        target,
+        end - 1,
+        ...input.passengers.map((p) => p.jumpTick ?? end),
+      );
+      if (!Number.isInteger(first) || first <= 0) return;
+      tick = first;
+      cabinY = cabinAt(floor, tick);
+      const velocity = -G * tick * DT;
+      for (const h of people) {
+        h.y = cabinY;
+        h.vy = velocity;
+      }
+      for (const p of panels) {
+        p.y = cabinY + GEOMETRY.roof;
+        p.vy = velocity;
+      }
+    },
+    get alive() {
+      return player.alive;
+    },
     get stepEvents(): readonly string[] {
       return events;
     },

@@ -36,6 +36,7 @@ const effects: Record<string, Effect> = {
   invalid: [166, 118, 0.15, "square"],
   start: [293, 587, 0.22, "sine"],
   crouch: [145, 70, 0.22, "sine", 720],
+  halt: [310, 245, 0.24, "triangle", 440],
   drop: [220, 56, 0.35, "triangle", 950],
   jump: [105, 410, 0.18, "triangle", 1300],
   riderJump: [145, 290, 0.13, "sine", 800],

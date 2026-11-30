@@ -747,3 +747,37 @@ dialog .section-title .icon { flex: none; }
   [data-screen=summary] .trial-title { grid-column: 2; grid-row: 2; }
   [data-screen=summary] .sheet p:empty { display: none; }
 }
+
+.gameplay .hud-bottom { flex-direction: column; align-items: center; gap: .4rem; }
+.gameplay .hud-bottom .primary {
+  margin: 0; width: min(78%, 350px); min-height: clamp(60px, 10dvh, 84px);
+  font-size: clamp(1.4rem, 5vw, 1.85rem);
+}
+.gameplay .hud-bottom .primary::after { display: none; }
+#jump.survival-time { background: #ff87c4; color: #301023; border-color: #ffe2f2; }
+#speech, #altitude { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
+#speech {
+  top: 22%; width: max-content; max-width: 88%; border-radius: 1.25em;
+  padding: .52em .95em; background: #fff8e5; color: #222923; border: 2px solid #202c27;
+  box-shadow: 0 3px 0 #20332880; font-weight: 800; line-height: 1.25;
+}
+#speech::after { content: ""; position: absolute; bottom: -.45em; left: 60%; width: .8em; height: .8em;
+  transform: skew(-16deg,-20deg) rotate(45deg); background: inherit; border-right: 2px solid #202c27; border-bottom: 2px solid #202c27; }
+#speech[data-line="fallLine"] { font-size: clamp(1.45rem, 6vw, 2.45rem); }
+#altitude { top: max(12px,env(safe-area-inset-top)); background: #13221bed; color: white; border-radius: .4rem;
+  padding: .32rem .5rem; max-width: 35%; font-variant-numeric: tabular-nums; line-height: 1.15; }
+#altitude small, #altitude strong { display: block; }
+#altitude small { font-size: .72rem; }
+#altitude strong { font-size: clamp(1.2rem,4.6vw,1.85rem); white-space: nowrap; }
+.floor-display.falling { border-color: #ff626b; }
+.floor-display.falling strong { color: #ff737b; animation: floor-warning .82s ease-in-out infinite alternate; }
+.floor-display.falling .floor-track i { background: #ff737b; }
+@keyframes floor-warning { to { opacity: .42; } }
+@media (prefers-reduced-motion: reduce) { .floor-display.falling strong { animation: none; } }
+#ui [hidden] { display: none !important; }
+@media (max-width: 365px) {
+  .gameplay .floor-display { padding: .45rem .5rem; }
+  .gameplay .floor-display strong { font-size: 1.5rem; white-space: nowrap; }
+  .hud-top > button { max-width: 29%; padding-inline: .35rem; overflow-wrap: anywhere; }
+  #altitude { max-width: 32%; }
+}
