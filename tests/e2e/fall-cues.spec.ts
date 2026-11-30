@@ -17,7 +17,8 @@ async function prepare(page: Page, floor: number, kg: string) {
   await page.locator("#force").fill(kg);
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
-  await page.clock.pauseAt(new Date(+time + 100));
+  // Give clock installation room on busy WebKit runners before freezing time.
+  await page.clock.pauseAt(new Date(+time + 60_000));
   await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
   await page.clock.runFor(16); // first painted live frame
 }

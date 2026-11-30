@@ -43,10 +43,8 @@ export const STATES = ["healthy", "mild", "moderate", "severe", "critical"];
 export const DEFAULT_EXPERIMENT: Experiment = {
   floor: 30,
   count: 1,
-  limit: 3,
   initial: 0,
   carry: false,
-  seed: 1,
 };
 export function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -66,18 +64,16 @@ export function validExperiment(e: Experiment) {
   return (
     between(e.floor, MIN_FLOOR, 300) &&
     between(e.count, 1, 3) &&
-    (e.limit === null || between(e.limit, 1, 99)) &&
     between(e.initial, 0, 2) &&
-    between(e.seed, 0, 4294967295) &&
     typeof e.carry === "boolean"
   );
 }
-function experimentStage(e: Experiment): Stage {
+function experimentStage(e: Experiment, seed: number): Stage {
   return {
     index: 0,
     base: e.floor,
     floor: e.floor,
-    passengers: generatePassengers(e.seed, 0, e.count, e.floor),
+    passengers: generatePassengers(seed, 0, e.count, e.floor),
   };
 }
 export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
@@ -116,11 +112,11 @@ export function createRun(
       mode === "experiment"
         ? ""
         : Array.from(name.trim()).slice(0, 20).join(""),
-    seed: mode === "experiment" ? experiment.seed : seed,
+    seed,
     experiment: { ...experiment },
     stages:
       mode === "experiment"
-        ? [experimentStage(experiment)]
+        ? [experimentStage(experiment, seed)]
         : makeStages(mode, seed),
     stageIndex: 0,
     entry: mode === "experiment" ? initial(experiment) : healthyInjury(),
@@ -135,17 +131,11 @@ export function createRun(
   };
 }
 export function changeExperiment(r: Run, e: Experiment) {
-  if (
-    r.mode !== "experiment" ||
-    r.active ||
-    r.endReason ||
-    !validExperiment(e) ||
-    (e.limit !== null && e.limit <= r.history.length)
-  )
+  if (r.mode !== "experiment" || r.active || r.endReason || !validExperiment(e))
     return false;
   if (!e.carry || e.initial !== r.experiment.initial) r.entry = initial(e);
   r.experiment = { ...e };
-  r.stages = [experimentStage(e)];
+  r.stages = [experimentStage(e, r.seed)];
   return true;
 }
 export function beginAttempt(r: Run, forceN: number): Trial {
@@ -247,8 +237,6 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
         ? [...o.injuryAfter]
         : t.entry
       : initial(r.experiment);
-    if (r.experiment.limit !== null && r.history.length >= r.experiment.limit)
-      r.endReason = "experimentEnd";
   } else {
     r.score = totalScore(
       r.history.reduce((n, a) => n + a.score, 0),

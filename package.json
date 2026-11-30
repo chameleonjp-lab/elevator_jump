@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "test:core": "vitest run tests/unit tests/physics tests/integration",
     "test:unit": "vitest run tests/unit",
     "test:physics": "vitest run tests/physics",
     "test:integration": "vitest run tests/integration",

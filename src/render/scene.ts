@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { createFloorSigns } from './floor-signs'
 import { fitRiderPoses } from './rider-contact'
 import { createSubject, type PersonFrame } from './subject'
 
@@ -101,6 +102,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     }
   }
   shaft.add(beams)
+  const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
   return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false){
@@ -112,6 +114,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     cabinRig.position.set(0,0,0);cabinRig.rotation.z=0;cabinRig.updateMatrixWorld(true)
     display.change(frame.floor)
     const hero=frame.people[0],alt=hero?hero.y-frame.cabinY:0
+    floorSigns.update(hero?.y??0, frame.cabinY, !!hero?.trackingFlight)
     frame.panels.forEach((p,i)=>{if(roofs[i]){roofs[i].position.set(p.x,p.y-frame.cabinY+.021,p.z);roofs[i].rotation.z=p.tilt;roofs[i].visible=p.broken || (camera!==6 && !(camera===2 && alt>.74) && !(alt>1.02 && alt<2.45))}})
     lowHero.root.visible=false;subjects[0].root.visible=false
     const active:Parameters<typeof fitRiderPoses>[0][number][]=[]
@@ -146,7 +149,14 @@ export async function createScene(canvas:HTMLCanvasElement){
     }else if(camera===1){
       cam.fov=37;cam.position.set(1.93,1.43,Math.max(2.69,2.2/aspect));cam.lookAt(.04,1.06+alt*.55,-.30)
     }else{
-      cam.fov=39;cam.position.set(-1.09,1.48,overviewDistance-.44);cam.lookAt(0,1.15+alt*.44,-.23)
+      const grip = T.MathUtils.lerp(Number((hero?.previousPose??hero?.pose)==='brace'),Number(hero?.pose==='brace'),T.MathUtils.smoothstep(hero?.poseAge??20,0,14)), landing=hero?.landingMotion
+      if(landing){
+        const folded=T.MathUtils.smoothstep(landing.trunk,.08,1.5)
+        cam.fov=41;cam.position.set(1.05,1.9+folded*.86,overviewDistance+.18)
+        cam.lookAt(hero.x,.88-.59*folded,hero.z+.45*folded)
+      }else{
+        cam.fov=39;cam.position.set(-1.09+2.21*grip,1.48+.58*grip,overviewDistance-.44);cam.lookAt(0,1.15+alt*.44,-.23)
+      }
     }
     if(hero){
       const follow=hero.trackingFlight ? 1 : Math.max(T.MathUtils.smoothstep(alt,.65,1.42),

@@ -1,3 +1,4 @@
+import { startLanding, advanceLanding } from "./landing";
 import {
   makeHuman,
   holdPose,
@@ -201,6 +202,16 @@ export function createSimulation(
           h.y + h.heightM * 0.5 > cabinY + GEOMETRY.roof &&
           (h.trackingFlight || h.above),
         trackingFlight: h.trackingFlight,
+        longFlight: h.longFlight,
+        relativeSpeed: h.vy - (tick >= end ? 0 : -G * tick * DT),
+        landingMotion: h.landingMotion
+          ? {
+              shin: h.landingMotion.shin,
+              thigh: h.landingMotion.thigh,
+              trunk: h.landingMotion.trunk,
+              forearm: h.landingMotion.forearm,
+            }
+          : null,
         returnAge: tick - h.returnTick,
         pose: h.pose,
         // Keep the visual preload on the recorded frame, including an immediate launch.
@@ -363,6 +374,22 @@ export function createSimulation(
         h.escaped = true;
       }
       if (h.y >= cabinY + GEOMETRY.roof) h.above = true;
+      if (
+        h.trackingFlight &&
+        !h.longFlight &&
+        h.y - cabinY - GEOMETRY.roof >= 20
+      ) {
+        h.longFlight = true;
+        if (h === player) events.push("farFlight");
+      }
+      if (
+        h === player &&
+        h.trackingFlight &&
+        h.vy < cabinV &&
+        h.priorY - cabinAt(floor, tick - 1) > GEOMETRY.roof + 1 &&
+        h.y - cabinY <= GEOMETRY.roof + 1
+      )
+        events.push("reentry");
       let support = cabinY;
       if (h.above && !p.broken) support += GEOMETRY.roof + 0.04;
       const carrier = h.supportId === null ? undefined : people[h.supportId];
@@ -381,7 +408,10 @@ export function createSimulation(
           strike(h, speed, h.escaped ? "return" : "floor", 4.4);
           h.hit = true;
         }
-        if (h.trackingFlight) h.returnTick = tick;
+        if (h.trackingFlight) {
+          h.returnTick = tick;
+          h.landingMotion = startLanding(speed, h.heightM);
+        }
         h.trackingFlight = false;
         h.y = support;
         h.vy = cabinV;
@@ -455,6 +485,7 @@ export function createSimulation(
           upper.vy = lower.vy;
           upper.supported = lower.supported;
           if (lower.supported && upper.trackingFlight) {
+            upper.landingMotion = startLanding(approach, upper.heightM);
             upper.returnTick = tick;
             upper.trackingFlight = false;
           }
@@ -506,9 +537,23 @@ export function createSimulation(
       tick > LIMIT
     )
       return finish("technical_abort");
+    for (const h of people) {
+      const motion = h.landingMotion;
+      if (!motion || !h.supported || h.returnTick >= tick || motion.settled)
+        continue;
+      const { kneeDown, elbowDown, palmDown } = motion;
+      advanceLanding(motion);
+      if (h === player) {
+        if (!kneeDown && motion.kneeDown) events.push("kneeContact");
+        if (!elbowDown && motion.elbowDown) events.push("elbowContact");
+        if (!palmDown && motion.palmDown) events.push("palmContact");
+      }
+    }
     const resting =
       tick >= end &&
-      people.every(bodyAtRest) &&
+      people.every(
+        (h) => bodyAtRest(h) && (!h.landingMotion || h.landingMotion.settled),
+      ) &&
       panels.every((p) => !p.broken || p.supported);
     quiet = resting ? quiet + 1 : 0;
     if (quiet >= quietTicks - 30) {

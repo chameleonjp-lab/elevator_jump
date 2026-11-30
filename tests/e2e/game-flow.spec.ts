@@ -1,14 +1,14 @@
+import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 async function home(page: Page) {
   await page.goto("./");
   await expect(page.locator("#start")).toHaveText("ゲームを開始");
   // Software rendering and the hardware tests use the identical simulation.
 }
-async function lab(page: Page, limit = 1) {
+async function lab(page: Page) {
   await page.locator('[data-mode="experiment"]').click();
   await page.locator("#editExperiment").click();
   await page.locator("#expFloor").fill("6");
-  await page.locator("#expLimit").fill(String(limit));
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
 }
@@ -25,14 +25,12 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#expError")).toBeVisible();
   await page.locator("#expFloor").fill("6");
   await page.locator("#expCount").fill("3");
-  await page.locator("#expLimit").fill("1");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await expect(page.locator("#force")).toHaveValue("458.87");
   await page.locator("#force").fill("1223.66");
   await expect(page.locator("#effective")).toContainText("1,223.66 kg");
-  await page.locator("#drop").click();
-  await page.locator("#jump").click();
+  await jumpAtRelease(page);
   await page.locator("#skip").click();
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
@@ -44,20 +42,29 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator(".trial-title")).toHaveText(
     points.replace(/\n/g, ""),
   );
-  await page.locator("#advance").click();
+  await page.locator("#endExperiment").click();
   await expect(page.getByRole("heading", { name: "実験完了" })).toBeVisible();
   await expect(page.locator("#rankList")).toHaveCount(0);
-  await page.locator("#share").click();
-  await expect(page.locator("dialog a.share")).toHaveAttribute(
-    "href",
-    /twitter.com\/intent\/tweet/,
+  const share = page.locator("#share");
+  const dest = new URL((await share.getAttribute("href"))!);
+  expect(dest.origin + dest.pathname).toBe("https://x.com/intent/tweet");
+  expect(dest.searchParams.get("text")).toContain("実験");
+  expect(dest.searchParams.get("text")).toContain("#エレベータージャンプ");
+  expect(dest.searchParams.get("text")).toContain(
+    "https://chameleonjp-lab.github.io/elevator_jump/",
   );
-  await page.locator("#picture").click();
-  await expect(page.locator("dialog img")).toHaveAttribute(
-    "src",
-    /^data:image\/png/,
-  );
-  await page.locator("#dismiss").click();
+  await page
+    .context()
+    .route("https://x.com/**", (route) =>
+      route.fulfill({ body: "Composer test" }),
+    );
+  const popup = page.waitForEvent("popup");
+  await share.click();
+  const compose = await popup;
+  await compose.waitForLoadState();
+  expect(compose.url()).toBe(dest.href);
+  await compose.close();
+  await expect(page.locator("dialog")).not.toBeVisible();
   await page.locator("#again").click();
   await expect(page.locator("#drop")).toBeVisible();
   expect(errors).toEqual([]);
@@ -155,7 +162,7 @@ test("storage denied, visibility pause and result without jump", async ({
   // This short no-input fall can settle before a skip tap. Watch it to completion.
   await expect(page.locator("#watch")).toBeVisible();
   await expect(page.locator("#ui")).toContainText("有効なジャンプなし");
-  await page.locator("#advance").click();
+  await page.locator("#endExperiment").click();
   await expect(page.locator("#home")).toBeVisible();
 });
 test("model load failure recovers from the title without registering a run", async ({
@@ -225,13 +232,9 @@ for (const [width, height] of [
         expect(bad, screen).toEqual([]);
       }
       await fit("home");
-      for (const id of ["language", "guide", "settings", "share", "ranking"]) {
+      for (const id of ["language", "guide", "settings", "ranking"]) {
         await page.locator("#" + id).click();
         await fit(id);
-        if (id === "share") {
-          await page.locator("#picture").click();
-          await fit("picture");
-        }
         await page.locator("#dismiss").click();
       }
       await page.locator("[data-mode=experiment]").click();
@@ -239,7 +242,6 @@ for (const [width, height] of [
       await fit("experiment settings");
       await page.locator("#expFloor").fill("103");
       await page.locator("#expCount").fill("3");
-      await page.locator("#expLimit").fill("1");
       await page.locator("#saveExperiment").click();
       await page.locator("#start").click();
       await fit("prepare");
@@ -252,7 +254,7 @@ for (const [width, height] of [
       await page.locator("#watch").click();
       await fit("replay");
       await page.locator("#back").click();
-      await page.locator("#advance").click();
+      await page.locator("#endExperiment").click();
       await fit("summary");
       await page.locator("#history").click();
       await fit("history");

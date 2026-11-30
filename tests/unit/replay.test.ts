@@ -46,7 +46,7 @@ it("uses selected severity for entry and retains changed experimental settings p
     });
     expect(totalSeverity(r.entry)).toBe(i);
   }
-  const r = createRun("experiment", "", 3, { ...DEFAULT_EXPERIMENT, seed: 3 });
+  const r = createRun("experiment", "", 3, DEFAULT_EXPERIMENT);
   const a = beginAttempt(r, 4500);
   applyOutcome(r, a.key, {
     kind: "settled",
@@ -58,12 +58,9 @@ it("uses selected severity for entry and retains changed experimental settings p
     endTick: 200,
     jumpTick: null,
   });
-  changeExperiment(r, { ...DEFAULT_EXPERIMENT, seed: 4, floor: 100 });
+  changeExperiment(r, { ...DEFAULT_EXPERIMENT, floor: 100 });
   const b = beginAttempt(r, 8000);
-  expect([
-    a.experiment?.seed,
-    a.stage.floor,
-    b.experiment?.seed,
-    b.stage.floor,
-  ]).toEqual([3, 30, 4, 100]);
+  expect([r.seed, a.experiment?.floor, b.experiment?.floor]).toEqual([
+    3, 30, 100,
+  ]);
 });
