@@ -151,7 +151,9 @@ test("storage denied, visibility pause and result without jump", async ({
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await page.locator("#resume").click();
-  await page.locator("#skip").click();
+  // This short no-input fall can settle before a skip tap. Watch it to completion.
+  await expect(page.locator("#watch")).toBeVisible();
+  await expect(page.locator("#ui")).toContainText("有効なジャンプなし");
   await page.locator("#advance").click();
   await expect(page.locator("#home")).toBeVisible();
 });

@@ -19,6 +19,7 @@ test("ten consecutive sessions, then a three-passenger 103F maximum-force flight
   await page.locator("#expLimit").fill("1");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
+  await page.locator("#force").fill("22000");
   for (let i = 0; i < 10; i++) {
     await page.locator("#drop").click();
     await page.locator("#jump").dispatchEvent("click", { detail: 0 });

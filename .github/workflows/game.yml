@@ -30,6 +30,14 @@ jobs:
           VITE_PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - name: Keep browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Keep the verified game
         uses: actions/upload-artifact@v4
         with:
