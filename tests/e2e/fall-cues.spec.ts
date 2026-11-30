@@ -87,9 +87,12 @@ for (const kg of ["0", "20394.32"]) {
     "pink timing is available with " + kg + " kg",
     async ({ page }, info) => {
       await prepare(page, 6, kg);
-      await page.clock.fastForward(1000);
-      await page.clock.fastForward(1680);
+      // Simulate a slow render that would consume the entire 6F fall.
+      await page.clock.fastForward(kg === "0" ? 1000 : 3100);
       const jump = page.locator("#jump");
+      await expect(page.locator("#floor")).toHaveText("6 F");
+      await expect(jump).toBeEnabled();
+      await page.clock.fastForward(1680);
       await expect(jump).toBeEnabled();
       await expect(jump).toHaveClass(/survival-time/);
       await expect(page.locator("#phase")).toHaveText("今ジャンプ！");

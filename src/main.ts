@@ -983,7 +983,9 @@ function tick(now: number) {
         if (introSeconds > 0 && !skipping) {
           const used = Math.min(introSeconds, elapsed);
           introSeconds -= used;
-          elapsed -= used;
+          // Start gravity on the frame that first shows the falling cabin.
+          // A slow draw during the warning must not consume the playable fall.
+          elapsed = 0;
           if (introSeconds === 0) audio.play("drop");
         }
         if (!skipping) debt += elapsed * HZ;
