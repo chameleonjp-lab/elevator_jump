@@ -626,3 +626,124 @@ textarea {
 .trial-record summary { gap: .5rem; }
 .trial-record summary strong { margin-left: auto; white-space: nowrap; }
 .rules .trial-record summary::after { margin-left: .3rem; }
+
+/* The sheet takes its natural height. The remaining portrait space belongs to the rider. */
+#app:not(.gameplay):not(.playback) {
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+#app:not(.gameplay):not(.playback) #stage {
+  height: auto;
+  min-height: 0;
+  position: relative;
+  top: auto;
+}
+#ui, .sheet, .record-facts > *, .actions > * { min-width: 0; }
+.sheet, .sheet.home {
+  width: 100%;
+  gap: clamp(4px, .85dvh, 10px);
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.sheet .stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 0; }
+.sheet .note, dialog .note { line-height: 1.35; }
+.sheet .mode-note { min-height: 0; }
+.sheet .error:empty, .status:empty, #receipt:empty { display: none; }
+.sheet button, dialog button { padding: .4rem .55rem; }
+.sheet .home h1, .home h1 { font-size: clamp(1.5rem, 6.6vw, 2.25rem); }
+.sheet .injury { gap: .5rem; }
+.injury svg { width: 39px; height: 53px; }
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.actions button { overflow-wrap: anywhere; line-height: 1.16; }
+.actions .primary::after { display: none; }
+.pager { display: flex; align-items: center; justify-content: space-between; }
+.record-facts, .experiment-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.experiment-form > .grid2, .experiment-form > #expError { grid-column: 1 / -1; }
+.record-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.record-facts strong, .rankrow span { overflow-wrap: anywhere; }
+dialog { max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))); }
+dialog .stack { gap: .55rem; }
+dialog img { object-fit: contain; max-height: 39dvh; }
+dialog .locale-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.locale-list button { overflow-wrap: anywhere; }
+.hud-bottom .row { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 100%; }
+.playback .hud-bottom select { width: 100%; }
+.playback .hud-bottom button { padding: .35rem; }
+@media (min-aspect-ratio: 6/5) and (min-width: 550px) {
+  #app:not(.gameplay):not(.playback) {
+    grid-template: minmax(0,1fr) / minmax(0,.8fr) minmax(0,1.2fr);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  #app:not(.gameplay):not(.playback) #ui { align-self: center; }
+  .sheet, .sheet.home { padding: max(5px,env(safe-area-inset-top)) 9px max(5px,env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .sheet, .sheet.home { gap: 3px; }
+  .sheet .fact strong { font-size: 1rem; }
+  .sheet .hero-title { gap: 0; }
+  .home h1, .section-title h1 { font-size: 1.35rem; }
+  .sheet .stats { padding: 2px 0; }
+  .sheet .note, .sheet .sub { font-size: .75rem; }
+  .sheet .field { gap: 2px; }
+  .sheet label { gap: 2px; }
+  [data-screen=prepare] .sheet { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; }
+  [data-screen=prepare] .sheet > * { grid-column: 1/-1; }
+  [data-screen=prepare] .sheet > label, [data-screen=prepare] #forceRange { grid-column: auto; }
+  [data-screen=prepare] .sheet > .note:has(+ #editExperiment), [data-screen=prepare] #editExperiment { grid-column: auto; }
+  .trial-title strong { font-size: 1.65rem; }
+  dialog { width: min(590px, 94vw); padding: .55rem .8rem; }
+  dialog .locale-list { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .experiment-form { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; }
+  .experiment-form > .grid2 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .experiment-form label { gap: 1px; }
+  .experiment-form #expError:empty { display: none; }
+  dialog textarea { min-height: 3.5rem; }
+  dialog:has(#picture) .stack { grid-template-columns: 1fr 1fr; }
+  dialog:has(#picture) .section-title, dialog:has(#picture) textarea { grid-column: 1/-1; }
+}
+
+dialog > .stack { grid-template-columns: minmax(0, 1fr); }
+.experiment-form, .experiment-form .grid2, .experiment-form label,
+.experiment-form select { min-width: 0; }
+.experiment-form label { overflow-wrap: anywhere; }
+.experiment-form .grid2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#rankPreview { overflow-wrap: anywhere; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .experiment-form .grid2 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (orientation: landscape) and (max-height: 375px) and (min-width: 620px) {
+  #app:not(.gameplay):not(.playback) { grid-template-columns: minmax(0, .63fr) minmax(0, 1.37fr); }
+  .sheet.home { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; }
+  .home .hero-title, .home .field, .home .actions { grid-column: 1 / -1; }
+  .home .actions { grid-row: 5; }
+  .home #guide { grid-column: 2; grid-row: 4; }
+  .home #start { grid-column: 1; grid-row: 4; }
+  [data-screen=prepare] .sheet > .row,
+  [data-screen=prepare] .row + p,
+  [data-screen=prepare] .delta,
+  [data-screen=prepare] #effective { grid-column: auto; }
+  [data-screen=prepare] .sheet > label { grid-column: 1; }
+  [data-screen=prepare] #drop { grid-column: 1; }
+  [data-screen=prepare] #editExperiment { grid-column: 2; grid-row: 6; }
+  .section-title h2 { font-size: 1.2rem; }
+  dialog .stack, .experiment-form { gap: 4px; }
+  dialog { padding-block: 5px; }
+}
+dialog .section-title h2 { min-width: 0; overflow-wrap: anywhere; }
+dialog .section-title .icon { flex: none; }
+@media (orientation: landscape) and (max-height: 375px) and (min-width: 620px) {
+  [data-screen=prepare] .sheet { row-gap: 1px; }
+  [data-screen=prepare] .stats .fact { gap: 0; }
+}
+.injury button { margin-left: auto; }
+.injury-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; padding-inline-start: 1.4rem; }
+@media (orientation: landscape) and (max-height: 375px) and (min-width: 620px) {
+  [data-screen=summary] .sheet { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  [data-screen=summary] .sheet > * { grid-column: 1 / -1; }
+  [data-screen=summary] .sheet > h1 { grid-column: 1; grid-row: 2; font-size: 1.4rem; }
+  [data-screen=summary] .trial-title { grid-column: 2; grid-row: 2; }
+  [data-screen=summary] .sheet p:empty { display: none; }
+}

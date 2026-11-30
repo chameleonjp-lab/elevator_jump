@@ -157,7 +157,7 @@
   "deduction": "Pengurangan poin karena gagal",
   "newInjury": "Cedera dalam percobaan ini",
   "impact": "Benturan",
-  "forceUnit": "Newton",
+  "forceUnit": "Setara kilogram-gaya",
   "fullScreen": "Layar penuh",
   "localOnly": "Untuk saat ini, hasil disimpan di perangkat ini."
 }

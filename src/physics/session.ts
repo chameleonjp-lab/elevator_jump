@@ -28,6 +28,7 @@ export { physicsVersion } from "./calibration";
 export { severity, totalSeverity } from "./contacts";
 export { generatePassengers, type Passenger } from "./passengers";
 export interface AttemptInput {
+  preparationTicks?: number;
   floor: number;
   forceN: number;
   injury: number[];
@@ -134,12 +135,15 @@ export function createSimulation(
       events.push(cause);
     }
     if (!h.alive) return;
+    const before = h === player ? totalSeverity(h.injury) : 0;
     const added = damage(
       h.injury,
       speed - allowance,
       cause,
       h.attached && floor >= 30,
     );
+    if (h === player && added > 0 && totalSeverity(h.injury) > before)
+      events.push("injury");
     h.raw += added;
     if (added > h.largest) {
       h.cause = cause;
@@ -172,7 +176,7 @@ export function createSimulation(
     if (h.slotId)
       h.vx = -Math.sign(h.x) * Math.min(1.3, (j / h.massKg) * 0.024);
     if (h === player) pendingEvents.push("jump");
-    else events.push("jump");
+    else events.push("riderJump");
     if (h === player) jumpTick = tick;
     return "accepted" as const;
   }
@@ -189,6 +193,20 @@ export function createSimulation(
         z: h.z,
         tilt: h.tilt,
         pose: h.pose,
+        // Keep the visual preload on the recorded frame, including an immediate launch.
+        load:
+          h === player &&
+          (h.attached ||
+            (h.launchTick >= 0 &&
+              tick - h.launchTick < 20 &&
+              h.lastImpact < h.launchTick))
+            ? Math.min(
+                1,
+                ((input.preparationTicks ?? 60) +
+                  (h.launchTick >= 0 ? h.launchTick : tick)) /
+                  60,
+              )
+            : 0,
         heightM: h.heightM,
         knee: h.knee,
         hip: h.hip,
@@ -245,9 +263,13 @@ export function createSimulation(
     for (const h of people.slice(1)) if (h.jumpTick === tick) launch(h);
     const cabinStartV = tick >= end ? 0 : -G * tick * DT;
     const movingSeconds = Math.max(0, Math.min(DT, stopSeconds - tick * DT));
+    const priorFloor = Math.ceil(cabinY / 3);
     ++tick;
     cabinY = cabinAt(floor, tick);
     const cabinV = tick >= end ? 0 : -G * tick * DT;
+    if (tick === end) events.push("brake");
+    else if (Math.ceil(cabinY / 3) < priorFloor)
+      events.push(priorFloor === 2 ? "approach" : "pass");
     const oldPanelY = panels.map((p) => p.y);
     for (const p of panels) {
       if (!p.broken) {
@@ -279,7 +301,9 @@ export function createSimulation(
       h.priorY = h.y;
       const oldY = h.y;
       h.y += h.vy * DT - (G * DT * DT) / 2;
+      const rising = h.vy > 0;
       h.vy -= G * DT;
+      if (h === player && h.escaped && rising && h.vy <= 0) events.push("apex");
       h.x += h.vx * DT;
       const wall = Math.sign(h.x);
       // Above the roof the shaft has its own, wider pair of walls.

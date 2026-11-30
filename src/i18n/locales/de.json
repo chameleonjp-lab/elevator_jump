@@ -157,7 +157,7 @@
   "deduction": "Punktabzug für Fehlschläge",
   "newInjury": "Verletzungen aus diesem Versuch",
   "impact": "Kollision",
-  "forceUnit": "Newton",
+  "forceUnit": "Kilopond",
   "fullScreen": "Vollbild",
   "localOnly": "Ergebnisse werden derzeit auf diesem Gerät gespeichert."
 }

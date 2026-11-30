@@ -28,10 +28,15 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await page.locator("#expLimit").fill("1");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
-  await page.locator("#force").fill("12000");
-  await page.locator("#drop").click();
-  // An accessible (keyboard-generated) click is also a valid single jump.
-  await page.locator("#jump").dispatchEvent("click", { detail: 0 });
+  await expect(page.locator("#force")).toHaveValue("458.87");
+  await page.locator("#force").fill("1223.66");
+  await expect(page.locator("#effective")).toContainText("1,223.66 kg");
+  // Exercise the two controls in the same browser task. A round trip to the
+  // test runner can outlast the entire two-floor drop on a busy machine.
+  await page.evaluate(() => {
+    document.getElementById("drop")!.click();
+    document.getElementById("jump")!.click();
+  });
   await page.locator("#skip").click();
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
@@ -96,8 +101,8 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await page.locator("#retire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#home")).toBeVisible();
-  await expect(page.locator(".history li")).toHaveCount(1);
-  await expect(page.locator("#rankList")).toContainText("公開準備中");
+  await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
+  await expect(page.locator("#rankPreview")).toContainText("公開準備中");
 });
 test("manual language, saved settings and empty guest with unavailable ranking", async ({
   page,
@@ -123,7 +128,7 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await page.locator("#retire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#again")).toBeVisible();
-  await expect(page.locator(".history li")).toHaveCount(0);
+  await expect(page.locator("#history")).toContainText("(0)");
 });
 test("storage denied, visibility pause and result without jump", async ({
   page,
@@ -157,10 +162,104 @@ test("storage denied, visibility pause and result without jump", async ({
   await page.locator("#advance").click();
   await expect(page.locator("#home")).toBeVisible();
 });
-test("model load failure recovers from the title without registering a run", async ({page})=>{
- let first=true;
- await page.route("**/models/cabin.glb",async route=>{if(first){first=false;await route.abort("failed");}else await route.continue();});
- await page.goto("./");await expect(page.locator("#start")).toHaveText("再読み込み");
- await page.locator("#start").click();await expect(page.locator("#start")).toHaveText("ゲームを開始");
- expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes("last:")||k.includes("pending:")))).toEqual([]);
+test("model load failure recovers from the title without registering a run", async ({
+  page,
+}) => {
+  let first = true;
+  await page.route("**/models/cabin.glb", async (route) => {
+    if (first) {
+      first = false;
+      await route.abort("failed");
+    } else await route.continue();
+  });
+  await page.goto("./");
+  await expect(page.locator("#start")).toHaveText("再読み込み");
+  await page.locator("#start").click();
+  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter(
+        (k) => k.includes("last:") || k.includes("pending:"),
+      ),
+    ),
+  ).toEqual([]);
 });
+
+for (const [width, height] of [
+  [402, 700],
+  [700, 402],
+  [852, 320],
+  [320, 568],
+]) {
+  test(
+    "every control is reachable without scrolling at " + width + "x" + height,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await home(page);
+      async function fit(screen: string) {
+        const bad = await page.evaluate(() => {
+          const d = document.querySelector<HTMLDialogElement>("dialog[open]");
+          const root = d ?? document.body;
+          const items: string[] = [];
+          if (
+            document.documentElement.scrollHeight > innerHeight + 1 ||
+            Math.abs(scrollY) > 1
+          )
+            items.push("document height");
+          if (
+            root.scrollWidth > innerWidth + 1 ||
+            (d && d.scrollHeight > d.clientHeight + 1)
+          )
+            items.push("panel size");
+          for (const el of root.querySelectorAll<HTMLElement>(
+            "button,select,input,a,textarea,summary",
+          )) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;
+            if (
+              r.top < -1 ||
+              r.left < -1 ||
+              r.right > innerWidth + 1 ||
+              r.bottom > innerHeight + 1
+            )
+              items.push(el.id || el.textContent!);
+          }
+          return items;
+        });
+        expect(bad, screen).toEqual([]);
+      }
+      await fit("home");
+      for (const id of ["language", "guide", "settings", "share", "ranking"]) {
+        await page.locator("#" + id).click();
+        await fit(id);
+        if (id === "share") {
+          await page.locator("#picture").click();
+          await fit("picture");
+        }
+        await page.locator("#dismiss").click();
+      }
+      await page.locator("[data-mode=experiment]").click();
+      await page.locator("#editExperiment").click();
+      await fit("experiment settings");
+      await page.locator("#expFloor").fill("103");
+      await page.locator("#expCount").fill("3");
+      await page.locator("#expLimit").fill("1");
+      await page.locator("#saveExperiment").click();
+      await page.locator("#start").click();
+      await fit("prepare");
+      await page.locator("#drop").click();
+      await fit("live");
+      await page.locator("#jump").dispatchEvent("click", { detail: 0 });
+      await page.locator("#skip").click();
+      await page.locator("#watch").waitFor();
+      await fit("attempt");
+      await page.locator("#watch").click();
+      await fit("replay");
+      await page.locator("#back").click();
+      await page.locator("#advance").click();
+      await fit("summary");
+      await page.locator("#history").click();
+      await fit("history");
+    },
+  );
+}

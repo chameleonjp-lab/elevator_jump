@@ -157,7 +157,7 @@
   "deduction": "Penalidade por falha",
   "newInjury": "Lesões desta tentativa",
   "impact": "Colisão",
-  "forceUnit": "Newtons",
+  "forceUnit": "Equivalente em quilogramas-força",
   "fullScreen": "Tela cheia",
   "localOnly": "Por enquanto, os resultados ficam salvos neste dispositivo."
 }

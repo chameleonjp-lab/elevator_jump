@@ -138,7 +138,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     }else if(camera===1){
       cam.fov=37;cam.position.set(1.93,1.43,Math.max(2.69,2.2/aspect));cam.lookAt(.04,1.06+alt*.55,-.30)
     }else{
-      cam.fov=39;cam.position.set(-.66,1.55,overviewDistance-.30);cam.lookAt(0,1.15+alt*.44,-.23)
+      cam.fov=39;cam.position.set(-1.09,1.48,overviewDistance-.44);cam.lookAt(0,1.15+alt*.44,-.23)
     }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   },metrics(){

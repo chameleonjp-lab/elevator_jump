@@ -157,7 +157,7 @@
   "deduction": "실패 감점",
   "newInjury": "이번 도전에서 입은 부상",
   "impact": "충돌",
-  "forceUnit": "뉴턴",
+  "forceUnit": "킬로그램힘 환산값",
   "fullScreen": "전체 화면",
   "localOnly": "현재 기록은 이 기기에 저장됩니다."
 }

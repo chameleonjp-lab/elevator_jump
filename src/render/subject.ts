@@ -15,6 +15,7 @@ export interface PersonFrame {
   alive?: boolean;
   injury?: readonly number[];
   launchAge?: number;
+  load?: number;
   impactAge?: number;
   previousPose?: string;
   poseAge?: number;
@@ -178,20 +179,30 @@ export function createSubject(template: T.Object3D, index: number) {
       Math.max(injury(i), injury(i + 1), injury(i + 2)),
     );
     const favor = limp(legs[1]) - limp(legs[0]);
+    const age = p.launchAge ?? 1000;
+    const lifting = age < 40 && (p.impactAge ?? 1000) > age;
+    const push = lifting ? smoothstep(age, 0, 18) : 0;
+    const load = smoothstep(p.load ?? 0, 0, 1) * (1 - push);
+    const sweep = lifting
+      ? smoothstep(age, 0, 23) * (1 - smoothstep(age, 24, 40))
+      : 0;
     const crouch = clamp(
       (1 - air) *
-        (0.72 * (1 - Math.cos(knee)) + 0.055 * brace + 0.071 * recoil) +
-        0.035 * back,
+        (0.72 * (1 - Math.cos(knee)) + 0.055 * brace + 0.22 * recoil) +
+        0.035 * back +
+        load * 0.34,
       0,
       0.54,
     );
     const lean = clamp(
       (p.hip ?? 0) * 0.42 +
         0.16 * brace +
-        0.2 * recoil +
+        0.32 * recoil +
         0.12 * pain +
         0.24 * back +
-        0.018 * breath,
+        0.018 * breath +
+        load * 0.46 -
+        sweep * 0.08,
       -0.42,
       0.7,
     );
@@ -201,6 +212,7 @@ export function createSubject(template: T.Object3D, index: number) {
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
     hips.position.y -= crouch;
+    hips.position.z -= load * 0.13;
     hips.position.x += favor * 0.042 * (1 - air);
     hips.rotateZ(0.048 * favor);
     bone("Spine").rotateX(lean * 0.43);
@@ -244,7 +256,8 @@ export function createSubject(template: T.Object3D, index: number) {
           air *
             (0.045 + 0.23 * knee + 0.095 * fall + 0.045 * stride) *
             (1 - extension) +
-          0.016 * limp(leg),
+          0.016 * limp(leg) +
+          0.035 * sweep,
         0.016 + air * (0.065 * stride - 0.12 * fall) + 0.034 * limp(leg),
       );
       reach(
@@ -273,7 +286,7 @@ export function createSubject(template: T.Object3D, index: number) {
         );
       }
       b("Foot").rotateY(s * (0.1 * limp(ankleHurt) + 0.62 * broken(ankleHurt)));
-      b("Foot").rotateX(0.42 * broken(ankleHurt));
+      b("Foot").rotateX(0.42 * broken(ankleHurt) + sweep * 0.38);
 
       const grip =
         side === "l"
@@ -290,12 +303,19 @@ export function createSubject(template: T.Object3D, index: number) {
         (1 - 0.65 * limp(elbow));
       const wrist = world(
         s * (0.251 + 0.035 * up + 0.045 * air),
-        0.925 - crouch + 0.064 * up + swing - 0.045 * limp(elbow),
+        0.925 -
+          crouch +
+          0.064 * up +
+          swing -
+          0.045 * limp(elbow) +
+          0.55 * sweep,
         0.07 +
           0.095 * up +
           0.17 * air -
           0.18 * extension * air +
-          0.06 * limp(elbow),
+          0.06 * limp(elbow) -
+          0.25 * load +
+          0.24 * sweep,
       );
       if (side === "r")
         wrist.lerp(
@@ -317,6 +337,10 @@ export function createSubject(template: T.Object3D, index: number) {
       const fingerDirection = world(s * 0.012, -0.18, 0.065 + 0.055 * air).sub(
         world(0, 0, 0),
       );
+      if (sweep > 0) {
+        const forward = pos(hand).sub(pos(b("Forearm"))).normalize();
+        fingerDirection.lerp(forward.multiplyScalar(fingerDirection.length()), sweep);
+      }
       if (side === "r")
         fingerDirection.lerp(
           world(0.095, -0.012, 0.012).sub(world(0, 0, 0)),
