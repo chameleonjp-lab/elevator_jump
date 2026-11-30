@@ -171,3 +171,74 @@ it.each(["subject", "subject-low"])(
     }
   },
 );
+
+it.each(["subject", "subject-low"])(
+  "grips in front of the shoulder and brings both knees, elbows and palms down on %s",
+  async (name) => {
+    const { startLanding, advanceLanding } = await import(
+      "../../src/physics/landing"
+    );
+    const template = await loadGeometry(name);
+    for (const [index, x, heightM] of [
+      [0, 0, 1.75],
+      [1, -0.76, 1.57],
+      [2, 0.76, 1.88],
+    ]) {
+      const rider = createSubject(template, index);
+      const point = (joint: string) =>
+        rider.root.getObjectByName(joint)!.getWorldPosition(new Vector3());
+      const base = { x, y: 0, z: -0.42, heightM, tilt: 0, pose: "brace" };
+      const side = x > 0.5 ? "r" : "l";
+      for (const load of [0, 1]) {
+        rider.draw({ ...base, load }, 0, 120);
+        const wrist = point("Hand_" + side),
+          shoulder = point("UpperArm_" + side);
+        const forward = new Vector3(0, 0, 1).applyQuaternion(
+          rider.root.quaternion,
+        );
+        expect(wrist.clone().sub(shoulder).dot(forward)).toBeGreaterThan(0.08);
+        expect(Math.abs(wrist.x - x)).toBeGreaterThan(0.2);
+        expect(Math.abs(wrist.y - 1.01)).toBeLessThan(0.025);
+      }
+      const scale = heightM / 1.75,
+        state = startLanding(60, heightM);
+      const stages: string[] = [];
+      for (let i = 0; i < 300 && !state.settled; i++) {
+        const before = [state.kneeDown, state.elbowDown, state.palmDown];
+        advanceLanding(state);
+        rider.draw({ ...base, pose: "down", landingMotion: state }, 0, i);
+        const after = [state.kneeDown, state.elbowDown, state.palmDown];
+        for (let n = 0; n < 3; n++)
+          if (!before[n] && after[n]) {
+            const bone = ["Shin", "Forearm", "Hand"][n];
+            for (const side of ["l", "r"])
+              expect(point(bone + "_" + side).y / scale).toBeCloseTo(
+                [0.078, 0.066, 0.04][n],
+                1,
+              );
+            stages.push(bone);
+          }
+      }
+      expect(stages).toEqual(["Shin", "Forearm", "Hand"]);
+      rider.dispose();
+    }
+  },
+);
+
+it("opens the arms and legs on descent, winds the arms on ascent and brings the feet in at the roof",async()=>{
+  const rider=createSubject(await loadGeometry("subject-low"),0);
+  const point=(n:string)=>rider.root.getObjectByName(n)!.getWorldPosition(new Vector3());
+  const measure=(gap:number,speed:number,tick:number)=>{
+    rider.draw({x:0,y:gap+2.45,z:-.42,heightM:1.75,tilt:0,pose:speed>0?"jump":"fall",
+      trackingFlight:true,longFlight:true,relativeSpeed:speed,verticalSpeed:speed,launchAge:120},0,tick);
+    return {hands:point("Hand_l").distanceTo(point("Hand_r")), feet:point("Foot_l").distanceTo(point("Foot_r")),left:point("Hand_l")};
+  };
+  const a=measure(30,30,108),b=measure(35,25,133);
+  expect(a.left.distanceTo(b.left)).toBeGreaterThan(.20);
+  const spread=measure(13,-30,205), justAbove=measure(1.01,-30,205), upright=measure(0,-30,205);
+  expect(spread.hands).toBeGreaterThan(1.19);
+  expect(spread.feet).toBeGreaterThan(.7);
+  expect(justAbove.feet).toBeCloseTo(spread.feet,4);
+  expect(upright.feet).toBeLessThan(.38);
+  rider.dispose();
+});

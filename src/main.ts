@@ -1,7 +1,7 @@
 import "./ui/styles.css";
 import { timingGuide } from "./ui/timing-guide";
 import { HZ } from "./physics/clock";
-import { forceKg, forceNewtons, maxForceKg } from "./ui/force";
+import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
   createSimulation,
@@ -184,12 +184,7 @@ function experimentFields(e: Experiment) {
     '<div class="experiment-form"><div class="grid2">' +
     num("expFloor", "entryFloor", e.floor, MIN_FLOOR, 300) +
     num("expCount", "occupants", e.count, 1, 3) +
-    num("expLimit", "attempts", e.limit ?? 3, 1, 99) +
-    '<label class="inline"><input id="unlimited" type="checkbox" ' +
-    (e.limit === null ? "checked" : "") +
-    ">" +
-    esc(t("unlimited")) +
-    "</label></div><label>" +
+    "</div><label>" +
     esc(t("initial")) +
     '<select id="initial">' +
     ["healthy", "mild", "moderate"]
@@ -209,7 +204,6 @@ function experimentFields(e: Experiment) {
     ">" +
     esc(t("carry")) +
     "</label>" +
-    num("seed", "seed", e.seed, 0, 4294967295) +
     '<p class="error" id="expError" role="alert"></p></div>'
   );
 }
@@ -217,10 +211,8 @@ function readExperiment(): Experiment | null {
   const e = {
     floor: input("expFloor").valueAsNumber,
     count: input("expCount").valueAsNumber,
-    limit: input("unlimited").checked ? null : input("expLimit").valueAsNumber,
     carry: input("carry").checked,
     initial: Number(input("initial").value),
-    seed: input("seed").valueAsNumber,
   };
   if (!validExperiment(e)) {
     audio.play("invalid");
@@ -235,7 +227,6 @@ function showExperiment() {
     t("experimentSettings"),
     experimentFields(e) + btn("saveExperiment", "change", "primary"),
   );
-  input("expLimit").disabled = e.limit === null;
 }
 function showSettings() {
   dialog(
@@ -318,8 +309,6 @@ function showHistory() {
             t(["healthy", "mild", "moderate"][condition.initial]),
           ),
           fact(t("carry"), t(condition.carry ? "on" : "off")),
-          fact(t("attempts"), condition.limit ?? t("unlimited")),
-          fact(t("seed"), condition.seed),
         );
       return (
         "<strong>#" +
@@ -501,7 +490,7 @@ function render() {
       ) +
       (loadError ? '<p role="alert">' + t("renderError") + "</p>" : "") +
       '<div class="actions">' +
-      btn("share", "share", "share") +
+      shareLink() +
       btn("settings", "settings", "ghost") +
       (mode === "experiment" ? "" : btn("ranking", "ranking", "ghost")) +
       "</div>" +
@@ -528,7 +517,7 @@ function render() {
       fact(t("occupants"), stage.passengers.length + 1) +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
-        r.mode === "experiment" ? (r.experiment.limit ?? "∞") : 3 - r.failures,
+        r.mode === "experiment" ? "∞" : 3 - r.failures,
       ) +
       "</div>" +
       '<div class="row"><span class="note">' +
@@ -656,6 +645,15 @@ function render() {
   }
   if (screen === "attempt" && row) {
     const { outcome: o } = row;
+    const change = adjustmentKg(row.trial.forceN, row.trial.reference.forceN);
+    const forceAdvice =
+      t(row.forceHint) +
+      (change
+        ? " (" +
+          (change > 0 ? "+" : "−") +
+          Math.abs(change).toLocaleString(settings.lang) +
+          " kg)"
+        : "");
     const cause = o.cause === "floor" ? "floorHit" : o.cause;
     const grade = ["MISS", "BAD", "GOOD", "GREAT", "PERFECT"][
       row.timingPoints / 100
@@ -680,13 +678,19 @@ function render() {
       "</div>" +
       damageView(t, o.injuryAfter, o.alive) +
       (o.escapedRoof ? "<strong>" + t("breach") + "</strong>" : "") +
-      '<p class="note">' +
-      esc(t("timing") + " · " + t(row.timingHint)) +
-      "<br>" +
-      esc(t("force") + " · " + t(row.forceHint)) +
-      "<br>" +
-      esc(t("cause") + " · " + t(cause)) +
-      '</p><div class="actions">' +
+      '<dl class="result-notes"><dt>' +
+      esc(t("timing")) +
+      "</dt><dd>" +
+      esc(t(row.timingHint)) +
+      "</dd><dt>" +
+      esc(t("force")) +
+      '</dt><dd class="force-advice">' +
+      esc(forceAdvice) +
+      "</dd><dt>" +
+      esc(t("cause")) +
+      "</dt><dd>" +
+      esc(t(cause)) +
+      '</dd></dl><div class="actions">' +
       btn(
         "advance",
         r.endReason
@@ -699,7 +703,9 @@ function render() {
         "primary",
       ) +
       btn("watch", "replay") +
-      btn("retire", "retire", "ghost") +
+      (r.mode === "experiment"
+        ? btn("endExperiment", "finish", "ghost")
+        : btn("retire", "retire", "ghost")) +
       "</div></section>";
     return;
   }
@@ -720,7 +726,7 @@ function render() {
       esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score))) +
       '</span></div><div class="actions">' +
       btn("again", "again", "primary") +
-      btn("share", "share", "share") +
+      shareLink(r) +
       btn("home", "home") +
       (exp ? "" : btn("ranking", "ranking")) +
       '</div><div class="stats">' +
@@ -728,14 +734,7 @@ function render() {
       fact(t("failures"), r.failures) +
       (lastRow ? fact(t("entryFloor"), lastRow.trial.stage.floor + " F") : "") +
       (!exp && lastRow
-        ? fact(
-            t("stage"),
-            lastRow.trial.stage.index +
-              1 +
-              "/9 · " +
-              lastRow.trial.stage.base +
-              " F",
-          )
+        ? fact(t("stage"), lastRow.trial.stage.index + 1 + " / 9")
         : "") +
       (exp ? "" : fact(t("best"), best + " pt")) +
       "</div>" +
@@ -984,7 +983,9 @@ function tick(now: number) {
         if (introSeconds > 0 && !skipping) {
           const used = Math.min(introSeconds, elapsed);
           introSeconds -= used;
-          elapsed -= used;
+          // Start gravity on the frame that first shows the falling cabin.
+          // A slow draw during the warning must not consume the playable fall.
+          elapsed = 0;
           if (introSeconds === 0) audio.play("drop");
         }
         if (!skipping) debt += elapsed * HZ;
@@ -995,7 +996,9 @@ function tick(now: number) {
           if (!skipping) debt--;
           step();
         }
-        if (simulation) {
+        // Skipping still records every contact. Avoid rendering thousands of
+        // metres of unseen flight while the result is being calculated.
+        if (simulation && !skipping) {
           shown = simulation.frame();
           if (introSeconds > 0) {
             shown.motionTick = Math.floor(
@@ -1109,24 +1112,15 @@ function picture() {
         "</a>",
     );
 }
-function share() {
-  const msg = shareText(t, mode, screen === "summary" ? run : undefined);
-  const url = new URL("https://twitter.com/intent/tweet");
-  url.searchParams.set("text", msg);
-  dialog(
-    t("share"),
-    '<textarea readonly aria-label="' +
-      esc(t("share")) +
-      '">' +
-      esc(msg) +
-      '</textarea><a class="button share" target="_blank" rel="noopener noreferrer" href="' +
-      esc(url.href) +
-      '">' +
-      t("share") +
-      " ↗</a>" +
-      btn("copy", "copy") +
-      btn("picture", "saveImage") +
-      '<p class="status" id="copyState" aria-live="polite"></p>',
+function shareLink(result?: Run) {
+  const url = new URL("https://x.com/intent/tweet");
+  url.searchParams.set("text", shareText(t, result?.mode ?? mode, result));
+  return (
+    '<a id="share" class="button share" href="' +
+    esc(url.href) +
+    '" target="_blank" rel="noopener noreferrer">' +
+    esc(t("share")) +
+    "</a>"
   );
 }
 modal.addEventListener("cancel", (e) => {
@@ -1157,7 +1151,6 @@ document.addEventListener("click", (e) => {
     history: "open",
     showTop: "open",
     editExperiment: "open",
-    share: "open",
     watch: "replay",
     replayPlay: "replay",
     dismiss: "back",
@@ -1330,6 +1323,12 @@ document.addEventListener("click", (e) => {
       if (paused && screen === "live") resume();
       else close();
       break;
+    case "endExperiment":
+      if (screen === "attempt" && run?.mode === "experiment") {
+        run.endReason = "experimentEnd";
+        summary();
+      }
+      break;
     case "advance":
       if (run?.endReason) summary();
       else prepare();
@@ -1356,30 +1355,9 @@ document.addEventListener("click", (e) => {
       lastTime = performance.now();
       render();
       break;
-    case "share":
-      share();
-      break;
     case "picture":
       picture();
       break;
-    case "copy": {
-      const field = modal.querySelector("textarea")!;
-      const el = get("copyState");
-      void navigator.clipboard?.writeText(field.value).then(
-        () => {
-          if (el) el.textContent = t("copied");
-        },
-        () => {
-          field.select();
-          if (el) el.textContent = t("shareFail");
-        },
-      );
-      if (!navigator.clipboard) {
-        field.select();
-        if (el) el.textContent = t("shareFail");
-      }
-      break;
-    }
     case "ranking":
       rankPanel(mode === "hard" ? "hard" : "normal", true);
       break;
@@ -1448,9 +1426,6 @@ document.addEventListener("change", (e) => {
       settings.quality = el.value === "low" ? "low" : "standard";
       save();
       draw();
-      break;
-    case "unlimited":
-      input("expLimit").disabled = el.checked;
       break;
     case "speed":
       replaySpeed = Number(el.value);

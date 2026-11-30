@@ -4,10 +4,40 @@ on:
     branches: [docs/bootstrap]
   push:
     branches: [docs/bootstrap]
+
 permissions:
   contents: read
+concurrency:
+  group: elevator-jump-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Read the configured public URL
+        id: pages
+        if: github.event_name == 'push'
+        uses: actions/configure-pages@v5
+      - run: npm run build
+        env:
+          VITE_PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Share the game with the browser tests and Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: elevator-jump-game
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+
+  checks:
+    name: Types, game rules, physics and assets
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -17,51 +47,80 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test:unit
-      - run: npm run test:physics
-      - run: npm run test:integration
+      - name: Test game rules, physics and integration
+        run: npm run test:core
       - run: npm run test:assets
-      - name: Read the configured public URL
-        id: pages
-        if: github.event_name == 'push'
-        uses: actions/configure-pages@v5
-      - run: npm run build
+
+  browser:
+    name: ${{ matrix.engine }} / ${{ matrix.suite }}
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        suite: [controls, repeated-play]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: elevator-jump-game
+          path: dist/
+      - run: npx playwright install --with-deps "${{ matrix.engine }}"
+      - name: Test the assigned browser and scenarios
         env:
-          VITE_PUBLIC_URL: ${{ steps.pages.outputs.base_url }}
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
-      - name: Keep browser traces on failure
+          ENGINE: ${{ matrix.engine }}
+          SUITE: ${{ matrix.suite }}
+        run: |
+          if [[ "$SUITE" == "repeated-play" ]]; then
+            npm run test:e2e -- --project="$ENGINE" --grep '@repeated-play'
+          else
+            npm run test:e2e -- --project="$ENGINE" --grep-invert '@repeated-play'
+          fi
+      - name: Keep traces from this browser and suite
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-results
+          name: browser-traces-${{ matrix.engine }}-${{ matrix.suite }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 5
-      - name: Keep the verified game
-        uses: actions/upload-artifact@v4
-        with:
-          name: elevator-jump-game
-          path: dist
-      - name: Prepare Pages release
-        if: github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
+
+  verify:
+    if: ${{ always() }}
+    needs: [build, checks, browser]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every check to pass
+        env:
+          BUILD: ${{ needs.build.result }}
+          CHECKS: ${{ needs.checks.result }}
+          BROWSERS: ${{ needs.browser.result }}
+        run: '[[ "$BUILD" == success && "$CHECKS" == success && "$BROWSERS" == success ]]'
+
   deploy:
     if: github.event_name == 'push'
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: elevator-jump-pages
-      cancel-in-progress: false
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: elevator-jump-game
+          path: dist/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4

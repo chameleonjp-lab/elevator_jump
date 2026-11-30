@@ -34,21 +34,24 @@ function finish(
   return { trial, out };
 }
 describe("progression", () => {
-  it("counts three failures across stages, once per attempt", () => {
-    const r = createRun("normal", "", 1);
-    finish(r, false);
-    finish(r, false);
-    const { trial, out } = finish(r, true);
-    applyOutcome(r, trial.key, out);
-    finish(r, false);
-    expect([
-      r.endReason,
-      r.failures,
-      r.clears,
-      r.history.length,
-      r.score,
-    ]).toEqual(["gameOver", 3, 1, 4, 0]);
-  });
+  it.each(["normal", "hard"] as const)(
+    "counts three failures across stages in %s, once per attempt",
+    (mode) => {
+      const r = createRun(mode, "", 1);
+      finish(r, false);
+      finish(r, false);
+      const { trial, out } = finish(r, true);
+      applyOutcome(r, trial.key, out);
+      finish(r, false);
+      expect([
+        r.endReason,
+        r.failures,
+        r.clears,
+        r.history.length,
+        r.score,
+      ]).toEqual(["gameOver", 3, 1, 4, 0]);
+    },
+  );
   it("can clear nine after two failures", () => {
     const r = createRun("normal", " Amy ", 2);
     finish(r, false);
@@ -98,10 +101,8 @@ describe("progression", () => {
     const r = createRun("experiment", "whatever", 4, {
       floor: 15,
       count: 3,
-      limit: 10,
       initial: 1,
       carry: true,
-      seed: 4,
     });
     for (let i = 0; i < 10; i++) finish(r, false);
     expect([
@@ -110,7 +111,7 @@ describe("progression", () => {
       r.stages.length,
       r.score,
       r.name,
-    ]).toEqual(["experimentEnd", 10, 1, 0, ""]);
+    ]).toEqual([null, 10, 1, 0, ""]);
   });
   it("rejects retirement during live physics, prioritizes terminal results", () => {
     const r = createRun("normal", "", 4);

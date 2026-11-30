@@ -1,3 +1,4 @@
+import type { Landing } from "./landing";
 import { isAlive, effectiveRatio, type Cause } from "./contacts";
 import type { Passenger } from "./passengers";
 export function makeHuman(spec: Passenger, start: number, injury: number[]) {
@@ -22,6 +23,8 @@ export function makeHuman(spec: Passenger, start: number, injury: number[]) {
     above: false,
     escaped: false,
     trackingFlight: false,
+    longFlight: false,
+    landingMotion: null as Landing | null,
     returnTick: -1000,
     hit: false,
     priorY: start,

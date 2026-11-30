@@ -1,4 +1,6 @@
 import * as T from "three";
+import { GEOMETRY } from "../physics/elevator";
+import { landingGeometry, type Landing } from "../physics/landing";
 import { riderHull } from "./rider-contact";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
@@ -18,6 +20,9 @@ export interface PersonFrame {
   verticalSpeed?: number;
   trackingFlight?: boolean;
   returnAge?: number;
+  longFlight?: boolean;
+  relativeSpeed?: number;
+  landingMotion?: Pick<Landing, "shin" | "thigh" | "trunk" | "forearm"> | null;
   load?: number;
   impactAge?: number;
   previousPose?: string;
@@ -155,9 +160,71 @@ export function createSubject(template: T.Object3D, index: number) {
     });
   }
 
+  function drawLanding(p: PersonFrame, cabinY: number) {
+    const angles = p.landingMotion!;
+    const g = landingGeometry(angles),
+      scale = p.heightM / 1.75;
+    const floor = p.y - cabinY;
+    root.position.set(p.x, floor, p.z);
+    root.scale.setScalar(scale);
+    root.rotation.set(0, 0, 0);
+    for (const [b, q] of rests) b.quaternion.copy(q);
+    hips.position.copy(restHips);
+    hips.position.y += g.hipY - 0.902;
+    hips.position.z += g.hipZ;
+    hips.rotateX(angles.trunk);
+    root.updateWorldMatrix(true, true);
+    // The thigh attachment is slightly behind the pelvis pivot on this skin.
+    // Keep that joint on the solved chain even as the torso rotates forward.
+    const attachment = root.worldToLocal(pos(bone("Thigh_l")));
+    hips.position.y += g.hipY - attachment.y;
+    hips.position.z += g.hipZ - attachment.z;
+    root.updateWorldMatrix(true, true);
+    const target = (x: number, y: number, z: number) =>
+      root.localToWorld(vec(x, y, z));
+    for (const [index, side] of ["l", "r"].entries()) {
+      const sign = index === 0 ? 1 : -1;
+      const b = (n: string) => bone(n + "_" + side);
+      aim(b("Thigh"), vec(0, -Math.cos(angles.thigh), Math.sin(angles.thigh)));
+      aim(b("Shin"), vec(0, -Math.cos(angles.shin), -Math.sin(angles.shin)));
+      const foot = b("Foot");
+      foot.quaternion.copy(
+        foot
+          .parent!.getWorldQuaternion(new T.Quaternion())
+          .invert()
+          .multiply(soles[index].neutral),
+      );
+      const shoulder = pos(b("UpperArm"));
+      const elbow = target(sign * 0.235, g.elbowY, g.elbowZ);
+      const palm = target(sign * 0.26, g.palmY, g.palmZ);
+      // Aim the upper arm first; both segments then preserve their skinned lengths.
+      aim(b("UpperArm"), elbow.clone().sub(shoulder));
+      aim(b("Forearm"), palm.clone().sub(pos(b("Forearm"))));
+      aim(b("Hand"), vec(0, -0.08, 1));
+    }
+    for (const mesh of faces)
+      for (const [name, i] of Object.entries(mesh.morphTargetDictionary!))
+        mesh.morphTargetInfluences![i] = name === "Pain" ? 0.85 : 0;
+  }
+
   function draw(p: PersonFrame, cabinY: number, tick: number) {
+    if (p.landingMotion) {
+      drawLanding(p, cabinY);
+      return;
+    }
     const scale = p.heightM / 1.75,
       floor = p.y - cabinY;
+    const far = !!(p.trackingFlight && p.longFlight);
+    const gap = floor - GEOMETRY.roof;
+    const reentry =
+      p.trackingFlight && (p.relativeSpeed ?? 0) < 0
+        ? 1 - smoothstep(gap, 0, 1)
+        : 0;
+    const descent = p.trackingFlight
+      ? 1 - smoothstep(p.verticalSpeed ?? 0, -2, 3)
+      : 0;
+    const spread = descent * (1 - reentry);
+    const windmill = far ? (1 - descent) * (1 - reentry) : 0;
     const previous = p.previousPose ?? p.pose;
     const blend = smoothstep(p.poseAge ?? 16, 0, 14);
     const phase = (name: string) =>
@@ -222,7 +289,13 @@ export function createSubject(template: T.Object3D, index: number) {
     );
     root.position.set(p.x, floor, p.z);
     root.scale.setScalar(scale);
-    root.rotation.set(0, 0, p.tilt);
+    const gripSide = p.x > 0.5 ? -1 : 1;
+    root.rotation.set(
+      spread * 0.64,
+      gripSide * 1.38 * brace,
+      p.tilt * (1 - reentry),
+      "ZYX",
+    );
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
     hips.position.y -= crouch;
@@ -253,7 +326,7 @@ export function createSubject(template: T.Object3D, index: number) {
     root.updateWorldMatrix(true, true);
     const world = (x: number, y: number, z: number) =>
       root.localToWorld(vec(x, y, z));
-    const railX = clamp(p.x + 0.22 * scale, -0.99, 0.99);
+    const railX = clamp(p.x + gripSide * 0.36 * scale, -0.99, 0.99);
     for (const [side, s] of [
       ["l", 1],
       ["r", -1],
@@ -287,6 +360,17 @@ export function createSubject(template: T.Object3D, index: number) {
           freeLeg * (0.13 * cycle + 0.11 * tuck) +
           0.034 * limp(leg),
       );
+      const beat = seconds * 10.6 + index + (s === 1 ? 0 : Math.PI);
+      ankle.lerp(
+        world(
+          s * 0.23,
+          0.19 + 0.15 * Math.sin(beat),
+          0.06 + 0.24 * Math.cos(beat),
+        ),
+        windmill,
+      );
+      ankle.lerp(world(s * 0.47, 0.13, 0.025), spread);
+      ankle.lerp(world(s * 0.15, 0.07, 0), reentry);
       reach(
         b("Thigh"),
         b("Shin"),
@@ -300,7 +384,7 @@ export function createSubject(template: T.Object3D, index: number) {
         world(0, 0, 0),
       );
       aim(b("Foot"), footDirection);
-      if (grounded) {
+      if (grounded || reentry > 0) {
         const foot = b("Foot"),
           neutral = soles[s === 1 ? 0 : 1].neutral;
         const planted = foot
@@ -309,14 +393,14 @@ export function createSubject(template: T.Object3D, index: number) {
           .multiply(neutral);
         foot.quaternion.slerp(
           planted,
-          1 - smoothstep(Math.abs(p.tilt), 0.28, 1.12),
+          grounded ? 1 - smoothstep(Math.abs(p.tilt), 0.28, 1.12) : reentry,
         );
       }
       b("Foot").rotateY(s * (0.1 * limp(ankleHurt) + 0.62 * broken(ankleHurt)));
       b("Foot").rotateX(0.42 * broken(ankleHurt) + sweep * 0.38);
 
       const grip =
-        side === "l"
+        s === gripSide
           ? brace * (1 - limp(elbow) * 0.7) * (1 - limp(wristHurt))
           : 0;
       const shoulder = b("Clavicle");
@@ -359,6 +443,16 @@ export function createSubject(template: T.Object3D, index: number) {
           world(-0.084, 1.12 - crouch + 0.018 * breath, 0.192 + 0.024 * back),
           settle,
         );
+      wrist.lerp(
+        world(
+          s * (0.35 + 0.25 * Math.cos(beat)),
+          1.36 + 0.42 * Math.sin(beat),
+          0.22 * Math.cos(beat),
+        ),
+        windmill,
+      );
+      wrist.lerp(world(s * 0.82, 1.61, 0.075), spread);
+      wrist.lerp(world(s * 0.27, 1.08, 0.22), reentry);
       wrist.lerp(vec(railX, 1.01, -0.83 + 0.113 * scale), grip);
       if (grounded) wrist.y = Math.max(wrist.y, floor + 0.145 * scale);
       reach(
@@ -374,13 +468,14 @@ export function createSubject(template: T.Object3D, index: number) {
       const fingerDirection = world(s * 0.012, -0.18, 0.065 + 0.055 * air).sub(
         world(0, 0, 0),
       );
-      if (sweep > 0) {
+      const wristFollow = Math.max(sweep, spread, windmill * 0.72);
+      if (wristFollow > 0) {
         const forward = pos(hand)
           .sub(pos(b("Forearm")))
           .normalize();
         fingerDirection.lerp(
           forward.multiplyScalar(fingerDirection.length()),
-          sweep,
+          wristFollow,
         );
       }
       if (side === "r")

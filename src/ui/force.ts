@@ -4,3 +4,16 @@ export const forceKg = (newtons: number) =>
   Math.round((newtons / newtonsPerKg) * 100) / 100;
 export const maxForceKg = forceKg(200000);
 export const forceNewtons = (kg: number) => Math.round(kg * newtonsPerKg);
+
+// Suggest a single, rounded step toward the reference; the next trial can
+// refine it. Never suggest moving past the reference or outside the input range.
+export function adjustmentKg(selected: number, reference: number) {
+  const gap = forceKg(reference) - forceKg(selected);
+  if (Math.abs(selected - reference) <= reference * 0.02) return 0;
+  const half = Math.abs(gap) / 2;
+  const unit = Math.max(0.01, 10 ** Math.floor(Math.log10(half || 0.01)));
+  return (
+    Math.sign(gap) *
+    Number(Math.max(0.01, Math.round(half / unit) * unit).toFixed(2))
+  );
+}

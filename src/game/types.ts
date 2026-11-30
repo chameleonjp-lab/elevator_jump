@@ -2,10 +2,8 @@ export type Mode = "normal" | "hard" | "experiment";
 export interface Experiment {
   floor: number;
   count: number;
-  limit: number | null;
   initial: number;
   carry: boolean;
-  seed: number;
 }
 export interface Passenger {
   id: string;

@@ -781,3 +781,36 @@ dialog .section-title .icon { flex: none; }
   .hud-top > button { max-width: 29%; padding-inline: .35rem; overflow-wrap: anywhere; }
   #altitude { max-width: 32%; }
 }
+
+.sheet .actions > .button.share { display: grid; place-items: center; text-align: center; line-height: 1.18; }
+#app:is([data-screen="attempt"],[data-screen="summary"]) .stats {
+  grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .42rem .9rem;
+  padding: .45rem 0; align-items: start;
+}
+#app:is([data-screen="attempt"],[data-screen="summary"]) .fact { min-width: 0; gap: .1rem; }
+#app:is([data-screen="attempt"],[data-screen="summary"]) .fact small { color: #c1cec8; line-height: 1.25; }
+#app:is([data-screen="attempt"],[data-screen="summary"]) .fact strong {
+  font-size: clamp(.95rem,4vw,1.22rem); white-space: nowrap; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+#app[data-screen="summary"] .actions:has(#again) { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#app:is([data-screen="attempt"],[data-screen="summary"]) .sheet .note { color: #d0ddd5; }
+@media (orientation:landscape) and (max-height:520px) {
+  #app:is([data-screen="attempt"],[data-screen="summary"]) .stats { grid-template-columns: repeat(3,minmax(0,1fr)); padding:.16rem 0; gap:.2rem .5rem; }
+  #app[data-screen="attempt"] .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #app[data-screen="summary"] .actions:has(#again) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #app:is([data-screen="attempt"],[data-screen="summary"]) .fact strong { font-size: .94rem; }
+}
+@media (orientation:landscape) and (max-height:375px) and (min-width:620px) {
+  #app[data-screen="attempt"] .stats { grid-template-columns: .8fr .8fr 1.2fr 1.2fr; }
+  #app[data-screen="summary"] .stats { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #app:is([data-screen="attempt"],[data-screen="summary"]) .fact strong { font-size: .88rem; }
+}
+
+.result-notes { margin: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: baseline;
+  column-gap: .8rem; row-gap: .12rem; line-height: 1.22; font-size: .91rem; }
+.result-notes dt { color: #c1cec8; font-size: .82rem; }
+.result-notes dd { margin: 0; overflow-wrap: anywhere; }
+.result-notes .force-advice { color: #e4fca5; font-weight: 650; }
+@media (orientation:landscape) and (max-height:375px) {
+  .result-notes { font-size:.8rem; row-gap:0; } .result-notes dt { font-size:.75rem; }
+}
