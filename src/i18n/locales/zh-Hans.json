@@ -159,5 +159,18 @@
   "impact": "碰撞",
   "forceUnit": "折合千克力",
   "fullScreen": "全屏显示",
-  "localOnly": "目前，成绩保存在此设备上。"
+  "localOnly": "目前，成绩保存在此设备上。",
+  "stoppedLine": "电梯停了……？",
+  "fallLine": "啊啊啊啊啊！！",
+  "jumpLine": "嘿呀！",
+  "altitude": "距地面",
+  "timingCue": "现在跳！",
+  "pinkGuide": "按钮变粉时，以参考腿力起跳可以生还。",
+  "increaseLarge": "大幅增加",
+  "increase": "增加腿力",
+  "increaseLittle": "再增加一点",
+  "holdForce": "保持当前腿力",
+  "decreaseLittle": "稍微减小",
+  "decrease": "减小腿力",
+  "decreaseLarge": "大幅减小"
 }

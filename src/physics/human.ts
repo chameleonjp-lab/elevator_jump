@@ -21,6 +21,8 @@ export function makeHuman(spec: Passenger, start: number, injury: number[]) {
     spent: false,
     above: false,
     escaped: false,
+    trackingFlight: false,
+    returnTick: -1000,
     hit: false,
     priorY: start,
     alive: isAlive(injury),

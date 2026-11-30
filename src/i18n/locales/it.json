@@ -159,5 +159,18 @@
   "impact": "Urto",
   "forceUnit": "Equivalente in chilogrammi-forza",
   "fullScreen": "Schermo intero",
-  "localOnly": "Per ora i risultati vengono salvati su questo dispositivo."
+  "localOnly": "Per ora i risultati vengono salvati su questo dispositivo.",
+  "stoppedLine": "L’ascensore si è fermato…?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Si salta!",
+  "altitude": "Dal suolo",
+  "timingCue": "Salta ora!",
+  "pinkGuide": "Il rosa indica quando puoi sopravvivere saltando con la forza di riferimento.",
+  "increaseLarge": "Aumenta molto",
+  "increase": "Aumenta",
+  "increaseLittle": "Aumenta di poco",
+  "holdForce": "Mantieni questa forza",
+  "decreaseLittle": "Riduci di poco",
+  "decrease": "Riduci",
+  "decreaseLarge": "Riduci molto"
 }

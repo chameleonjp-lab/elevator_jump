@@ -159,5 +159,18 @@
   "impact": "Choc",
   "forceUnit": "Équivalent kilogramme-force",
   "fullScreen": "Plein écran",
-  "localOnly": "Pour le moment, les résultats sont enregistrés sur cet appareil."
+  "localOnly": "Pour le moment, les résultats sont enregistrés sur cet appareil.",
+  "stoppedLine": "L’ascenseur s’est arrêté… ?",
+  "fallLine": "Aaaaaah !!",
+  "jumpLine": "J’y vais !",
+  "altitude": "Altitude",
+  "timingCue": "Sautez !",
+  "pinkGuide": "Le rose indique un saut qui permet de survivre avec la force de référence.",
+  "increaseLarge": "Augmentez beaucoup",
+  "increase": "Augmentez",
+  "increaseLittle": "Augmentez un peu",
+  "holdForce": "Gardez ce réglage",
+  "decreaseLittle": "Réduisez un peu",
+  "decrease": "Réduisez",
+  "decreaseLarge": "Réduisez beaucoup"
 }

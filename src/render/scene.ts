@@ -4,7 +4,7 @@ import { fitRiderPoses } from './rider-contact'
 import { createSubject, type PersonFrame } from './subject'
 
 export interface SceneFrame {
-  tick:number; cabinY:number; floor:number; people:readonly PersonFrame[]; events:readonly string[]
+  tick:number; motionTick?:number; stopTick?:number; cabinY:number; floor:number; people:readonly PersonFrame[]; events:readonly string[]
   panels:readonly {x:number;y:number;z:number;tilt:number;broken:boolean}[]
 }
 function texture(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void) {
@@ -68,21 +68,23 @@ export async function createScene(canvas:HTMLCanvasElement){
   const scene=new T.Scene();scene.background=new T.Color('#172326');scene.fog=new T.FogExp2(0x172326,.072)
   const env=studioReflection();scene.environment=env;scene.environmentIntensity=.78
   const cam=new T.PerspectiveCamera(39,1,.025,100)
-  scene.add(cabinFile.scene)
-  const display=makeDisplay();display.mesh.position.set(0,1.985,-.912);scene.add(display.mesh)
-  const label=plane(sign(),.425,.214);label.position.set(-.669,1.605,-.963);scene.add(label)
-  const ruler=plane(gauge(),.164,1.88);ruler.position.set(.802,1.111,-.962);scene.add(ruler)
-  const roofs=Array.from({length:3},()=>{const roof=roofFile.scene.clone();scene.add(roof);return roof})
-  const subjects=[0,1,2].map(i=>{const s=createSubject(i===0?body.scene:compact.scene,i);scene.add(s.root);return s})
-  const lowHero=createSubject(compact.scene,0);scene.add(lowHero.root)
+  const cabinRig=new T.Group();scene.add(cabinRig)
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
+  cabinRig.add(cabinFile.scene)
+  const display=makeDisplay();display.mesh.position.set(0,1.985,-.912);cabinRig.add(display.mesh)
+  const label=plane(sign(),.425,.214);label.position.set(-.669,1.605,-.963);cabinRig.add(label)
+  const ruler=plane(gauge(),.164,1.88);ruler.position.set(.802,1.111,-.962);cabinRig.add(ruler)
+  const roofs=Array.from({length:3},()=>{const roof=roofFile.scene.clone();cabinRig.add(roof);return roof})
+  const subjects=[0,1,2].map(i=>{const s=createSubject(i===0?body.scene:compact.scene,i);cabinRig.add(s.root);return s})
+  const lowHero=createSubject(compact.scene,0);cabinRig.add(lowHero.root)
   const shade=texture(64,64,c=>{
     const g=c.createRadialGradient(32,32,0,32,32,32)
     g.addColorStop(0,'rgba(8,13,14,.78)');g.addColorStop(.6,'rgba(8,13,14,.34)');g.addColorStop(1,'rgba(8,13,14,0)')
     c.fillStyle=g;c.fillRect(0,0,64,64)
   })
-  const shadows=subjects.map(()=>{const m=plane(shade,.86,.63);m.rotation.x=-Math.PI/2;scene.add(m);return m})
+  const shadows=subjects.map(()=>{const m=plane(shade,.86,.63);m.rotation.x=-Math.PI/2;cabinRig.add(m);return m})
   const wallShadows=subjects.map(()=>{
-    const mesh=plane(shade,.80,1.76);mesh.material.opacity=.19;scene.add(mesh);return mesh
+    const mesh=plane(shade,.80,1.76);mesh.material.opacity=.19;cabinRig.add(mesh);return mesh
   })
   scene.add(new T.HemisphereLight(0xd6e7ed,0x847461,1.48))
   const light=new T.DirectionalLight(0xffe2bb,2.55);light.position.set(-2,3.5,2);scene.add(light)
@@ -99,13 +101,15 @@ export async function createScene(canvas:HTMLCanvasElement){
     }
   }
   shaft.add(beams)
+  const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
     const size=w+'x'+h+'@'+dpr
     if(size!==previousSize){previousSize=size;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);cam.aspect=w/h}
+    cabinRig.position.set(0,0,0);cabinRig.rotation.z=0;cabinRig.updateMatrixWorld(true)
     display.change(frame.floor)
     const hero=frame.people[0],alt=hero?hero.y-frame.cabinY:0
     frame.panels.forEach((p,i)=>{if(roofs[i]){roofs[i].position.set(p.x,p.y-frame.cabinY+.021,p.z);roofs[i].rotation.z=p.tilt;roofs[i].visible=p.broken || (camera!==6 && !(camera===2 && alt>.74) && !(alt>1.02 && alt<2.45))}})
@@ -114,17 +118,21 @@ export async function createScene(canvas:HTMLCanvasElement){
     subjects.forEach((standard,i)=>{
       const s=i===0 && quality==='low'?lowHero:standard
       const p=frame.people[i];s.root.visible=!!p;shadows[i].visible=!!p;wallShadows[i].visible=!!p
-      if(p){s.draw(p,frame.cabinY,frame.tick);active.push({hull:s.hull,gripping:p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
+      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick);active.push({hull:s.hull,gripping:p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
         wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
     fitRiderPoses(active)
     active.forEach(({hull},i)=>{shadows[i].position.z=hull.root.position.z})
-    shaft.position.y=-(frame.cabinY%3)+Math.floor(Math.max(0,alt)/3)*3
+    shaft.position.y=Math.floor((frame.cabinY+Math.max(0,alt))/3)*3-frame.cabinY
+    if(moving && !reducedMotion.matches){
+      const time=frame.tick / 120, impactAge=(frame.tick-(frame.stopTick??Infinity))/120
+      const shake=impactAge<0?Math.min(1,time*3)*(.45+.55*Math.min(1,time/3)):Math.exp(-impactAge*9)*2
+      cabinRig.position.set(shake*(.032*Math.sin(time*29)+.014*Math.sin(time*53)),shake*.022*Math.sin(time*44),0)
+      cabinRig.rotation.z=shake*.011*Math.sin(time*23)/(1+Math.max(0,alt))
+    }
     const aspect=cam.aspect
     const overviewDistance=Math.max(3.38,2.73/Math.max(aspect,.1))
-    if(alt>1.02){
-      cam.fov=42;cam.position.set(2.26,alt+1.48,Math.max(3.30,2.7/aspect));cam.lookAt(hero.x*.72,alt+.91,hero.z)
-    }else if(camera===6){
+    if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
       // Orthogonal close-ups used by the asset review fixture.
@@ -139,6 +147,17 @@ export async function createScene(canvas:HTMLCanvasElement){
       cam.fov=37;cam.position.set(1.93,1.43,Math.max(2.69,2.2/aspect));cam.lookAt(.04,1.06+alt*.55,-.30)
     }else{
       cam.fov=39;cam.position.set(-1.09,1.48,overviewDistance-.44);cam.lookAt(0,1.15+alt*.44,-.23)
+    }
+    if(hero){
+      const follow=hero.trackingFlight ? 1 : Math.max(T.MathUtils.smoothstep(alt,.65,1.42),
+        1-T.MathUtils.smoothstep(hero.returnAge??1000,10,56))
+      if(follow>0){
+        chasePosition.set(2.26,alt+1.48,Math.max(3.30,2.7/aspect))
+        chaseTarget.set(hero.x*.72,alt+.91,hero.z)
+        chaseRotation.setFromRotationMatrix(chaseView.lookAt(chasePosition,chaseTarget,cam.up))
+        cam.position.lerp(chasePosition,follow);cam.quaternion.slerp(chaseRotation,follow)
+        cam.fov=T.MathUtils.lerp(cam.fov,42,follow)
+      }
     }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   },metrics(){

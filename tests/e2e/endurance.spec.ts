@@ -15,16 +15,14 @@ test("ten consecutive sessions, then a three-passenger 103F maximum-force flight
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=experiment]").click();
   await page.locator("#editExperiment").click();
-  await page.locator("#expFloor").fill("2");
+  await page.locator("#expFloor").fill("6");
   await page.locator("#expLimit").fill("1");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await page.locator("#force").fill("2243.38");
   for (let i = 0; i < 10; i++) {
-    await page.evaluate(() => {
-      document.getElementById("drop")!.click();
-      document.getElementById("jump")!.click();
-    });
+    await page.locator("#drop").click();
+    await page.locator("#jump").click();
     await page.locator("#skip").click();
     await page.locator("#advance").click();
     await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");

@@ -159,5 +159,18 @@
   "impact": "Impact",
   "forceUnit": "Kilogram-force equivalent",
   "fullScreen": "Full screen",
-  "localOnly": "For now, records are saved on this device."
+  "localOnly": "For now, records are saved on this device.",
+  "stoppedLine": "Did the elevator stop…?",
+  "fallLine": "Aaaaaah!!",
+  "jumpLine": "Here goes!",
+  "altitude": "Above ground",
+  "timingCue": "Jump now!",
+  "pinkGuide": "Pink marks a jump that survives at the reference strength.",
+  "increaseLarge": "Increase a lot",
+  "increase": "Increase",
+  "increaseLittle": "Increase a little",
+  "holdForce": "Keep this setting",
+  "decreaseLittle": "Decrease a little",
+  "decrease": "Decrease",
+  "decreaseLarge": "Decrease a lot"
 }

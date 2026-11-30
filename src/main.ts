@@ -1,4 +1,6 @@
 import "./ui/styles.css";
+import { timingGuide } from "./ui/timing-guide";
+import { HZ } from "./physics/clock";
 import { forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
@@ -13,6 +15,7 @@ import {
   applyOutcome,
   changeExperiment,
   DEFAULT_EXPERIMENT,
+  MIN_FLOOR,
   randomSeed,
   retire,
   scoreTitle,
@@ -59,6 +62,8 @@ let simulation: Simulation | null = null,
   paused = false,
   skipping = false;
 let preparationTick = 0;
+let introSeconds = 0;
+let guide: ReturnType<typeof timingGuide> | undefined;
 let lastTime = 0,
   debt = 0,
   replayTick = 0,
@@ -94,7 +99,10 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
 }
 shown = preview();
 function draw() {
-  if (scene) scene.draw(shown, settings.quality, camera);
+  const flying =
+    screen === "replay" || (screen === "live" && introSeconds <= 0);
+  if (scene) scene.draw(shown, settings.quality, camera, flying);
+  if (screen === "replay") updateFlightDisplay();
 }
 function close() {
   showPage = undefined;
@@ -117,6 +125,10 @@ function dialog(title: string, content: string) {
 }
 function navigate(next: Screen) {
   close();
+  if (next !== "prepare" && next !== "live") {
+    guide?.dispose();
+    guide = undefined;
+  }
   screen = next;
   activePointer = null;
   window.scrollTo(0, 0);
@@ -170,7 +182,7 @@ function experimentFields(e: Experiment) {
     '"></label>';
   return (
     '<div class="experiment-form"><div class="grid2">' +
-    num("expFloor", "entryFloor", e.floor, 2, 300) +
+    num("expFloor", "entryFloor", e.floor, MIN_FLOOR, 300) +
     num("expCount", "occupants", e.count, 1, 3) +
     num("expLimit", "attempts", e.limit ?? 3, 1, 99) +
     '<label class="inline"><input id="unlimited" type="checkbox" ' +
@@ -391,6 +403,37 @@ function rankPanel(mode: "hard" | "normal", full: boolean) {
       if (target.isConnected) target.textContent = t("pending");
     });
 }
+function flightOverlay() {
+  return (
+    '<div id="altitude" hidden><small>' +
+    esc(t("altitude")) +
+    '</small><strong></strong></div><div id="speech" role="status" hidden></div>'
+  );
+}
+function updateFlightDisplay() {
+  const speech = get("speech"),
+    altitude = get("altitude");
+  if (!speech || !altitude) return;
+  const intro = screen === "live" && introSeconds > 0;
+  const age = shown.jumpTick === null ? Infinity : shown.tick - shown.jumpTick;
+  const line = intro
+    ? "stoppedLine"
+    : age < HZ
+      ? "jumpLine"
+      : shown.jumpTick === null && shown.tick < 5 * HZ && shown.cabinY > 0
+        ? "fallLine"
+        : "";
+  if (speech.dataset.line !== line) {
+    speech.dataset.line = line;
+    speech.textContent = line ? t(line) : "";
+    speech.hidden = !line;
+  }
+  const hero = shown.people[0];
+  altitude.hidden = !hero.outside;
+  if (hero.outside)
+    altitude.querySelector("strong")!.textContent =
+      (Math.round(hero.y * 10) / 10).toLocaleString(settings.lang) + " m";
+}
 function render() {
   app.dataset.screen = screen;
   document.documentElement.lang = settings.lang;
@@ -561,7 +604,9 @@ function render() {
       shown.floor +
       ' F</strong><span class="floor-track" aria-hidden="true"><i id="floorBand"></i></span></div>' +
       btn("pause", "pause", "ghost") +
-      '</div><div class="hud-bottom"><span class="hud-hint" id="phase">' +
+      "</div>" +
+      flightOverlay() +
+      '<div class="hud-bottom"><span class="hud-hint" id="phase">' +
       t("inFlight") +
       "</span>" +
       btn("jump", "jump", "primary") +
@@ -577,7 +622,9 @@ function render() {
       t("replay") +
       "</span>" +
       btn("back", "back") +
-      '</div><div class="hud-bottom"><input id="seek" aria-label="' +
+      "</div>" +
+      flightOverlay() +
+      '<div class="hud-bottom"><input id="seek" aria-label="' +
       esc(t("replay")) +
       '" type="range" min="0" max="' +
       last +
@@ -604,6 +651,7 @@ function render() {
       btn("camera", "camera") +
       btn("picture", "saveImage") +
       "</div></div>";
+    updateFlightDisplay();
     return;
   }
   if (screen === "attempt" && row) {
@@ -749,7 +797,14 @@ function prepare() {
   camera = 0;
   audio.play("crouch");
   preparationTick = 0;
-  shown = preview(currentStage(), run!.entry);
+  const stage = currentStage();
+  guide?.dispose();
+  guide = timingGuide({
+    floor: stage.floor,
+    passengers: stage.passengers,
+    injury: run!.entry,
+  });
+  shown = preview(stage, run!.entry);
   navigate("prepare");
 }
 function drop() {
@@ -773,20 +828,23 @@ function drop() {
     floor: trial.stage.floor,
     passengers: trial.stage.passengers,
     forceN: force,
-    preparationTicks: preparationTick,
+    preparationTicks: 60,
+    motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
   recording = new Recording();
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
-  // Start timing on the first live animation frame, after the control is mounted.
+  introSeconds = 1;
+  shown.people[0].load = Math.min(1, preparationTick / 60);
+  shown.motionTick = Math.floor(preparationTick);
   lastTime = 0;
   paused = false;
   skipping = false;
   camera = 0;
   audio.unlock();
-  audio.play("drop");
+  audio.play("halt");
   navigate("live");
 }
 function updateHud() {
@@ -795,11 +853,29 @@ function updateHud() {
     skip = get<HTMLButtonElement>("skip")!,
     jump = get<HTMLButtonElement>("jump")!;
   jump.hidden = done;
+  jump.disabled = introSeconds > 0;
+  const cue = !done && !jump.disabled && (guide?.at(shown.tick) ?? false);
+  jump.classList.toggle("survival-time", cue);
+  if (done) {
+    guide?.dispose();
+    guide = undefined;
+  }
+  document
+    .querySelector(".floor-display")
+    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0);
+  updateFlightDisplay();
   skip.hidden = !done;
   skip.disabled = skipping;
   get("phase")!.textContent = t(
-    skipping ? "computing" : done ? "resolving" : "inFlight",
+    skipping
+      ? "computing"
+      : done
+        ? "resolving"
+        : cue
+          ? "timingCue"
+          : "inFlight",
   );
+  get("phase")!.hidden = introSeconds > 0;
   get("floor")!.textContent = shown.floor + " F";
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
   get("floorBand")!.style.transform =
@@ -810,12 +886,16 @@ function jump() {
     screen !== "live" ||
     !simulation ||
     simulation.inputClosed ||
+    introSeconds > 0 ||
     paused ||
     skipping ||
     modal.open
   )
     return;
-  audio.play(simulation.jump() === "accepted" ? "jump" : "invalid");
+  const accepted = simulation.jump() === "accepted";
+  audio.play(accepted ? "jump" : "invalid");
+  shown = simulation.frame();
+  if (accepted) recording.sample(simulation, true);
   updateHud();
 }
 function skipToResult() {
@@ -887,9 +967,9 @@ function tick(now: number) {
   if (!document.hidden && !paused) {
     if (!skipping && !(screen === "replay" && !replayPlaying))
       audio.update(
-        screen === "live" || screen === "replay"
+        (screen === "live" && introSeconds <= 0) || screen === "replay"
           ? "fall"
-          : screen === "prepare"
+          : screen === "prepare" || screen === "live"
             ? "ready"
             : screen === "home"
               ? "lobby"
@@ -897,34 +977,46 @@ function tick(now: number) {
       );
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
     if (screen === "live" && simulation) {
-      if (!skipping && !simulation.inputClosed && debt > 600) {
-        debt = 0;
+      if (!skipping && dt > 5) {
         pauseGame();
       } else {
-        if (!skipping) debt += dt * 120;
-        // Once the jump is closed, catch up after an expensive three-rider draw.
-        // Continue the same fixed steps while budgeting time for the next frame.
-        const catchingUp = skipping || simulation.inputClosed;
-        const count = skipping
-          ? 480
-          : Math.min(catchingUp ? 120 : 24, Math.floor(debt));
+        let elapsed = dt;
+        if (introSeconds > 0 && !skipping) {
+          const used = Math.min(introSeconds, elapsed);
+          introSeconds -= used;
+          elapsed -= used;
+          if (introSeconds === 0) audio.play("drop");
+        }
+        if (!skipping) debt += elapsed * HZ;
+        const count = skipping ? 480 : Math.floor(debt);
         const until = performance.now() + 8;
         for (let i = 0; i < count && simulation; i++) {
-          if (i && catchingUp && performance.now() > until) break;
+          if (i && skipping && performance.now() > until) break;
           if (!skipping) debt--;
           step();
         }
         if (simulation) {
           shown = simulation.frame();
+          if (introSeconds > 0) {
+            shown.motionTick = Math.floor(
+              preparationTick + (1 - introSeconds) * HZ,
+            );
+            shown.people[0].load = Math.min(
+              1,
+              (preparationTick + (1 - introSeconds) * HZ) / 60,
+            );
+          }
           updateHud();
           draw();
         }
       }
-    } else if (screen === "prepare" && !modal.open && preparationTick < 60) {
-      preparationTick = Math.min(60, preparationTick + dt * 120);
-      shown.tick = Math.floor(preparationTick);
-      shown.people[0].load = preparationTick / 60;
-      draw();
+    } else if (screen === "prepare" && !modal.open) {
+      preparationTick += dt * HZ;
+      if (preparationTick - shown.motionTick >= 4) {
+        shown.motionTick = Math.floor(preparationTick);
+        shown.people[0].load = Math.min(1, preparationTick / 60);
+        draw();
+      }
     } else if (screen === "replay" && replayPlaying) {
       const end = recording.frames.at(-1)?.tick ?? 0;
       const from = replayTick;
@@ -1120,6 +1212,8 @@ document.addEventListener("click", (e) => {
         t("guide"),
         "<p>" +
           esc(t("instructions")) +
+          " " +
+          esc(t("pinkGuide")) +
           '</p><p class="note">' +
           esc(t("fiction")) +
           "</p>",
@@ -1222,6 +1316,7 @@ document.addEventListener("click", (e) => {
       if (run) {
         retire(run);
         if (simulation) {
+          introSeconds = 0;
           simulation.closeInput();
           skipping = true;
           resume();
