@@ -1,0 +1,149 @@
+import { describe, it, expect } from "vitest";
+import {
+  createRun,
+  beginAttempt,
+  applyOutcome,
+  makeStages,
+  pointsForTiming,
+  totalScore,
+  scoreTitle,
+  retire,
+} from "../../src/game/run";
+import type { PhysicalOutcome } from "../../src/game/types";
+const empty = () => Array(18).fill(0) as number[];
+function finish(
+  run: ReturnType<typeof createRun>,
+  alive: boolean,
+  injury = empty(),
+) {
+  const trial = beginAttempt(run, 1000);
+  const out: PhysicalOutcome = {
+    kind: "settled",
+    alive,
+    injuryAfter: injury,
+    newDamage: 0,
+    timingErrorTicks: 0,
+    cause: "floor",
+    endTick: 200,
+    jumpTick: 100,
+  };
+  applyOutcome(run, trial.key, out);
+  return { trial, out };
+}
+describe("progression", () => {
+  it("counts three failures across stages, once per attempt", () => {
+    const r = createRun("normal", "", 1);
+    finish(r, false);
+    finish(r, false);
+    const { trial, out } = finish(r, true);
+    applyOutcome(r, trial.key, out);
+    finish(r, false);
+    expect([
+      r.endReason,
+      r.failures,
+      r.clears,
+      r.history.length,
+      r.score,
+    ]).toEqual(["gameOver", 3, 1, 4, 0]);
+  });
+  it("can clear nine after two failures", () => {
+    const r = createRun("normal", " Amy ", 2);
+    finish(r, false);
+    finish(r, false);
+    for (let i = 0; i < 9; i++) finish(r, true);
+    expect([r.endReason, r.history.length, r.score, r.name]).toEqual([
+      "allClear",
+      11,
+      8000,
+      "Amy",
+    ]);
+  });
+  it("restores carryover and ignores stale end events", () => {
+    const r = createRun("hard", "", 1);
+    const injury = empty();
+    injury[5] = 15;
+    finish(r, true, injury);
+    const a = beginAttempt(r, 100);
+    applyOutcome(r, a.key, { kind: "technical_abort" });
+    const b = beginAttempt(r, 100);
+    expect(applyOutcome(r, a.key, { kind: "technical_abort" })).toBe(false);
+    applyOutcome(r, b.key, {
+      kind: "settled",
+      alive: false,
+      injuryAfter: empty(),
+      newDamage: 75,
+      timingErrorTicks: null,
+      cause: "floor",
+      endTick: 99,
+      jumpTick: null,
+    });
+    expect(r.entry).toEqual(injury);
+    expect(r.history.length).toBe(2);
+  });
+  it("preserves seed stages and retries; uniformly draws from valid low floor candidates", () => {
+    expect(makeStages("hard", 123)).toEqual(makeStages("hard", 123));
+    const buckets = [0, 0, 0, 0];
+    for (let i = 0; i < 1200; i++) {
+      const s = makeStages("normal", i);
+      buckets[s[0].floor - 2]++;
+      expect(s[8].floor).toBeGreaterThanOrEqual(97);
+      expect(s[8].floor).toBeLessThanOrEqual(103);
+    }
+    for (const n of buckets) expect(n).toBeGreaterThan(225);
+  });
+  it("keeps experiment independent of ranked rules", () => {
+    const r = createRun("experiment", "whatever", 4, {
+      floor: 15,
+      count: 3,
+      limit: 10,
+      initial: 1,
+      carry: true,
+      seed: 4,
+    });
+    for (let i = 0; i < 10; i++) finish(r, false);
+    expect([
+      r.endReason,
+      r.history.length,
+      r.stages.length,
+      r.score,
+      r.name,
+    ]).toEqual(["experimentEnd", 10, 1, 0, ""]);
+  });
+  it("rejects retirement during live physics, prioritizes terminal results", () => {
+    const r = createRun("normal", "", 4);
+    finish(r, false);
+    finish(r, false);
+    const a = beginAttempt(r, 200);
+    retire(r);
+    expect(r.endReason).toBeNull();
+    applyOutcome(r, a.key, {
+      kind: "settled",
+      alive: false,
+      newDamage: 200,
+      injuryAfter: empty(),
+      endTick: 50,
+      cause: "floor",
+      timingErrorTicks: null,
+      jumpTick: null,
+    });
+    expect(r.endReason).toBe("gameOver");
+  });
+});
+describe("scoring", () => {
+  it("keeps timing boundaries, deduction, zero and titles", () => {
+    expect(
+      [null, 0, -3, 4, 9, 10, 18, 19, 36, 37].map(pointsForTiming),
+    ).toEqual([0, 400, 400, 300, 300, 200, 200, 100, 100, 0]);
+    expect(totalScore(2650, 1)).toBe(2150);
+    expect(totalScore(0, 3)).toBe(0);
+    expect([0, 1999, 2000, 4000, 6000, 8000, 9000].map(scoreTitle)).toEqual([
+      "title0",
+      "title0",
+      "title1",
+      "title2",
+      "title3",
+      "title4",
+      "title5",
+    ]);
+  });
+});

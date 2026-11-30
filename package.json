@@ -1,0 +1,30 @@
+{
+  "name": "elevator-jump",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run tests/unit",
+    "test:physics": "vitest run tests/physics",
+    "test:integration": "vitest run tests/integration",
+    "test:assets": "node --import tsx tools/validate-assets.ts",
+    "test:e2e": "playwright test",
+    "calibrate": "node --import tsx tools/calibration/sweep.ts"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "24.10.1",
+    "@types/three": "0.180.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vite": "7.2.2",
+    "vitest": "4.0.13"
+  }
+}

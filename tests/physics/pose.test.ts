@@ -1,0 +1,68 @@
+import { expect, it } from "vitest";
+import {
+  createSimulation,
+  getReference,
+  healthyInjury,
+  generatePassengers,
+} from "../../src/physics/session";
+function carried(value: number) {
+  const injury = healthyInjury();
+  injury[14] = value;
+  return injury;
+}
+it("uses the same individual holding pose for the preview and first physics step", () => {
+  for (const floor of [5, 103]) {
+    const extra = generatePassengers(11, 1, 3, floor);
+    extra[1].injury = carried(40);
+    const s = createSimulation({
+      floor,
+      forceN: 1000,
+      injury: carried(20),
+      passengers: extra,
+    });
+    const entry = s.frame().people;
+    expect(entry.map((p) => p.pose)).toEqual([
+      "crouch",
+      floor === 5 ? "stand" : "brace",
+      "crouch",
+    ]);
+    s.step();
+    expect(s.frame().people.map((p) => [p.pose, p.knee, p.arm])).toEqual(
+      entry.map((p) => [p.pose, p.knee, p.arm]),
+    );
+  }
+});
+it.each([
+  [0, "relief"],
+  [8, "aching"],
+  [46, "down"],
+] as const)(
+  "settles damage %i in pose %s without shifting its support",
+  (value, pose) => {
+    const injury = carried(value),
+      floor = 5,
+      ref = getReference(floor, injury);
+    const s = createSimulation({
+      floor,
+      forceN: ref.forceN,
+      injury,
+      passengers: [],
+    });
+    let prior = s.frame(),
+      sawJump = false;
+    while (!s.closed) {
+      prior = s.frame();
+      if (s.tick === ref.tick) s.jump();
+      s.step();
+      expect(s.stepEvents).toEqual(s.frame().events);
+      if (s.stepEvents.includes("jump")) sawJump = true;
+    }
+    expect(sawJump).toBe(true);
+    expect(s.outcome?.newDamage).toBe(0);
+    const end = s.frame().people[0];
+    expect(end.pose).toBe(pose);
+    expect(end.y).toBe(prior.people[0].y);
+    expect(end.tilt).toBeCloseTo(prior.people[0].tilt, 3);
+    expect(s.outcome?.alive).toBe(true);
+  },
+);
