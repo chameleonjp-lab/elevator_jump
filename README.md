@@ -1,14 +1,20 @@
 # エレベータージャンプ
 
-脚力を先に設定し、落下するエレベーターの階数表示を見てジャンプするブラウザゲームです。生存していればステージを突破し、怪我を減らして総合スコアを伸ばします。成功・失敗後に起きる出来事の面白さを重視します。
+落下前に脚力を設定し、階数表示を見ながら一度だけ跳ぶ、Three.jsのブラウザゲームです。生還すれば次の階へ進みます。ノーマルとハードは全9段階、通算3回失敗で終了します。ハードでは乗客が加わり、前の段階で負った怪我を引き継ぎます。実験では階数や人数を指定して同じ条件を試せます。
 
-現在は**仕様と実装計画をレビューする段階**です。ゲーム本体、3Dモデル、ランキング接続はまだ実装していません。
+## 起動と操作
 
-| 文書 | 内容 |
-| --- | --- |
-| [要件仕様書](docs/superpowers/specs/2026-12-01-elevator-jump-requirements.md) | 確定したルール、今回補った設計、受け入れ条件 |
-| [実装計画書](docs/superpowers/plans/2026-12-01-elevator-jump-implementation.md) | 作業順、変更予定ファイル、確認方法、公開までの判断条件 |
-| [敵対的検証・修正記録](docs/reviews/2026-12-01-adversarial-review.md) | 初版から見つかった12件の問題と修正内容 |
-| [実験場連携の調査記録](docs/reference/lab-integration-evidence.md) | 既存の送信・順位表との対応、実装前に確認する制約 |
+Node.js 24で `npm ci` → `npm run dev`。スマートフォンは「ジャンプ」をタップ、キーボードはSpaceで跳びます。Escapeで一時停止します。画面を切り替えた後は「再開」を押してください。開始済みの落下は、スキップやリタイアを選んでも最後の衝突まで計算します。
 
-決定済みの内容と調整中の数値を分けて記載しています。文書の日付は日本時間です。
+## 配信と記録
+
+`npm run build` で静的サイトを `dist/` に出力します。PRでは検査と配信用ファイルの作成を行います。取り込み先の `docs/bootstrap` はPR #1の取り込み後に確認した既定ブランチです。Pagesに配信するときはGitHubの設定から取得した公開URLを使います。
+
+スコアと設定を端末に保存します。実験場の本番にはこの作品のモードが未登録のため、公開の順位表とプレイ数送信は停止しています。[登録に必要な変更](docs/integration/lab-activation.md)をまとめました。
+
+## 仕様と確認結果
+
+- [要件仕様書](docs/superpowers/specs/2026-12-01-elevator-jump-requirements.md)と[実装計画書](docs/superpowers/plans/2026-12-01-elevator-jump-implementation.md)
+- [初版への指摘と修正](docs/reviews/2026-12-01-adversarial-review.md)
+- [物理の測定](docs/validation/physics-calibration.md)、[モデルの確認画像](docs/validation/model-review.md)、[素材の出典](assets/manifest.json)
+- [検証結果とiPhoneでの確認手順](docs/validation/release-check.md)、[実験場で確認した受付条件](docs/validation/lab-contract.md)

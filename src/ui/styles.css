@@ -621,3 +621,8 @@ textarea {
   background: var(--acid);
   transform-origin: left center;
 }
+
+.trial-record { width: 100%; }
+.trial-record summary { gap: .5rem; }
+.trial-record summary strong { margin-left: auto; white-space: nowrap; }
+.rules .trial-record summary::after { margin-left: .3rem; }

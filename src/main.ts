@@ -598,24 +598,14 @@ function render() {
       " (" +
       r.history.length +
       ')</summary><ol class="history">' +
-      r.history
-        .map(
-          (x, i) =>
-            "<li><span>#" +
-            (i + 1) +
-            " · " +
-            x.trial.stage.floor +
-            "F" +
-            (x.trial.experiment
-              ? " · " + t("seed") + " " + x.trial.experiment.seed
-              : "") +
-            " · " +
-            t(x.outcome.alive ? "survived" : "failed") +
-            "</span><strong>" +
-            x.score +
-            " pt</strong></li>",
-        )
-        .join("") +
+      r.history.map((row, index) => {
+        const trial=row.trial;
+        const condition=trial.experiment;
+        const headline="#"+(index+1)+" · "+trial.stage.floor+"F · "+t(row.outcome.alive?"survived":"failed");
+        const facts=[t("force")+" "+trial.forceN+" N", t("effective")+" "+Math.round(trial.effectiveForceN)+" N"];
+        if(condition)facts.push(t("occupants")+" "+condition.count,t("initial")+" "+t(["healthy","mild","moderate"][condition.initial]),t("carry")+" "+t(condition.carry?"on":"off"),t("attempts")+" "+(condition.limit??t("unlimited")),t("seed")+" "+condition.seed);
+        return '<li><details class="trial-record"><summary><span>'+esc(headline)+'</span><strong>'+row.score+' pt</strong></summary><p class="note">'+facts.map(esc).join(" · ")+"</p></details></li>";
+      }).join("") +
       "</ol></details>" +
       (!exp
         ? '<div class="stack"><p id="receipt" class="note">' +
