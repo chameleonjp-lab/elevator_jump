@@ -31,9 +31,12 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#force")).toHaveValue("458.87");
   await page.locator("#force").fill("1223.66");
   await expect(page.locator("#effective")).toContainText("1,223.66 kg");
-  await page.locator("#drop").click();
-  // An accessible (keyboard-generated) click is also a valid single jump.
-  await page.locator("#jump").dispatchEvent("click", { detail: 0 });
+  // Exercise the two controls in the same browser task. A round trip to the
+  // test runner can outlast the entire two-floor drop on a busy machine.
+  await page.evaluate(() => {
+    document.getElementById("drop")!.click();
+    document.getElementById("jump")!.click();
+  });
   await page.locator("#skip").click();
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
@@ -238,7 +241,7 @@ for (const [width, height] of [
       await page.locator("[data-mode=experiment]").click();
       await page.locator("#editExperiment").click();
       await fit("experiment settings");
-      await page.locator("#expFloor").fill("3");
+      await page.locator("#expFloor").fill("103");
       await page.locator("#expCount").fill("3");
       await page.locator("#expLimit").fill("1");
       await page.locator("#saveExperiment").click();

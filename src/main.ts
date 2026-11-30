@@ -780,7 +780,8 @@ function drop() {
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
-  lastTime = performance.now();
+  // Start timing on the first live animation frame, after the control is mounted.
+  lastTime = 0;
   paused = false;
   skipping = false;
   camera = 0;
