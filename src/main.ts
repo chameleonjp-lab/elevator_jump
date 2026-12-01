@@ -276,7 +276,7 @@ function navigate(next: Screen) {
     const { elevatorShare, ...state } = history.state;
     history.replaceState(state, "");
   }
-  if (next === "home" || next === "replay") audio.stop();
+  if (next === "home" || next === "replay") audio.stopEffects();
   if (screen === "attempt") resultSpeech.hide();
   if (screen === "live") stopFallVoice();
   close();
@@ -1083,7 +1083,7 @@ function prepare() {
   simulation = null;
   recording = new Recording();
   camera = 0;
-  audio.stop();
+  audio.stopEffects();
   audio.play("crouch");
   preparationTick = 0;
   const stage = currentStage();
@@ -1304,25 +1304,12 @@ function summary() {
       })
       .catch(() => {});
 }
-function rEndedQuietly() {
-  return run?.endReason === "gameOver" || run?.endReason === "retired";
-}
 function tick(now: number) {
   touchControls.flush();
+  const quiet = screen === "prepare" || screen === "live" || screen === "replay";
+  const silence = paused || (screen === "live" && skipping) || (screen === "replay" && !replayPlaying);
+  audio.updateMusic(silence ? null : quiet ? "game" : "menu");
   if (!document.hidden && !paused) {
-    if (!skipping && !(screen === "replay" && !replayPlaying))
-      audio.update(
-        (screen === "live" && introSeconds <= 0) || screen === "replay"
-          ? "fall"
-          : screen === "prepare" || screen === "live"
-            ? "ready"
-            : screen === "home"
-              ? "lobby"
-              : (screen === "attempt" && !currentRow()?.outcome.alive) ||
-                  (screen === "summary" && rEndedQuietly())
-                ? "subdued"
-                : "result",
-      );
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
     if (screen === "live" && simulation) {
       if (!skipping && dt > 5) {

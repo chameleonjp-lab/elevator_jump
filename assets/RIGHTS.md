@@ -12,4 +12,6 @@
 | 壁面の表示、照明、カメラ | `src/render/scene.ts` | ゲーム用に描いた表示と照明。階数は現在の物理フレームから描画する。 |
 | 確認画像、動画、共有画像 | `tests/assets/capture.mjs`、`share-card.py` | ゲームのモデルをブラウザーで描画した。共有画像の文字は環境の Noto Sans CJK JP を利用した。 |
 
+ゲームのBGMは、制作者から提供された「エレベーターが落ちる.wav」をMP3に変換した。配信用ファイルは `src/audio/tracks/elevator-fall.mp3`。
+
 元の許諾は [MakeHuman の説明](https://www.makehumancommunity.org/about/license.html) と [CC0 本文](source/CC0.md) で確認できる。モデルを再生成するにはリポジトリの先頭で `blender -b -P assets/build-models.py` を実行する。Blender 4.3.2 で書き出しを確認した。購入やネットワークからの追加ダウンロードは不要。

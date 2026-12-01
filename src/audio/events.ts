@@ -1,32 +1,3 @@
-// Original score in sixteenth-note steps. Each pair is a bass note and an upper voice.
-const scores = {
-  lobby: {
-    beat: 0.34,
-    bass: [146.83, 116.54, 130.81, 110],
-    melody: [0, 293.66, 0, 349.23, 0, 329.63, 261.63, 0],
-  },
-  ready: {
-    beat: 0.27,
-    bass: [146.83, 146.83, 130.81, 110],
-    melody: [220, 0, 293.66, 0, 0, 261.63, 0, 196],
-  },
-  fall: {
-    beat: 0.18,
-    bass: [73.42, 77.78, 73.42, 65.41],
-    melody: [146.83, 0, 155.56, 0, 220, 0, 196, 0],
-  },
-  subdued: {
-    beat:.52,
-    bass:[98,87.31,82.41,73.42],
-    melody:[196,0,0,174.61,0,164.81,0,0],
-  },
-  result: {
-    beat: 0.4,
-    bass: [130.81, 174.61, 146.83, 196],
-    melody: [261.63, 0, 329.63, 0, 392, 0, 293.66, 0],
-  },
-};
-type Music = keyof typeof scores;
 // Start/end pitch, duration, waveform and optional filtered noise for physical sounds.
 type Effect = [number, number, number, OscillatorType, number?];
 const effects: Record<string, Effect> = {
@@ -70,10 +41,15 @@ export class GameAudio {
   private noise?: AudioBuffer;
   private voices = new Set<AudioScheduledSourceNode>();
   private last = new Map<string, number>();
-  private music: Music | null = null;
-  private nextBeat = 0;
+  private musicBuffer?: AudioBuffer;
+  private musicLoading = false;
+  private musicRetryAt = 0;
+  private musicSource?: AudioBufferSourceNode;
+  private musicGain?: GainNode;
+  private musicLevel = 0;
+  private musicOffset = 0;
+  private musicStartedAt = 0;
   private musicAfter = 0;
-  private step = 0;
   enabled = true;
   private level = 0.55;
   set volume(value: number) {
@@ -153,12 +129,15 @@ export class GameAudio {
     source.connect(filter);
     this.envelope(source, filter, at, length, 0.17);
   }
-  stop() {
+  stopEffects() {
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
     this.last.clear();
-    this.music = null;
     this.musicAfter = 0;
+  }
+  stop() {
+    this.stopEffects();
+    this.pauseMusic();
   }
   play(event: string) {
     const ctx = this.ctx,
@@ -213,27 +192,63 @@ export class GameAudio {
     else this.musicAfter=this.phrase([294,262],.16,now,Math.min(2,layers));
     if(best) this.musicAfter=this.phrase([659,831,988,1318],.11,this.musicAfter+.04,2);
   }
-  update(track: Music) {
-    if (!this.enabled || this.ctx?.state !== "running" || document.hidden)
-      return;
-    const now = this.ctx.currentTime,
-      score = scores[track];
-    if (now < this.musicAfter) return;
-    if (this.music !== track || this.nextBeat < now - 0.12) {
-      this.music = track;
-      this.step = 0;
-      this.nextBeat = now + 0.015;
+  private async loadMusic(ctx: AudioContext) {
+    this.musicLoading = true;
+    try {
+      const url = new URL("./tracks/elevator-fall.mp3", import.meta.url);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Music unavailable");
+      this.musicBuffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      // The next update checks the current screen and mute state before playing.
+    } catch {
+      this.musicRetryAt = ctx.currentTime + 30;
+    } finally {
+      this.musicLoading = false;
     }
-    while (this.nextBeat <= now + 0.12) {
-      const beat = this.step % 8,
-        at = Math.max(now, this.nextBeat);
-      const bass = score.bass[Math.floor(this.step / 8) % 4];
-      if (beat % 4 === 0)
-        this.tone(bass, bass, at, score.beat * 2.8, "sine", 0.085);
-      const note = score.melody[beat];
-      if (note) this.tone(note, note, at, score.beat * 1.35, "triangle", 0.048);
-      this.step++;
-      this.nextBeat += score.beat;
+  }
+  private pauseMusic() {
+    const source = this.musicSource;
+    if (!source) return;
+    const elapsed = this.ctx!.currentTime - this.musicStartedAt;
+    this.musicOffset = (this.musicOffset + elapsed) % this.musicBuffer!.duration;
+    source.stop();
+    source.disconnect();
+    this.musicSource = undefined;
+  }
+  updateMusic(mix: "game" | "menu" | null) {
+    const ctx = this.ctx;
+    if (
+      !mix || !this.enabled || !this.level || ctx?.state !== "running" ||
+      document.hidden || ctx.currentTime < this.musicAfter
+    ) {
+      this.pauseMusic();
+      return;
+    }
+    if (!this.musicBuffer) {
+      if (!this.musicLoading && ctx.currentTime >= this.musicRetryAt)
+        void this.loadMusic(ctx);
+      return;
+    }
+
+    const level = mix === "game" ? 0.3 : 1;
+    if (!this.musicGain) {
+      this.musicGain = ctx.createGain();
+      this.musicGain.connect(this.master!);
+    }
+    if (!this.musicSource) {
+      this.musicSource = ctx.createBufferSource();
+      this.musicSource.buffer = this.musicBuffer;
+      this.musicSource.loop = true;
+      this.musicSource.connect(this.musicGain);
+      this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.musicGain.gain.setValueAtTime(0, ctx.currentTime);
+      this.musicStartedAt = ctx.currentTime;
+      this.musicSource.start(this.musicStartedAt, this.musicOffset);
+      this.musicLevel = 0;
+    }
+    if (this.musicLevel !== level) {
+      this.musicGain.gain.setTargetAtTime(level, ctx.currentTime, 0.08);
+      this.musicLevel = level;
     }
   }
 }
