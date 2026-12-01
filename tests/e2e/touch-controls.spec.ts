@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 test("rapid touches adjust kg but cannot turn one jump into a skip", async ({
   page,

@@ -1,3 +1,5 @@
+import { practiceRun } from "./game/practice";
+import { ruleCards, spotlight } from "./ui/tutorial";
 import { placeBalloon } from "./ui/balloon-position";
 import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
@@ -33,7 +35,7 @@ import type { Run, Mode, Experiment, Stage } from "./game/types";
 import { GameAudio } from "./audio/events";
 import { Recording, type Simulation, type Frame } from "./replay/record";
 import { locales, chooseLanguage, translate } from "./i18n";
-import { loadSettings, write, previousBest, recordLocal } from "./storage/settings";
+import { loadSettings, read, write, previousBest, recordLocal } from "./storage/settings";
 import {
   recordRunStart,
   submitRunResult,
@@ -98,6 +100,13 @@ let screen: Screen = "home",
   mode: Mode = "normal",
   experiment = { ...DEFAULT_EXPERIMENT },
   run: Run | undefined;
+let practice: Run | undefined;
+let lastPractice: ReturnType<typeof currentRow>;
+let practiceStatus = read<"available"|"used"|"declined">("firstPractice","available");
+let hardSeen = read("hardIntro",false);
+type Lesson = "force"|"drop"|"floors"|"pink"|"advice";
+let guided = false, pendingFloors = false, pendingPink = false, lesson:Lesson|null=null;
+let arrangeLesson: (()=>void)|undefined;
 let scene: Awaited<ReturnType<typeof createScene>> | null = null,
   pendingStart = false,
   loadError = false,
@@ -184,6 +193,9 @@ function draw() {
   }
 }
 function close() {
+  arrangeLesson=undefined;
+  modal.classList.remove("spotlight");
+  modal.removeAttribute("aria-labelledby");
   showPage = undefined;
   if (modal.open) modal.close();
   modal.innerHTML = "";
@@ -225,8 +237,8 @@ function navigate(next: Screen) {
 function currentStage() {
   return run!.stages[run!.stageIndex];
 }
-function currentRow() {
-  return run?.history.at(-1);
+function currentRow(): import("./game/types").RecordRow | undefined {
+  return practice?.history.at(-1) ?? run?.history.at(-1);
 }
 function options(keys: string[], selected: string) {
   return keys
@@ -267,7 +279,7 @@ function showExperiment() {
 function showSettings() {
   dialog(
     t("settings"),
-    (screen === "home" ? `<label>${esc(t("optionalName"))}<input id="name" maxlength="40" autocomplete="off" value="${esc(settings.name)}"></label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>` : "") +
+    (screen === "home" ? `<label class="inline"><input id="tutorial" type="checkbox" ${settings.tutorial?"checked":""}>${esc(t("tutorial"))}</label><label>${esc(t("optionalName"))}<input id="name" maxlength="40" autocomplete="off" value="${esc(settings.name)}"></label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>` : "") +
     '<label class="inline"><input type="checkbox" id="sound" ' +
       (settings.sound ? "checked" : "") +
       ">" +
@@ -533,14 +545,14 @@ function render() {
   if (!run) return;
   const r = run,
     stage = currentStage(),
-    row = currentRow();
+    row = currentRow() ?? (screen === "prepare" ? lastPractice : undefined);
   if (screen !== "summary") {
     const played = screen === "attempt" || screen === "replay";
     const index = played && row ? row.trial.stage.index : stage.index;
     const stageLabel = r.mode === "experiment" ? t("experiment") + " · " + t("attempt") + " " + (r.history.length + (played ? 0 : 1))
       : t("stage") + " " + (index + 1) + "/9";
     const left = Math.max(0, 3 - r.failures);
-    app.insertAdjacentHTML("afterbegin", `<header id="gameBar"><strong>${esc(stageLabel)}</strong>
+    app.insertAdjacentHTML("afterbegin", `<header id="gameBar"><strong>${practice ? esc(t("practice")) + " · " : ""}${esc(stageLabel)}</strong>
       ${r.mode === "experiment" ? "" : `<span class="hearts" role="img" aria-label="${esc(t("chances"))} ${left}">${"♥".repeat(left)}${"♡".repeat(3-left)}</span>`}
       ${btn("pause","pause","ghost")}</header>`);
   }
@@ -669,8 +681,8 @@ function render() {
       '"><strong>' +
       t(o.alive ? "survived" : "failed") +
       "</strong><span>" +
-      row.score +
-      ` pt</span></div><section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
+      (practice ? 0 : row.score) +
+      ` pt</span></div>${practice ? `<strong>${esc(t("practiceDone"))}</strong>` : ""}<section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
         ${gauge(o.timingErrorTicks === null ? null : o.timingErrorTicks/48,"early","late")}</dd><dt>${esc(t("force"))}</dt>
         <dd class="force-advice">${esc(forceAdvice(row))}${gauge(row.trial.forceN/Math.max(1,row.trial.reference.forceN)-1,"weak","strong")}</dd></dl></section>` +
       '<div class="stats">' + fact(t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""), t(o.alive ? STATES[injuryGrade] : "dead")) + "</div>" +
@@ -767,6 +779,42 @@ function updateEffective() {
   get("effective")!.textContent = Number.isFinite(n) && effectiveRatio(run.entry) < 1
     ? t("injuredForce") + " · " + formatForce(forceNewtons(n) * effectiveRatio(run.entry)) : "";
 }
+function setTutorial(value:boolean, explicit=false) {
+  settings.tutorial=value;
+  if (explicit && practiceStatus==="available" && !practice) {
+    practiceStatus="declined"; write("firstPractice",practiceStatus);
+  }
+  save();
+}
+function beginLesson(step:Lesson, warning=false) {
+  if (!guided) return;
+  const source={force:".force-scale",drop:"#drop",floors:".floor-display",pink:"#jump",advice:".advice"};
+  const copy={force:"forceHelp",drop:"drop",floors:"floorTip",pink:warning?"noCandidate":"pinkTip",advice:"adviceTip"};
+  const target=document.querySelector<HTMLElement>(source[step]);
+  if (!target) return;
+  freeze(); lesson=step; draw();
+  arrangeLesson=spotlight(modal,target,t(copy[step]),t,step==="floors"?scene?.anchors().sign:undefined);
+}
+function finishLesson(skip:boolean) {
+  const old=lesson;
+  lesson=null; close();
+  paused=false; lastTime=performance.now(); debt=0;
+  if(skip || old==="advice") {
+    guided=false; pendingFloors=false; pendingPink=false; setTutorial(false);
+  } else if(old==="force") beginLesson("drop");
+  else if(old==="drop") pendingFloors=true;
+  else if(old==="floors") pendingPink=true;
+  if(old==="pink") get("jump")?.focus({preventScroll:true});
+}
+function showRules() {
+  dialog(t("guide"),ruleCards(t)+`<details><summary>${esc(t("detailsRules"))}</summary><p>${esc(t("instructions"))}</p>
+    ${(["normal","hard","experiment"] as const).map(m=>`<p><b>${esc(t(m))}</b> · ${esc(t(m+"Note"))}</p>`).join("")}
+    <dl class="score-guide">${STATES.map((state,i)=>`<dt>${esc(t(state))}</dt><dd>${clearPoints(mode)-injuryDeduction(mode,i)} pt</dd>`).join("")}</dl>
+    <p>${esc(t("deduction"))} −${FAILURE_PENALTY} pt</p><p>${esc(t("fiction"))}</p></details>
+    ${btn("repeatTutorial","againTutorial")}<output id="guideStatus" aria-live="polite"></output>`);
+  const list=modal.querySelector<HTMLElement>(".rule-carousel")!;
+  list.onscroll=()=>{ get("cardPage")!.textContent=(1+Math.round(list.scrollLeft/list.clientWidth))+" / 4"; };
+}
 function start() {
   if (!scene) {
     pendingStart = true;
@@ -779,9 +827,19 @@ function start() {
   audio.play("start");
   if (!fallCatalog) prepareFallCatalog();
   run = createRun(mode, settings.name, randomSeed(), experiment);
+  guided=mode==="normal" && settings.tutorial;
+  practice=practiceRun(run,guided,practiceStatus==="available");
+  lastPractice=undefined; pendingPink=false; pendingFloors=false;
   receipt = "";
   void recordRunStart(run).catch(() => {});
   prepare();
+  if (practice) {
+    const ref=getReference(currentStage().floor,run.entry,1);
+    // A beginner can see an actual pink window on the demonstration attempt.
+    const demoKg=Math.round(forceKg(ref.forceN)/10)*10;
+    input("force").value=String(demoKg); input("forceRange").value=String(sliderPosition(demoKg)); updateEffective();
+  }
+  if(guided) beginLesson("force");
 }
 function prepare() {
   simulation?.dispose();
@@ -813,7 +871,7 @@ function drop() {
   const force = forceNewtons(kg);
   settings.force = force;
   save();
-  const trial = beginAttempt(run, force);
+  const trial = beginAttempt(practice ?? run, force);
   guide = timingGuide({
     floor: trial.stage.floor,
     hardOccupants: trial.stage.hardOccupants,
@@ -909,7 +967,7 @@ function skipToResult() {
 }
 function step() {
   const sim = simulation,
-    r = run,
+    r = practice ?? run,
     key = r?.active?.key;
   if (!sim || !r || !key) return;
   const terminal = sim.step();
@@ -946,6 +1004,8 @@ function step() {
     resultLine = pickDialogue(resultGroup, settings.lang);
     navigate("attempt");
     showResultLine(true);
+    if (practice) { practiceStatus="used"; write("firstPractice",practiceStatus); }
+    if (guided) beginLesson("advice");
     return;
   }
 }
@@ -1006,12 +1066,20 @@ function tick(now: number) {
           // Start gravity on the frame that first shows the falling cabin.
           // A slow draw during the warning must not consume the playable fall.
           elapsed = 0;
-          if (introSeconds === 0) audio.play("drop");
+          if (introSeconds === 0) {
+            audio.play("drop");
+            if(pendingFloors) { pendingFloors=false; updateHud(); beginLesson("floors"); }
+          }
         }
         if (!skipping) debt += elapsed * HZ;
         const count = skipping ? 480 : Math.floor(debt);
         const until = performance.now() + 8;
-        for (let i = 0; i < count && simulation; i++) {
+        for (let i = 0; i < count && simulation && !paused; i++) {
+          if(pendingPink && !simulation.inputClosed) {
+            const tick=simulation.tick;
+            const soon=Array.from({length:7},(_,j)=>guide?.at(tick+j)).some(Boolean);
+            if(soon || tick>=shown.stopTick-18) { pendingPink=false; shown=simulation.frame(); updateHud(); beginLesson("pink",!soon); break; }
+          }
           if (i && skipping && performance.now() > until) break;
           if (!skipping) debt--;
           step();
@@ -1058,13 +1126,16 @@ function tick(now: number) {
   lastTime = now;
   requestAnimationFrame(tick);
 }
-function pauseGame() {
-  if (screen === "home" || screen === "summary") return;
+function freeze() {
   paused = true;
   stopFallVoice();
   activePointer = null;
   audio.stop();
   audio.play("pause");
+}
+function pauseGame() {
+  if (screen === "home" || screen === "summary" || lesson) return;
+  freeze();
   dialog(
     t("pause"),
     '<div class="stack">' +
@@ -1126,6 +1197,7 @@ function picture() {
     );
 }
 modal.addEventListener("cancel", (e) => {
+  if (lesson) { e.preventDefault(); finishLesson(true); return; }
   if (paused) {
     e.preventDefault();
     if (get("resume")) resume(); else pauseGame();
@@ -1178,7 +1250,9 @@ document.addEventListener("click", (e) => {
     );
   if (el.dataset.mode && screen === "home") {
     mode = el.dataset.mode as Mode;
-    if (mode === "experiment") showExperiment(); else start();
+    if (mode === "experiment") showExperiment();
+    else if(mode==="hard" && !hardSeen) dialog(t("hard"),`<p>${esc(t("hardNote"))}</p>${btn("startHard","start","primary")}`);
+    else start();
     return;
   }
   if (el.dataset.lang) {
@@ -1210,7 +1284,7 @@ document.addEventListener("click", (e) => {
   if (el.dataset.stage !== undefined) { showHistory(Number(el.dataset.stage)); return; }
   switch (el.id) {
     case "applyAdvice": {
-      const row=currentRow();
+      const row=currentRow() ?? lastPractice;
       if (!row) break;
       const kg=Number(Math.min(maxForceKg,Math.max(0,forceKg(row.trial.forceN)+adjustmentKg(row.trial.forceN,row.trial.reference.forceN))).toFixed(2));
       input("force").value=String(kg); input("forceRange").value=String(sliderPosition(kg)); updateEffective(); break;
@@ -1228,25 +1302,16 @@ document.addEventListener("click", (e) => {
       } else window.location.assign(url.href);
       break;
     }
-    case "guide":
-      dialog(
-        t("guide"),
-        "<p>" +
-          esc(t("instructions")) +
-          " " +
-          esc(t("pinkGuide")) +
-          '</p><div class="guide-points"><p>' +
-          esc(t("survived")) + " · " + esc(t("score")) +
-          '</p><dl class="score-guide">' +
-          STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
-            (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
-          '</dl>' +
-          (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
-          '</div><p class="note">' +
-          esc(t("fiction")) +
-          "</p>",
-      );
-      break;
+    case "guide": showRules(); break;
+    case "cardPrev":
+    case "cardNext": {
+      const list=modal.querySelector<HTMLElement>(".rule-carousel")!;
+      list.scrollBy({left:(el.id==="cardNext"?1:-1)*list.clientWidth,behavior:reducedMotion.matches?"instant":"smooth"}); break;
+    }
+    case "repeatTutorial": setTutorial(true,true); get("guideStatus")!.textContent=t("tutorial")+" · "+t("on"); break;
+    case "lessonSkip":
+    case "lessonNext": finishLesson(el.id==="lessonSkip"); break;
+    case "startHard": hardSeen=true; write("hardIntro",true); close(); start(); break;
     case "injuryDetails": {
       const parts = affectedParts(
         currentRow()?.outcome.injuryAfter ?? run!.entry,
@@ -1350,6 +1415,11 @@ document.addEventListener("click", (e) => {
       askRetire();
       break;
     case "doRetire":
+      if (practice) {
+        practice=undefined; guided=false; lesson=null; pendingPink=false; pendingFloors=false;
+        simulation?.dispose(); simulation=null; run=undefined; recording=new Recording(); shown=preview();
+        navigate("home"); if(history.state?.elevatorGame) history.back(); break;
+      }
       if (run) {
         retire(run);
         if (simulation) {
@@ -1375,6 +1445,7 @@ document.addEventListener("click", (e) => {
       }
       break;
     case "advance":
+      if(practice) { lastPractice=practice.history.at(-1); practice=undefined; guided=false; prepare(); break; }
       if (run?.endReason) summary();
       else prepare();
       break;
@@ -1465,6 +1536,7 @@ document.addEventListener("change", (e) => {
     audio.play("select");
   }
   switch (el.id) {
+    case "tutorial": setTutorial(el.checked,true); break;
     case "sound":
       settings.sound = el.checked;
       save();
@@ -1504,6 +1576,7 @@ for (const event of ["pointercancel", "pointerup"])
     if ((e as PointerEvent).pointerId === activePointer) activePointer = null;
   });
 document.addEventListener("keydown", (e) => {
+  if (lesson && !e.isComposing && !e.repeat && ["Enter","Escape"].includes(e.key)) { e.preventDefault(); finishLesson(e.key==="Escape" || (e.target as HTMLElement).id==="lessonSkip"); return; }
   if (e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || modal.open || paused) return;
   const target = e.target as HTMLElement;
   const field = target.closest("input,textarea,select,[contenteditable=true]");
@@ -1551,7 +1624,7 @@ window.addEventListener("orientationchange", () => {
 });
 window.addEventListener("online", () => void retryPending().catch(() => {}));
 new ResizeObserver(() => {
-  requestAnimationFrame(draw);
+  requestAnimationFrame(()=>{draw(); arrangeLesson?.();});
 }).observe(stageElement);
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -1560,15 +1633,17 @@ canvas.addEventListener("webglcontextlost", (e) => {
   scene?.dispose();
   scene = null;
   audio.stop();
-  if (run?.active) {
-    applyOutcome(run, run.active.key, {
+  const activeRun=practice ?? run;
+  if (activeRun?.active) {
+    lesson=null;
+    applyOutcome(activeRun, activeRun.active.key, {
       kind: "technical_abort",
       reason: "renderer_lost",
     });
     simulation?.dispose();
     simulation = null;
     paused = false;
-    if (run.endReason) summary();
+    if (activeRun.endReason) summary();
     else prepare();
   }
   render();

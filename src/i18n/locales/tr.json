@@ -187,5 +187,15 @@
   "viewWide": "Genel görünüm",
   "viewSide": "Yandan",
   "viewClose": "Yakın plan",
-  "newBest": "Yeni kişisel rekor"
+  "newBest": "Yeni kişisel rekor",
+  "tutorial": "Öğreticiyi göster",
+  "againTutorial": "Öğreticiyi tekrar göster",
+  "practice": "Alıştırma",
+  "practiceDone": "Alıştırma bitti. Sonraki deneme sayılır.",
+  "continueStep": "İleri",
+  "skipGuide": "Atla",
+  "floorTip": "Kat numaralarının azalmasını izle.",
+  "pinkTip": "Pembeye dönünce bas.",
+  "adviceTip": "Sonraki denemede bu önerilerle gücü ve zamanı ayarla.",
+  "detailsRules": "Ayrıntılı kurallar"
 }

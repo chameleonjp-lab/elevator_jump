@@ -187,5 +187,15 @@
   "viewWide": "Toàn cảnh",
   "viewSide": "Góc bên",
   "viewClose": "Cận cảnh",
-  "newBest": "Kỷ lục cá nhân mới"
+  "newBest": "Kỷ lục cá nhân mới",
+  "tutorial": "Hiện hướng dẫn",
+  "againTutorial": "Xem lại hướng dẫn",
+  "practice": "Luyện tập",
+  "practiceDone": "Đã tập xong. Lần tiếp theo sẽ tính điểm.",
+  "continueStep": "Tiếp",
+  "skipGuide": "Bỏ qua",
+  "floorTip": "Theo dõi số tầng giảm dần.",
+  "pinkTip": "Nhấn khi nút chuyển hồng.",
+  "adviceTip": "Dùng gợi ý này để chỉnh lực và thời điểm nhảy lần sau.",
+  "detailsRules": "Luật chi tiết"
 }

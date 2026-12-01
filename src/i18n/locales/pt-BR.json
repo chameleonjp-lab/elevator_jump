@@ -187,5 +187,15 @@
   "viewWide": "Visão geral",
   "viewSide": "Vista lateral",
   "viewClose": "De perto",
-  "newBest": "Novo recorde pessoal"
+  "newBest": "Novo recorde pessoal",
+  "tutorial": "Mostrar tutorial",
+  "againTutorial": "Ver o tutorial de novo",
+  "practice": "Treino",
+  "practiceDone": "Treino concluído. A próxima tentativa vale.",
+  "continueStep": "Avançar",
+  "skipGuide": "Pular",
+  "floorTip": "Observe os andares diminuírem.",
+  "pinkTip": "Aperte quando ficar rosa.",
+  "adviceTip": "Use as dicas para ajustar a força e o momento do próximo salto.",
+  "detailsRules": "Regras detalhadas"
 }

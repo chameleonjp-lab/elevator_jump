@@ -2,6 +2,11 @@ import { chooseCondition } from "./experiment";
 import { openPost } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 async function home(page: Page) {
   await page.goto("./");
   await expect(page.locator("[data-mode=normal]")).toBeVisible();
@@ -62,6 +67,7 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
 }) => {
   await home(page);
   await page.locator('[data-mode="hard"]').click();
+  await page.locator("#startHard").click();
   await page.locator("#drop").click();
   const inside = async (id: string) => {
     const b = await page.locator(id).boundingBox(),

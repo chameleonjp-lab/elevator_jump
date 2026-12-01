@@ -2,6 +2,11 @@ import japaneseLines from "../../src/i18n/dialogue/ja.json" with { type: "json" 
 import { openPost } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 async function resultFits(page: Page) {
   for (const [width, height] of [
