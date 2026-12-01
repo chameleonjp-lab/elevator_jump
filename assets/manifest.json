@@ -70,7 +70,15 @@
         "src/audio/events.ts"
       ],
       "author": "Elevator Jump project",
-      "rights": "Original synthesized sound; no third-party recording"
+      "rights": "Original synthesized effects and fanfares"
+    },
+    {
+      "path": "src/audio/tracks/elevator-fall.mp3",
+      "sources": [
+        "assets/RIGHTS.md"
+      ],
+      "author": "Project-supplied recording",
+      "rights": "Provided for use as the Elevator Jump background music"
     }
   ]
 }
