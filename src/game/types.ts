@@ -52,7 +52,6 @@ export interface RecordRow {
   outcome: Settled;
   score: number;
   timingPoints: number;
-  injuryPoints: number;
   timingHint: string;
   forceHint: string;
 }

@@ -4,7 +4,7 @@
     "forceN": 4341,
     "tick": 93,
     "alive": true,
-    "endTick": 225,
+    "endTick": 277,
     "cause": "none",
     "breakTick": null,
     "apexM": 3
@@ -24,7 +24,7 @@
     "forceN": 8951,
     "tick": 187,
     "alive": true,
-    "endTick": 340,
+    "endTick": 377,
     "cause": "none",
     "breakTick": null,
     "apexM": 12
@@ -44,7 +44,7 @@
     "forceN": 24100,
     "tick": 505,
     "alive": true,
-    "endTick": 671,
+    "endTick": 699,
     "cause": "none",
     "breakTick": null,
     "apexM": 87
@@ -64,7 +64,7 @@
     "forceN": 45199,
     "tick": 947,
     "alive": true,
-    "endTick": 1137,
+    "endTick": 1162,
     "cause": "none",
     "breakTick": null,
     "apexM": 306
@@ -84,7 +84,7 @@
     "forceN": 77386,
     "tick": 1622,
     "alive": true,
-    "endTick": 1811,
+    "endTick": 1836,
     "cause": "ceiling",
     "breakTick": 1623,
     "apexM": 897

@@ -6,6 +6,18 @@ const kneeStop = Math.acos((0.078 - 0.07) / 0.415);
 const thighStop = 1.36;
 const torsoStop = 1.6;
 
+// Feet stay planted: flex quickly to absorb the impact, then extend more slowly.
+export const standUpTicks = 84;
+export function recoveryKnee(age: number, speed: number) {
+  const bendTicks = 23;
+  const phase =
+    age < bendTicks
+      ? age / bendTicks
+      : (standUpTicks - age) / (standUpTicks - bendTicks);
+  const t = Math.max(0, Math.min(1, phase));
+  return 0.1 + (0.72 + Math.min(0.44, speed * 0.055)) * t * t * (3 - 2 * t);
+}
+
 export function startLanding(speed: number, height: number) {
   // Angular momentum transferred through bent legs. Soft joints absorb part
   // of the impact, so even a high-speed contact resolves over several steps.

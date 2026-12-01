@@ -8,8 +8,10 @@ import {
   effectiveRatio,
   getReference,
   totalSeverity,
+  severity,
 } from "./physics/session";
 import {
+  CLEAR_POINTS,
   createRun,
   beginAttempt,
   applyOutcome,
@@ -22,7 +24,7 @@ import {
   STATES,
   validExperiment,
 } from "./game/run";
-import type { Run, Mode, Experiment, Stage, RecordRow } from "./game/types";
+import type { Run, Mode, Experiment, Stage } from "./game/types";
 import { GameAudio } from "./audio/events";
 import { Recording, type Simulation, type Frame } from "./replay/record";
 import { locales, chooseLanguage, translate } from "./i18n";
@@ -98,9 +100,19 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   return frame;
 }
 shown = preview();
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function draw() {
   const flying =
     screen === "replay" || (screen === "live" && introSeconds <= 0);
+  const impactAge = (shown.tick - shown.stopTick) / HZ;
+  if (flying && !reducedMotion.matches && impactAge >= 0 && impactAge < 0.45) {
+    const strength = (1 - impactAge / 0.45) ** 2;
+    const x = 5 * strength * Math.sin(impactAge * 66);
+    const y = 11 * strength * Math.cos(impactAge * 54);
+    app.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  } else if (app.style.transform) {
+    app.style.removeProperty("transform");
+  }
   if (scene) scene.draw(shown, settings.quality, camera, flying);
   if (screen === "replay") updateFlightDisplay();
 }
@@ -130,6 +142,7 @@ function navigate(next: Screen) {
     guide = undefined;
   }
   screen = next;
+  app.style.removeProperty("transform");
   activePointer = null;
   window.scrollTo(0, 0);
   app.className =
@@ -558,7 +571,7 @@ function render() {
       '" step="0.01" value="' +
       forceKg(settings.force) +
       '"><div class="delta">' +
-      [-500, -10, 10, 500]
+      [-300, -10, 10, 300]
         .map(
           (n) =>
             '<button data-delta="' +
@@ -672,7 +685,10 @@ function render() {
       row.score +
       ' pt</span></div><div class="stats">' +
       fact(t("timing"), grade) +
-      fact(t("newInjury"), t(o.alive ? STATES[severityFor(row)] : "dead")) +
+      fact(
+        t("newInjury"),
+        t(o.alive ? STATES[severity(o.newDamage)] : "dead"),
+      ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
       fact(t("effective"), formatForce(row.trial.effectiveForceN)) +
       "</div>" +
@@ -761,9 +777,6 @@ function render() {
       "</section>";
     if (!exp) updateRankPreview(r.mode === "hard" ? "hard" : "normal");
   }
-}
-function severityFor(row: RecordRow) {
-  return [600, 500, 350, 200, 50].indexOf(row.injuryPoints);
 }
 function updateEffective() {
   const field = get<HTMLInputElement>("force");
@@ -875,7 +888,9 @@ function updateHud() {
           : "inFlight",
   );
   get("phase")!.hidden = introSeconds > 0;
-  get("floor")!.textContent = shown.floor + " F";
+  const floor = get("floor")!;
+  floor.textContent = shown.floor + " F";
+  floor.parentElement!.dataset.floor = String(shown.floor);
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
   get("floorBand")!.style.transform =
     "scaleX(" + Math.max(0, Math.min(1, between)) + ")";
@@ -902,6 +917,7 @@ function skipToResult() {
     return;
   audio.play("skip");
   skipping = true;
+  app.style.removeProperty("transform");
   updateHud();
 }
 function step() {
@@ -1207,6 +1223,11 @@ document.addEventListener("click", (e) => {
           esc(t("instructions")) +
           " " +
           esc(t("pinkGuide")) +
+          "</p><p>" +
+          esc(t("survived")) +
+          " +" +
+          CLEAR_POINTS +
+          " pt" +
           '</p><p class="note">' +
           esc(t("fiction")) +
           "</p>",

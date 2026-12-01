@@ -10,7 +10,7 @@ vi.mock("../../ranking-manifest.json", () => ({
       return approval.enabled;
     },
     canonical_url: "https://game.example/",
-    client_version: "ej-2/lift-2",
+    client_version: "ej-3/lift-3",
     lab: { project_url: "https://rank.example" },
     ranking_entries: [
       {
@@ -128,9 +128,9 @@ describe("Lab rankings", () => {
   });
 
   it.each([
-    ["allClear", "clear", 9000, 9],
+    ["allClear", "clear", 4500, 9],
     ["gameOver", "game_over", 0, 0],
-    ["retired", "retire", 370, 1],
+    ["retired", "retire", 500, 1],
   ] as const)(
     "sends %s once, with the name fixed at the start",
     async (reason, result, score, clears) => {
@@ -147,7 +147,7 @@ describe("Lab rankings", () => {
       expect(body(1)).toEqual({
         p_display_name: "太郎",
         p_game_slug: "test-hard-v1",
-        p_client_version: "ej-2/lift-2",
+        p_client_version: "ej-3/lift-3",
         p_play_id: run.id,
         p_score: score,
         p_result_type: result,

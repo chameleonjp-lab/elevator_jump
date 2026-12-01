@@ -16,6 +16,7 @@ import {
   createSimulation,
   healthyInjury,
   generatePassengers,
+  getReference,
 } from "../../src/physics/session";
 import { compressionDamage } from "../../src/physics/contacts";
 it("keeps results identical for batched steps, a rendered run, and a skipped run", () => {
@@ -62,3 +63,37 @@ it("closing the player input allows scheduled passengers to continue", () => {
   for (let i = 0; i < 11; i++) s.step();
   expect(s.frame().people[1].y).toBeGreaterThan(s.frame().cabinY);
 });
+
+it.each([
+  [30, 13],
+  [15, 16],
+  [6, 23],
+])(
+  "lands every rider without restarting contact or waiting on a pile at floor %i, seed %i",
+  (floor, seed) => {
+    const injury = healthyInjury();
+    const ref = getReference(floor, injury);
+    const run = (batch: number) => {
+      const sim = createSimulation({
+        floor,
+        injury,
+        forceN: Math.round(ref.forceN * 1.25),
+        passengers: generatePassengers(seed, 0, 3, floor),
+      });
+      while (!sim.closed) {
+        for (let i = 0; i < batch && !sim.closed; i++) {
+          if (sim.tick === ref.tick - 15) sim.jump();
+          sim.step();
+        }
+        sim.frame();
+      }
+      expect(sim.outcome?.kind).toBe("settled");
+      expect(
+        sim.frame().people.every((p) => !p.trackingFlight && p.y < 0.03),
+      ).toBe(true);
+      expect(sim.tick).toBeLessThan(stopTick(floor) + 12 * 120);
+      return sim.outcome;
+    };
+    expect(run(1)).toEqual(run(480));
+  },
+);

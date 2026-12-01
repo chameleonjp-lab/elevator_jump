@@ -1,4 +1,9 @@
-import { startLanding, advanceLanding } from "./landing";
+import {
+  startLanding,
+  advanceLanding,
+  recoveryKnee,
+  standUpTicks,
+} from "./landing";
 import {
   makeHuman,
   holdPose,
@@ -152,6 +157,16 @@ export function createSimulation(
       h.largest = added;
     }
     h.alive = isAlive(h.injury);
+  }
+  function touchDown(h: Human, speed: number) {
+    h.hit = true;
+    h.contactSpeed = speed;
+    const recover = h.alive && totalSeverity(h.injury) <= 2;
+    h.footContactTick = recover ? tick : null;
+    h.landingMotion =
+      !recover && h.trackingFlight ? startLanding(speed, h.heightM) : null;
+    if (h.trackingFlight) h.returnTick = tick;
+    h.trackingFlight = false;
   }
   function launch(h: Human) {
     if (
@@ -369,7 +384,11 @@ export function createSimulation(
           strike(h, relative, "ceiling", 2.7);
         }
       }
-      if (p.broken && h.y + h.heightM * 0.5 > cabinY + GEOMETRY.roof) {
+      if (
+        !h.supported &&
+        p.broken &&
+        h.y + h.heightM * 0.5 > cabinY + GEOMETRY.roof
+      ) {
         h.trackingFlight = true;
         h.escaped = true;
       }
@@ -391,7 +410,17 @@ export function createSimulation(
       )
         events.push("reentry");
       let support = cabinY;
-      if (h.above && !p.broken) support += GEOMETRY.roof + 0.04;
+      // A displaced rider can descend onto the next thin ceiling sheet.
+      // It gives way under their weight; it is not a permanent platform.
+      if (h.above && h.vy <= cabinV && h.y <= cabinY + GEOMETRY.roof + 0.04) {
+        if (!p.broken) {
+          p.broken = true;
+          p.vy = h.vy;
+          p.spin = -1.4;
+          events.push("break");
+        }
+        if (h.y < cabinY + GEOMETRY.roof) h.above = false;
+      }
       const carrier = h.supportId === null ? undefined : people[h.supportId];
       const riding =
         carrier?.supported &&
@@ -406,13 +435,8 @@ export function createSimulation(
         if (!h.supported || tick === end) {
           h.landing += speed * h.massKg;
           strike(h, speed, h.escaped ? "return" : "floor", 4.4);
-          h.hit = true;
+          touchDown(h, speed);
         }
-        if (h.trackingFlight) {
-          h.returnTick = tick;
-          h.landingMotion = startLanding(speed, h.heightM);
-        }
-        h.trackingFlight = false;
         h.y = support;
         h.vy = cabinV;
         h.supported = true;
@@ -431,8 +455,15 @@ export function createSimulation(
         // Thin loose sheets glance off a shoulder into the side of the shaft.
         p.z = 0.85;
       }
+      if (
+        !h.alive ||
+        (h.footContactTick !== null && totalSeverity(h.injury) > 2)
+      )
+        h.footContactTick = null;
       const tiltTarget =
-        h.supported && h.hit ? Math.min(1.44, h.raw * 0.015) : 0;
+        h.supported && h.hit && h.footContactTick === null
+          ? Math.min(1.44, h.raw * 0.015)
+          : 0;
       h.spin += ((tiltTarget - h.tilt) * 36 - h.spin * 9) * DT;
       h.tilt += h.spin * DT;
       const targetKnee = h.supported
@@ -443,7 +474,13 @@ export function createSimulation(
       h.kneeSpeed += ((targetKnee - h.knee) * 70 - h.kneeSpeed * 12) * DT;
       const wallImpact = confineBody(h, wallLimit);
       if (wallImpact > 0.1) strike(h, wallImpact, "wall", 3.2);
-      h.knee = Math.max(0, h.knee + h.kneeSpeed * DT);
+      if (h.supported && h.footContactTick !== null) {
+        const nextKnee = recoveryKnee(tick - h.footContactTick, h.contactSpeed);
+        h.kneeSpeed = (nextKnee - h.knee) / DT;
+        h.knee = nextKnee;
+      } else {
+        h.knee = Math.max(0, h.knee + h.kneeSpeed * DT);
+      }
       h.hip = 0.5 * h.knee + 0.45 * h.tilt;
       h.arm = Math.min(
         1.4,
@@ -481,16 +518,19 @@ export function createSimulation(
             strike(upper, approach * 0.65, "passenger", 2);
             strike(lower, approach * 0.55, "passenger", 2);
           }
+          if (lower.supported && (!upper.supported || upper.trackingFlight))
+            touchDown(upper, approach);
           upper.y = lower.y + crown;
           upper.vy = lower.vy;
           upper.supported = lower.supported;
-          if (lower.supported && upper.trackingFlight) {
-            upper.landingMotion = startLanding(approach, upper.heightM);
-            upper.returnTick = tick;
-            upper.trackingFlight = false;
-          }
           upper.supportId = lower === a ? i : k;
-          if (lower.supported) upper.vx *= 0.88;
+          if (lower.supported) {
+            upper.vx *= 0.88;
+            // A head/shoulder contact transmits load, then the rider slips
+            // toward the open side of the cabin instead of balancing indefinitely.
+            const outward = lower.z < 0.025 ? 1 : -1;
+            upper.z += outward * DT * 0.65;
+          }
           if (lower.supported && tick >= end && lower.alive) {
             // Sustained load above a quiet standing preload is applied per second.
             const added = compressionDamage(
@@ -538,6 +578,10 @@ export function createSimulation(
     )
       return finish("technical_abort");
     for (const h of people) {
+      if (!h.supported) {
+        h.landingMotion = null;
+        h.footContactTick = null;
+      }
       const motion = h.landingMotion;
       if (!motion || !h.supported || h.returnTick >= tick || motion.settled)
         continue;
@@ -552,7 +596,12 @@ export function createSimulation(
     const resting =
       tick >= end &&
       people.every(
-        (h) => bodyAtRest(h) && (!h.landingMotion || h.landingMotion.settled),
+        (h) =>
+          bodyAtRest(h) &&
+          !h.trackingFlight &&
+          (h.footContactTick === null ||
+            tick - h.footContactTick >= standUpTicks) &&
+          (!h.landingMotion || h.landingMotion.settled),
       ) &&
       panels.every((p) => !p.broken || p.supported);
     quiet = resting ? quiet + 1 : 0;

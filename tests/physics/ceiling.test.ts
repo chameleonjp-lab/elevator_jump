@@ -15,7 +15,7 @@ import {
   getReference,
   healthyInjury,
 } from "../../src/physics/session";
-it("supports a returning passenger on the solid lip beside a broken panel", () => {
+it("does not snap a passenger back onto an intact panel after entering the cabin", () => {
   const floor = 5,
     ref = getReference(floor, healthyInjury());
   const s = createSimulation({
@@ -31,7 +31,7 @@ it("supports a returning passenger on the solid lip beside a broken panel", () =
   const frame = s.frame(),
     npc = frame.people[1];
   expect(s.outcome?.kind).toBe("settled");
-  expect(npc.y).toBeCloseTo(2.49);
+  expect(npc.y).toBeCloseTo(0);
   const panel = frame.panels[Math.floor((npc.x + 1.2) / 0.8)];
   expect(panel.broken).toBe(false);
   expect(frame.panels.some((p) => p.broken)).toBe(true);
@@ -40,4 +40,29 @@ import { roofRelativeSpeed } from "../../src/physics/ceiling";
 it("catches a head during the last moving fraction of a tick before the cabin stops", () => {
   expect(roofRelativeSpeed(0.15, -5, -5.08, -80, 0.004, false)).toBe(75);
   expect(roofRelativeSpeed(0.35, -5, -5.08, -80, 0.004, false)).toBeNull();
+});
+
+it("breaks the next sheet under a descending passenger and records contact with the floor", () => {
+  const s = createSimulation({
+    floor: 30,
+    injury: healthyInjury(),
+    forceN: 0,
+    passengers: generatePassengers(13, 0, 3, 30),
+  });
+  let dislodged = false;
+  while (!s.closed) {
+    const previous = s.frame();
+    s.step();
+    const f = s.frame(),
+      rider = f.people[1];
+    if (!previous.panels[2].broken && f.panels[2].broken) {
+      expect(rider.verticalSpeed).toBeLessThan(0);
+      expect(rider.y - f.cabinY).toBeCloseTo(2.45, 1);
+      expect(rider.trackingFlight).toBe(true);
+      dislodged = true;
+    }
+  }
+  expect(dislodged).toBe(true);
+  expect(s.frame().people[1].y).toBe(0);
+  expect(s.outcome?.kind).toBe("settled");
 });

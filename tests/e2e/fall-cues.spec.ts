@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function prepare(page: Page, floor: number, kg: string) {
+async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.goto("./");
   await expect(page.locator("#start")).toHaveText("ゲームを開始");
   await page.locator("#settings").click();
@@ -12,6 +12,7 @@ async function prepare(page: Page, floor: number, kg: string) {
   await page.locator("#saveExperiment").click();
   await expect(page.locator("#expError")).not.toBeEmpty();
   await page.locator("#expFloor").fill(String(floor));
+  await page.locator("#expCount").fill(String(count));
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await page.locator("#force").fill(kg);
@@ -86,13 +87,26 @@ for (const kg of ["0", "20394.32"]) {
   test(
     "pink timing is available with " + kg + " kg",
     async ({ page }, info) => {
+      const reduceMotion = kg === "20394.32";
+      await page.emulateMedia({
+        reducedMotion: reduceMotion ? "reduce" : "no-preference",
+      });
       await prepare(page, 6, kg);
       // Simulate a slow render that would consume the entire 6F fall.
       await page.clock.fastForward(kg === "0" ? 1000 : 3100);
       const jump = page.locator("#jump");
       await expect(page.locator("#floor")).toHaveText("6 F");
       await expect(jump).toBeEnabled();
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(214, 250, 118)",
+      );
       await page.clock.fastForward(1680);
+      await expect(page.locator("#floor")).toHaveText("2 F");
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(255, 216, 74)",
+      );
       await expect(jump).toBeEnabled();
       await expect(jump).toHaveClass(/survival-time/);
       await expect(page.locator("#phase")).toHaveText("今ジャンプ！");
@@ -100,6 +114,79 @@ for (const kg of ["0", "20394.32"]) {
       await page.clock.fastForward(100);
       await expect(jump).toBeHidden();
       await expect(page.locator("#floor")).toHaveText("1 F");
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(255, 115, 123)",
+      );
+      const app = page.locator("#app");
+      const transform = await app.evaluate(
+        (el) => getComputedStyle(el).transform,
+      );
+      if (reduceMotion) expect(transform).toBe("none");
+      else expect(transform).not.toBe("none");
+      await page.clock.fastForward(600);
+      await expect(app).toHaveCSS("transform", "none");
+    },
+  );
+}
+
+test("adjusts the selected force by 10 and 300 kg in either direction and clamps at both limits", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator("#start").click();
+  await page.locator("#force").fill("350");
+  for (const [delta, result] of [
+    [300, 650],
+    [-10, 640],
+    [-300, 340],
+    [10, 350],
+  ]) {
+    await page.locator(`[data-delta="${delta}"]`).click();
+    await expect(page.locator("#force")).toHaveValue(String(result));
+  }
+  await page.locator("#force").fill("0");
+  await page.locator('[data-delta="-10"]').click();
+  await expect(page.locator("#force")).toHaveValue("0");
+  await page.locator("#force").fill("20390.32");
+  await page.locator('[data-delta="300"]').click();
+  await expect(page.locator("#force")).toHaveValue("20394.32");
+});
+
+for (const skip of [false, true]) {
+  test(
+    "three riders finish the stalled 30-floor trial " +
+      (skip ? "with skip" : "naturally"),
+    async ({ page }) => {
+      // Recreate the passenger draw without changing game code or UUID generation.
+      await page.addInitScript(() => {
+        const random = crypto.getRandomValues.bind(crypto);
+        crypto.getRandomValues = (array) => {
+          if (array instanceof Uint32Array && array.length === 1) {
+            array[0] = 13;
+          } else {
+            random(array);
+          }
+          return array;
+        };
+      });
+      await prepare(page, 30, "3071.9", 3);
+      await page.clock.fastForward(1010);
+      await page.clock.fastForward(4084); // jump on physics tick 490
+      await page.keyboard.press("Space");
+      await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
+      if (skip)
+        await page
+          .locator("#skip")
+          .evaluate((el: HTMLButtonElement) => el.click());
+      for (
+        let step = 0;
+        step < 15 && !(await page.locator("#watch").isVisible());
+        step++
+      )
+        await page.clock.fastForward(skip ? 32 : 750);
+      await expect(page.locator(".trial-title")).toContainText("生還");
+      await expect(page.locator(".trial-title")).toContainText("500 pt");
     },
   );
 }

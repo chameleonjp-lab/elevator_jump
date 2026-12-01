@@ -1,5 +1,5 @@
 import manifest from "../../ranking-manifest.json";
-import { PHYSICS, RULESET } from "../game/run";
+import { MAX_SCORE, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
 
 type RankedMode = "normal" | "hard";
@@ -159,7 +159,7 @@ function validStoredEvent(value: unknown): value is Event {
       (Object.values(outcomes).includes(event.end) &&
         Number.isInteger(event.score) &&
         event.score >= 0 &&
-        event.score <= 9000 &&
+        event.score <= MAX_SCORE &&
         Number.isInteger(event.clears) &&
         event.clears >= 0 &&
         event.clears <= 9))
@@ -376,7 +376,7 @@ export async function fetchTop30(mode: RankedMode): Promise<Ranking> {
       typeof row.display_name !== "string" ||
       !Number.isInteger(row.best_score) ||
       row.best_score < 0 ||
-      row.best_score > 9000
+      row.best_score > MAX_SCORE
     ) {
       return { status: "pending_retry", entries: [] };
     }

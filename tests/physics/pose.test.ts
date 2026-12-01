@@ -35,7 +35,8 @@ it("uses the same individual holding pose for the preview and first physics step
 it.each([
   [0, "relief"],
   [8, "aching"],
-  [46, "down"],
+  [44.99, "aching"],
+  [45, "down"],
 ] as const)(
   "settles damage %i in pose %s without shifting its support",
   (value, pose) => {
