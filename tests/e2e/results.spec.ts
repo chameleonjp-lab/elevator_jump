@@ -11,50 +11,79 @@ async function resultFits(page: Page) {
   ]) {
     await page.setViewportSize({ width, height });
     await page.clock.runFor(48);
-    const clipped = await page.evaluate(() => {
-      const bad: string[] = [];
-      for (const cell of document.querySelectorAll<HTMLElement>(
-        ".stats .fact",
-      )) {
-        const value = cell.querySelector("strong")!,
-          range = document.createRange();
-        range.selectNodeContents(value);
-        const bounds = cell.getBoundingClientRect(),
-          r = range.getBoundingClientRect();
-        if (
-          r.left < bounds.left - 1 ||
-          r.right > bounds.right + 1 ||
-          range.getClientRects().length > 1
-        )
-          bad.push(value.textContent!);
-      }
-      const bubble = document.querySelector<HTMLElement>(
-        "#resultSpeech:not([hidden])",
-      );
-      if (bubble) {
-        const line = bubble.getBoundingClientRect();
-        const stage = document.querySelector("#stage")!.getBoundingClientRect();
-        if (
-          line.top < stage.top ||
-          line.bottom > stage.bottom ||
-          line.left < stage.left ||
-          line.right > stage.right
-        )
-          bad.push("resultSpeech");
-      }
-      if (document.documentElement.scrollHeight > innerHeight + 1)
-        bad.push("scroll");
-      for (const button of document.querySelectorAll<HTMLElement>(
-        ".actions > *",
-      )) {
-        button.scrollIntoView({ block: "nearest" });
-        const b = button.getBoundingClientRect();
-        if (b.bottom > innerHeight + 1 || b.top < 0 || b.right > innerWidth + 1)
-          bad.push(button.id);
-      }
-      return bad;
-    });
-    expect(clipped, width + "×" + height).toEqual([]);
+    const clipped = async () => {
+      await page.clock.runFor(32);
+      return page.evaluate(() => {
+        const bad: string[] = [];
+        for (const cell of document.querySelectorAll<HTMLElement>(
+          ".stats .fact",
+        )) {
+          const value = cell.querySelector("strong")!,
+            range = document.createRange();
+          range.selectNodeContents(value);
+          const bounds = cell.getBoundingClientRect(),
+            r = range.getBoundingClientRect();
+          if (
+            r.left < bounds.left - 1 ||
+            r.right > bounds.right + 1 ||
+            range.getClientRects().length > 1
+          )
+            bad.push(value.textContent!);
+        }
+        const bubble = document.querySelector<HTMLElement>(
+          "#resultSpeech:not([hidden])",
+        );
+        if (bubble) {
+          const line = bubble.getBoundingClientRect();
+          const stage = document
+            .querySelector("#stage")!
+            .getBoundingClientRect();
+          if (
+            line.top < stage.top ||
+            line.bottom > stage.bottom ||
+            line.left < stage.left ||
+            line.right > stage.right
+          )
+            bad.push(
+              "resultSpeech " +
+                [
+                  line.left,
+                  line.top,
+                  line.right,
+                  line.bottom,
+                  stage.left,
+                  stage.top,
+                  stage.right,
+                  stage.bottom,
+                ]
+                  .map(Math.round)
+                  .join("/"),
+            );
+        }
+        if (document.documentElement.scrollHeight > innerHeight + 1)
+          bad.push("scroll");
+        for (const button of document.querySelectorAll<HTMLElement>(
+          ".actions > *",
+        )) {
+          button.scrollIntoView({ block: "center", behavior: "instant" });
+          const b = button.getBoundingClientRect();
+          if (
+            b.bottom > innerHeight + 1 ||
+            b.top < 0 ||
+            b.right > innerWidth + 1
+          )
+            bad.push(
+              button.id +
+                " " +
+                [b.x, b.y, b.width, b.height, innerWidth, innerHeight]
+                  .map(Math.round)
+                  .join("/"),
+            );
+        }
+        return bad;
+      });
+    };
+    await expect.poll(clipped, { message: width + "×" + height }).toEqual([]);
   }
 }
 test(

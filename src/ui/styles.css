@@ -1055,3 +1055,9 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 @media (max-width:380px) { dialog .locale-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 #resultSpeech { max-height:100%; max-width:100%; left:0; top:0; }
 #resultSpeech .speech-copy { max-width:100%; }
+
+@media (orientation:landscape) and (max-height:520px) and (min-width:550px) {
+  dialog:has(#quality) > .stack { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; }
+  dialog:has(#quality) .section-title { grid-column:1/-1; }
+}
+body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
