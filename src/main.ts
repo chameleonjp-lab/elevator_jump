@@ -266,6 +266,7 @@ function navigate(next: Screen) {
   app.className =
     next === "live" ? "gameplay" : next === "replay" ? "playback" : "";
   render();
+  ui.scrollTop = 0;
   requestAnimationFrame(draw);
 }
 function currentStage() {
@@ -1779,17 +1780,8 @@ document.addEventListener("keydown", (e) => {
     draw();
   } else if (e.key === "Escape" && !["home", "summary"].includes(screen))
     pauseGame();
-  else if (
-    e.key === "Enter" &&
-    screen === "prepare" &&
-    !target.closest("button")
-  )
-    drop();
-  else if (
-    e.key === "Enter" &&
-    ["summary", "attempt"].includes(screen) &&
-    !target.closest("button")
-  )
+  else if (e.key === "Enter" && screen === "prepare") drop();
+  else if (e.key === "Enter" && ["summary", "attempt"].includes(screen))
     get(screen === "summary" ? "again" : "advance")?.click();
   else if (
     e.key.toLowerCase() === "r" &&
@@ -1882,7 +1874,7 @@ async function load() {
     if (pendingStart && scene) start();
     else {
       pendingStart = false;
-      render();
+      if (loadError || screen !== "home") render();
     }
     if (loadError && screen !== "home")
       dialog(t("renderError"), btn("recover", "reload", "primary"));
