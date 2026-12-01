@@ -1,5 +1,10 @@
 import { chooseCondition } from "./experiment";
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.goto("./");
@@ -230,6 +235,7 @@ for (const [seed, occupants, factor, atGround] of [
     await page.locator("#quality").selectOption("low");
     await page.locator("#dismiss").click();
     await page.locator("[data-mode=hard]").click();
+  await page.locator("#startHard").click();
     const stat = (label: string) =>
       page
         .locator(".stats .fact")
@@ -272,6 +278,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=hard]").click();
+  await page.locator("#startHard").click();
   await page.locator("#force").fill("1810.00");
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });

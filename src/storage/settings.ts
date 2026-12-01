@@ -25,6 +25,7 @@ export function loadSettings() {
       typeof saved.lang === "string" ? saved.lang : null,
       navigator.languages,
     ),
+    tutorial: saved.tutorial !== false,
     sound: saved.sound !== false,
     volume:
       typeof saved.volume === "number" && saved.volume >= 0 && saved.volume <= 1

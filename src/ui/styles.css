@@ -1020,6 +1020,16 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   #app:is([data-screen=attempt],[data-screen=prepare],[data-screen=summary]) #ui { max-height:calc(100dvh - 48px); align-self:end; }
 }
 
+dialog.spotlight[open] { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:hidden; box-shadow:none; }
+.spotlight::backdrop { background:transparent; backdrop-filter:none; }
+.veil { position:absolute; inset:0; width:100%; height:100%; fill:#07120fce; }
+.lesson { position:absolute; width:min(340px,calc(100% - 16px)); padding:14px; border:1px solid #aac79e; border-radius:10px; background:#15251e; }
+.lesson div,.card-nav { display:flex; justify-content:space-between; gap:8px; margin-top:8px; }
+.rule-carousel { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; touch-action:pan-x; }
+.rule-carousel article { flex:0 0 100%; min-width:0; padding:8px; scroll-snap-align:center; }
+.rule-carousel svg { display:block; width:100%; height:68px; background:#192b24; border-radius:6px; }
+dialog:has(.rule-carousel) { overflow-y:auto; }
+
 /* Keep both strength inputs on one row on very short landscape phones. */
 @media (orientation:landscape) and (max-height:375px) and (min-width:620px) {
   [data-screen=prepare] .sheet > .force-scale { grid-column:2; grid-row:auto; }
@@ -1062,6 +1072,10 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   dialog:has(#quality) .section-title { grid-column:1/-1; }
 }
 body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
+body:has(#app:is(.gameplay,.playback)) { contain:paint; }
+
+.rule-scores { width:100%; border-collapse:collapse; margin:.75em 0; }
+.rule-scores :is(th,td) { padding:4px; border-bottom:1px solid var(--rule); text-align:start; font-size:.92em; }
 
 @media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
   #app :is(.kicker,.hud-hint,.result-notes dt), #modal :is(.note,small) { font-size:max(14px,.875rem); }

@@ -1,6 +1,11 @@
 import { chooseCondition } from "./experiment";
 import { jumpAtRelease } from "./jump";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 test(
   "ten consecutive sessions, then a three-passenger 103F maximum-force flight",

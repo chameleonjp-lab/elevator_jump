@@ -82,6 +82,16 @@ jobs:
           else
             npm run test:e2e -- --project="$ENGINE" --grep-invert '@repeated-play'
           fi
+      - name: Check desktop zoom and all result languages
+        if: matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        run: node tests/assets/ui-layout.mjs
+      - name: Keep measured layout results
+        if: always() && matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-language-layout
+          path: test-results/desktop-locales.json
+          if-no-files-found: ignore
       - name: Keep traces from this browser and suite
         if: failure()
         uses: actions/upload-artifact@v4
