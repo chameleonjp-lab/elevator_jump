@@ -207,9 +207,10 @@ export class GameAudio {
     this.stop();
     if (!this.enabled || !this.ctx || document.hidden) return;
     const now=this.ctx.currentTime;
-    if(end==="allClear") this.musicAfter=this.phrase([392,494,587,784,659,587,784,880,988,1046],.32,now,Math.min(4,1+Math.floor(tier/1.5)));
-    else if(end==="gameOver") this.musicAfter=this.phrase([220,196,147,110],.24,now);
-    else this.musicAfter=this.phrase([294,262],.16,now);
+    const layers=Math.min(4,1+Math.floor(tier/1.5));
+    if(end==="allClear") this.musicAfter=this.phrase([392,494,587,784,659,587,784,880,988,1046],.32,now,layers);
+    else if(end==="gameOver") this.musicAfter=this.phrase([220,196,147,110],.24,now,Math.min(3,layers));
+    else this.musicAfter=this.phrase([294,262],.16,now,Math.min(2,layers));
     if(best) this.musicAfter=this.phrase([659,831,988,1318],.11,this.musicAfter+.04,2);
   }
   update(track: Music) {

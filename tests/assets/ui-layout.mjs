@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { createServer } from "vite";
+import { preview } from "vite";
 const langs = [
   "ja",
   "en",
@@ -39,10 +39,9 @@ const out = [],
     path.join(ext, "zoom.js"),
     "chrome.runtime.onInstalled.addListener(()=>{});",
   );
-  const server = await createServer({
-    server: { host: "127.0.0.1", port: 4173, strictPort: true },
+  const server = await preview({
+    preview: { host: "127.0.0.1", port: 4173, strictPort: true },
   });
-  await server.listen();
   let c;
   try {
     c = await chromium.launchPersistentContext("", {
