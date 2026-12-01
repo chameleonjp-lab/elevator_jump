@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("the home works before 3D loads and opens the first practice on the published route", async ({ page }) => {
-  const url = process.env.PAGES_SMOKE_URL ?? "./";
+test("the home works before 3D loads and opens the first practice on the published route", async ({ page }, testInfo) => {
+  const publicUrl = process.env.PAGES_SMOKE_URL;
+  const url = publicUrl ?? "./";
+  const loadingTimeout = publicUrl ? 60_000 : 12_000;
+  if (publicUrl) test.setTimeout(100_000);
+  const requests: string[] = [];
+  page.on("requestfailed", request => {
+    requests.push(request.method() + " " + request.url() + " " + request.failure()?.errorText);
+  });
+  page.on("response", response => {
+    if (response.url().includes("/models/")) requests.push(response.status() + " " + response.url());
+  });
   // A deployment check must never send a play count or score to the real service.
   await page.route("**/rest/v1/rpc/**", route => route.abort());
   const errors: string[] = [];
@@ -21,7 +31,16 @@ test("the home works before 3D loads and opens the first practice on the publish
   } finally {
     release();
   }
-  await expect(page.locator("#gameBar")).toContainText("練習");
+  try {
+    await expect(page.locator("#gameBar, #recover").first()).toBeVisible({ timeout: loadingTimeout });
+    await expect(page.locator("#recover")).toHaveCount(0);
+    await expect(page.locator("#gameBar")).toContainText("練習");
+  } finally {
+    await testInfo.attach("model-requests", {
+      body: JSON.stringify({ requests, errors }, null, 2),
+      contentType: "application/json",
+    });
+  }
   await expect(page.locator("#lessonText")).toContainText("脚力");
   await page.locator("#lessonSkip").click();
   await expect(page.locator("#view")).toBeVisible();
