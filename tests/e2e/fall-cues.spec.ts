@@ -186,7 +186,7 @@ for (const skip of [false, true]) {
       });
       await prepare(page, 30, "3441", 3);
       await page.clock.fastForward(1010);
-      await page.clock.fastForward(3001); // jump on physics tick 360
+      await page.clock.fastForward(2992); // jump on physics tick 359
       await page.keyboard.press("Space");
       await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
       if (skip)
@@ -287,7 +287,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
     await expect(page.locator("#jump")).toBeEnabled();
   };
   await drop();
-  await page.clock.fastForward(2434); // Last playable tick with a mild injury.
+  await page.clock.fastForward(2401); // Mild injury on tick 288, before the passenger releases the rail.
   await page.keyboard.press("Space");
   await press("#skip");
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)

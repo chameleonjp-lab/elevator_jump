@@ -179,6 +179,17 @@ export function createSubject(template: T.Object3D, index: number) {
     });
   }
 
+  function soleHeight() {
+    let low = Infinity;
+    for (const { foot, outline } of soles) {
+      foot.updateWorldMatrix(true, false);
+      const m = foot.matrixWorld.elements;
+      for (const v of outline)
+        low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]);
+    }
+    return low;
+  }
+
   function drawLanding(p: PersonFrame) {
     const pose = p.landingMotion!;
     const point = (name: Joint) => vec(pose[name].x, pose[name].y, pose[name].z);
@@ -253,6 +264,8 @@ export function createSubject(template: T.Object3D, index: number) {
         vec(shift + sign * .58, 1.04, -.45), 2.42, 0);
       aim(joint("Hand"), pos(joint("Hand")).sub(pos(joint("Forearm"))));
     }
+    const support = soleHeight();
+    if (Number.isFinite(support)) root.position.y -= support;
     for (const mesh of faces)
       for (const [key, i] of Object.entries(mesh.morphTargetDictionary!))
         mesh.morphTargetInfluences![i] = key === "Relief" ? .40 : 0;
@@ -611,16 +624,7 @@ export function createSubject(template: T.Object3D, index: number) {
         }
       }
     }
-    if (grounded) {
-      let low = Infinity;
-      for (const { foot, outline } of soles) {
-        foot.updateWorldMatrix(true, false);
-        const m = foot.matrixWorld.elements;
-        for (const v of outline)
-          low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]);
-      }
-      if (low < floor) root.position.y += floor - low;
-    }
+    if (grounded) root.position.y += Math.max(0, floor - soleHeight());
     const expression =
       p.pose === "down" || p.pose === "impact" || p.pose === "aching"
         ? "Pain"

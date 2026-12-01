@@ -319,3 +319,21 @@ it.each(["subject", "subject-low"])(
     }
   },
 );
+
+it("loops the four home dance phrases and releases the pose for normal play", async () => {
+  const actor = createSubject(await loadGeometry("subject-low"), 0);
+  const point = (name: string) => actor.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+  try {
+    const samples = [.24, 4.24, 8.24, 12.24, 16.24].map(time => {
+      actor.dance(time);
+      return [point("Hand_l"), point("Foot_l")];
+    });
+    expect(samples[4][0].distanceTo(samples[0][0])).toBeLessThan(.0001);
+    expect(samples[4][1].distanceTo(samples[0][1])).toBeLessThan(.0001);
+    for (let i = 1; i < 4; i++) {
+      expect(samples[i][0].distanceTo(samples[i-1][0]) + samples[i][1].distanceTo(samples[i-1][1])).toBeGreaterThan(.08);
+    }
+    actor.draw({x:0,y:0,z:-.42,tilt:0,heightM:1.75,pose:"brace"}, 0, 0);
+    expect(point("Hand_l").distanceTo(samples[0][0])).toBeGreaterThan(.25);
+  } finally { actor.dispose(); }
+});

@@ -175,6 +175,8 @@ test(
     }
     await expect(page.locator("#ui h1")).toHaveText("3回失敗");
     await expect(bubble).toBeHidden();
+    await expect(page.locator("#ranking")).toHaveAttribute("href", /ranking\.html\?game=elevator_jump&difficulty=normal$/);
+    await expect(page.locator(".stage-grid,.new-best")).toHaveCount(0);
     await resultFits(page);
     await page.setViewportSize({ width: 402, height: 700 });
     await page.screenshot({ path: info.outputPath("result.png") });
