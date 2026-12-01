@@ -1013,3 +1013,8 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   dialog:has(#quality) .section-title { grid-column:1/-1; }
 }
 body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  #app :is(.kicker,.hud-hint,.result-notes dt), #modal :is(.note,small) { font-size:max(14px,.875rem); }
+  #modal :is(label,p,summary,button) { font-size:max(16px,1rem); }
+}
