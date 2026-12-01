@@ -37,6 +37,8 @@ try{
     execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','12','-i',files+'/%03d.jpg','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',output+'gestures.mp4'])
   }finally{await rm(files,{recursive:true,force:true})}
   await writeFile(output+'contacts.json',JSON.stringify(await page.evaluate(()=>window.contacts()),null,2)+'\n')
+  const visibility=await page.evaluate(async ()=>(await import('/tests/assets/rail-visibility.ts')).measureRailVisibility())
+  await writeFile(output+'rail-visibility.json',JSON.stringify(visibility,null,2)+'\n')
   await writeFile(output+'rider-contacts.json',JSON.stringify(await page.evaluate(()=>window.crowd()),null,2)+'\n')
   await page.setViewportSize({width:402,height:360})
   const results=[]

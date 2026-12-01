@@ -173,7 +173,7 @@ it.each(["subject", "subject-low"])(
 );
 
 it.each(["subject", "subject-low"])(
-  "grips in front of the shoulder and brings both knees, elbows and palms down on %s",
+  "reaches diagonally behind both shoulders and brings both knees, elbows and palms down on %s",
   async (name) => {
     const { startLanding, advanceLanding } = await import(
       "../../src/physics/landing"
@@ -188,18 +188,39 @@ it.each(["subject", "subject-low"])(
       const point = (joint: string) =>
         rider.root.getObjectByName(joint)!.getWorldPosition(new Vector3());
       const base = { x, y: 0, z: -0.42, heightM, tilt: 0, pose: "brace" };
-      const side = x > 0.5 ? "r" : "l";
+
       for (const load of [0, 1]) {
         rider.draw({ ...base, load }, 0, 120);
-        const wrist = point("Hand_" + side),
-          shoulder = point("UpperArm_" + side);
-        const forward = new Vector3(0, 0, 1).applyQuaternion(
-          rider.root.quaternion,
-        );
-        expect(wrist.clone().sub(shoulder).dot(forward)).toBeGreaterThan(0.08);
-        expect(Math.abs(wrist.x - x)).toBeGreaterThan(0.2);
-        expect(Math.abs(wrist.y - 1.01)).toBeLessThan(0.025);
+        for (const side of ["l", "r"]) {
+          const wrist = point("Hand_" + side),
+            shoulder = point("UpperArm_" + side);
+          const forward = new Vector3(0, 0, 1).applyQuaternion(
+            rider.root.quaternion,
+          );
+          expect(wrist.clone().sub(shoulder).dot(forward)).toBeLessThan(-0.14);
+          const knuckle = point("Finger3_1_" + side);
+          expect((knuckle.x - x) * (side === "l" ? 1 : -1)).toBeGreaterThan(
+            0.2,
+          );
+          expect(Math.abs(wrist.y - 0.962)).toBeLessThan(0.025);
+        }
       }
+      rider.draw(
+        {
+          ...base,
+          pose: "jump",
+          previousPose: "brace",
+          poseAge: 14,
+          launchAge: 14,
+          railReleaseAge: 14,
+          grippingRail: false,
+          y: 0.47,
+        },
+        0,
+        134,
+      );
+      for (const side of ["l", "r"])
+        expect(point("Finger3_2_" + side).z + 0.83).toBeGreaterThan(0.15);
       const scale = heightM / 1.75,
         state = startLanding(60, heightM);
       const stages: string[] = [];

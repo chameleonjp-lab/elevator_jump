@@ -12,9 +12,11 @@ export async function measureContact() {
     const subject = createSubject(asset.scene, 0);
     for (const heightM of [1.57, 1.75, 1.88])
       for (const pose of ["stand", "brace"]) {
+        const x = heightM === 1.75 ? 0 : heightM < 1.75 ? -0.76 : 0.76;
         subject.draw(
           {
-            x: 0,
+            x,
+            grippingRail: pose === "brace",
             y: 0,
             z: -0.42,
             pose,
@@ -29,11 +31,13 @@ export async function measureContact() {
         );
         subject.root.updateMatrixWorld(true);
         let low = Infinity,
-          high = -Infinity,
-          closest = Infinity,
-          inside = 0,
-          depth = 0,
-          handVertices = 0;
+          high = -Infinity;
+        const hands = [-1, 1].map((side) => ({
+          side,
+          gap: Infinity,
+          depth: 0,
+          vertices: 0,
+        }));
         const pt = new T.Vector3();
         subject.root.traverse((mesh) => {
           if (!(mesh instanceof T.SkinnedMesh)) return;
@@ -47,12 +51,14 @@ export async function measureContact() {
             mesh.localToWorld(pt);
             low = Math.min(low, pt.y);
             high = Math.max(high, pt.y);
-            if (name === "Hands" && pt.x > 0) {
-              const d = Math.hypot(pt.y - 0.98, pt.z + 0.83) - 0.025;
-              closest = Math.min(closest, Math.abs(d));
-              depth = Math.max(depth, -d);
-              if (d < 0) inside++;
-              handVertices++;
+            if (name === "Hands") {
+              const hand = hands[Number(pt.x > x)];
+              const beyondRail = Math.max(0, Math.abs(pt.x) - 1.04);
+              const d =
+                Math.hypot(beyondRail, pt.y - 0.98, pt.z + 0.83) - 0.025;
+              hand.gap = Math.min(hand.gap, Math.abs(d));
+              hand.depth = Math.max(hand.depth, -d);
+              hand.vertices++;
             }
           }
         });
@@ -63,10 +69,8 @@ export async function measureContact() {
           minY: low,
           maxY: high,
           roofClearance: 2.45 - high,
-          handToRailSkin: closest,
-          insideRailVertices: inside,
-          maxRailDepth: depth,
-          leftHandVertices: handVertices,
+          x,
+          hands,
         });
       }
     subject.dispose();

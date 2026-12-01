@@ -764,6 +764,11 @@ dialog .section-title .icon { flex: none; }
 #speech::after { content: ""; position: absolute; bottom: -.45em; left: 60%; width: .8em; height: .8em;
   transform: skew(-16deg,-20deg) rotate(45deg); background: inherit; border-right: 2px solid #202c27; border-bottom: 2px solid #202c27; }
 #speech[data-line="fallLine"] { font-size: clamp(1.45rem, 6vw, 2.45rem); }
+@media (orientation: landscape) and (max-height: 500px) {
+  #speech:is([data-line="fallLine"], [data-line="stoppedLine"]) {
+    top: max(4px, env(safe-area-inset-top)); max-width: 52%; font-size: clamp(1rem, 3.2vw, 1.6rem);
+  }
+}
 #altitude { top: max(12px,env(safe-area-inset-top)); background: #13221bed; color: white; border-radius: .4rem;
   padding: .32rem .5rem; max-width: 35%; font-variant-numeric: tabular-nums; line-height: 1.15; }
 #altitude small, #altitude strong { display: block; }

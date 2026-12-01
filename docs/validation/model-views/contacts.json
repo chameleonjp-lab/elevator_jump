@@ -3,25 +3,47 @@
     "pose": "stand",
     "quality": "subject",
     "heightM": 1.57,
-    "minY": 7.936292297601955e-9,
-    "maxY": 1.5416164037652662,
-    "roofClearance": 0.908383596234734,
-    "handToRailSkin": 0.40165919484912277,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 1687
+    "minY": 7.936292277042348e-9,
+    "maxY": 1.5416164037652658,
+    "roofClearance": 0.9083835962347344,
+    "x": -0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.40562405309889493,
+        "depth": 0,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.40165919484912294,
+        "depth": 0,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject",
     "heightM": 1.57,
-    "minY": -1.1725365063286863e-7,
-    "maxY": 1.477748709864322,
-    "roofClearance": 0.9722512901356781,
-    "handToRailSkin": 0.000024042080518493075,
-    "insideRailVertices": 29,
-    "maxRailDepth": 0.004924178792377942,
-    "leftHandVertices": 3373
+    "minY": 1.4040498358164009e-8,
+    "maxY": 1.2164267329350904,
+    "roofClearance": 1.2335732670649098,
+    "x": -0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.000022028809217800732,
+        "depth": 0.006712103383523307,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.000022040445692424887,
+        "depth": 0.006712120836214572,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "stand",
@@ -30,70 +52,136 @@
     "minY": 8.846185586084074e-9,
     "maxY": 1.7183622334963145,
     "roofClearance": 0.7316377665036857,
-    "handToRailSkin": 0.39219103906980585,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 1687
+    "x": 0,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.38826608112318045,
+        "depth": 0,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.39219103906980585,
+        "depth": 0,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject",
     "heightM": 1.75,
-    "minY": -1.3069674425754282e-7,
-    "maxY": 1.6471721288296575,
-    "roofClearance": 0.8028278711703427,
-    "handToRailSkin": 0.0000012978835145227574,
-    "insideRailVertices": 39,
-    "maxRailDepth": 0.005398114519132129,
-    "leftHandVertices": 3373
+    "minY": 7.79410862135119e-8,
+    "maxY": 1.3571711347193287,
+    "roofClearance": 1.0928288652806715,
+    "x": 0,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.000013441906644411777,
+        "depth": 0.005871446264366267,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.000013449946688635916,
+        "depth": 0.005871439905786542,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "stand",
     "quality": "subject",
     "heightM": 1.88,
-    "minY": 9.503330911868748e-9,
+    "minY": 9.503330901589157e-9,
     "maxY": 1.8460119994131838,
     "roofClearance": 0.6039880005868163,
-    "handToRailSkin": 0.4006036126097813,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 1687
+    "x": 0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.38993165004550334,
+        "depth": 0,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.4006036126097812,
+        "depth": 0,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject",
     "heightM": 1.88,
-    "minY": -1.4040564436602083e-7,
-    "maxY": 1.7695334869712902,
-    "roofClearance": 0.68046651302871,
-    "handToRailSkin": 0.000022149203064734252,
-    "insideRailVertices": 52,
-    "maxRailDepth": 0.005390219496412576,
-    "leftHandVertices": 3373
+    "minY": -4.63365717375824e-8,
+    "maxY": 1.3661909863724222,
+    "roofClearance": 1.083809013627578,
+    "x": 0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.000012113964747720307,
+        "depth": 0.005399826175752829,
+        "vertices": 1687
+      },
+      {
+        "side": 1,
+        "gap": 0.000012099388278386664,
+        "depth": 0.005399811433342765,
+        "vertices": 1687
+      }
+    ]
   },
   {
     "pose": "stand",
     "quality": "subject-low",
     "heightM": 1.57,
-    "minY": 8.230908506263371e-8,
-    "maxY": 1.5416152335389197,
-    "roofClearance": 0.9083847664610805,
-    "handToRailSkin": 0.40165677119202436,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 339
+    "minY": 8.230908504581163e-8,
+    "maxY": 1.541615233538919,
+    "roofClearance": 0.9083847664610811,
+    "x": -0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.4056208358665792,
+        "depth": 0,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.4016567711920245,
+        "depth": 0,
+        "vertices": 339
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject-low",
     "heightM": 1.57,
-    "minY": -1.0125527127248144e-7,
-    "maxY": 1.477653846553678,
-    "roofClearance": 0.9723461534463222,
-    "handToRailSkin": 0.00004473633322196399,
-    "insideRailVertices": 5,
-    "maxRailDepth": 0.004215031461602195,
-    "leftHandVertices": 681
+    "minY": 1.114427066484715e-7,
+    "maxY": 1.2163398582026117,
+    "roofClearance": 1.2336601417973885,
+    "x": -0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.000008670170160741952,
+        "depth": 0.006224258420457096,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.00003198061043822517,
+        "depth": 0.006268702114773626,
+        "vertices": 339
+      }
+    ]
   },
   {
     "pose": "stand",
@@ -102,45 +190,89 @@
     "minY": 9.174579535792786e-8,
     "maxY": 1.7183609291038904,
     "roofClearance": 0.7316390708961098,
-    "handToRailSkin": 0.3921912931489579,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 339
+    "x": 0,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.3882652813461195,
+        "depth": 0,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.3921912931489579,
+        "depth": 0,
+        "vertices": 339
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject-low",
     "heightM": 1.75,
-    "minY": -1.1286415585401324e-7,
-    "maxY": 1.6470663894706592,
-    "roofClearance": 0.802933610529341,
-    "handToRailSkin": 0.00003973022741816934,
-    "insideRailVertices": 12,
-    "maxRailDepth": 0.004623992730528482,
-    "leftHandVertices": 681
+    "minY": 1.1728021341380337e-7,
+    "maxY": 1.357065398426276,
+    "roofClearance": 1.0929346015737242,
+    "x": 0,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.000026893988099345456,
+        "depth": 0.005629854407055986,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.000014469927201329197,
+        "depth": 0.00570157423780928,
+        "vertices": 339
+      }
+    ]
   },
   {
     "pose": "stand",
     "quality": "subject-low",
     "heightM": 1.88,
-    "minY": 9.856119735670416e-8,
+    "minY": 9.856119734828804e-8,
     "maxY": 1.8460105981230361,
     "roofClearance": 0.603989401876964,
-    "handToRailSkin": 0.40060617463292575,
-    "insideRailVertices": 0,
-    "maxRailDepth": 0,
-    "leftHandVertices": 339
+    "x": 0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.38993306383334675,
+        "depth": 0,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.4006061746329257,
+        "depth": 0,
+        "vertices": 339
+      }
+    ]
   },
   {
     "pose": "brace",
     "quality": "subject-low",
     "heightM": 1.88,
-    "minY": -1.2124835032002604e-7,
-    "maxY": 1.7694198926884794,
-    "roofClearance": 0.6805801073115207,
-    "handToRailSkin": 0.000012920421112592312,
-    "insideRailVertices": 13,
-    "maxRailDepth": 0.0046352098402307786,
-    "leftHandVertices": 681
+    "minY": -1.5564453952937498e-8,
+    "maxY": 1.3660681738389564,
+    "roofClearance": 1.0839318261610438,
+    "x": 0.76,
+    "hands": [
+      {
+        "side": -1,
+        "gap": 0.00001370763696059013,
+        "depth": 0.005363136239191962,
+        "vertices": 343
+      },
+      {
+        "side": 1,
+        "gap": 0.00009643913724330377,
+        "depth": 0.005477271718852532,
+        "vertices": 339
+      }
+    ]
   }
 ]

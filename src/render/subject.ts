@@ -10,6 +10,8 @@ export interface PersonFrame {
   z: number;
   tilt: number;
   pose: string;
+  grippingRail?: boolean;
+  railReleaseAge?: number;
   heightM: number;
   knee?: number;
   hip?: number;
@@ -233,6 +235,11 @@ export function createSubject(template: T.Object3D, index: number) {
     // Once support is measured, plant the soles on that frame. A blended
     // airborne leg target otherwise leaves the shoes lifted after impact.
     const air = grounded ? 0 : lerp(Number(!supported(previous)), 1, blend);
+    const gripping = p.grippingRail ?? p.pose === "brace";
+    // Once the fingers open, the arms swing away from their last grip in body space.
+    const reachBack = gripping
+      ? 1
+      : 1 - smoothstep(p.railReleaseAge ?? 14, 0, 14);
     const brace = phase("brace"),
       settle = phase("aching") + phase("relief");
     const pain = phase("aching"),
@@ -270,16 +277,19 @@ export function createSubject(template: T.Object3D, index: number) {
       : 0;
     const crouch = clamp(
       (1 - air) *
-        (0.72 * (1 - Math.cos(knee)) + 0.055 * brace + 0.22 * recoil) +
+        (0.72 * (1 - Math.cos(knee)) +
+          0.055 * Math.max(brace, reachBack) +
+          0.22 * recoil) +
         0.035 * back +
         load * 0.34 +
+        reachBack * (0.29 + Math.max(0, p.heightM - 1.75) * 0.65) +
         0.033 * Math.abs(sway),
       0,
       0.54,
     );
     const lean = clamp(
       (p.hip ?? 0) * 0.42 +
-        0.16 * brace +
+        0.16 * Math.max(brace, reachBack) +
         0.32 * recoil +
         0.12 * pain +
         0.24 * back +
@@ -291,20 +301,15 @@ export function createSubject(template: T.Object3D, index: number) {
     );
     root.position.set(p.x, floor, p.z);
     root.scale.setScalar(scale);
-    const gripSide = p.x > 0.5 ? -1 : 1;
-    root.rotation.set(
-      spread * 0.64,
-      gripSide * 1.38 * brace,
-      p.tilt * (1 - reentry),
-      "ZYX",
-    );
+    root.rotation.set(spread * 0.64, 0, p.tilt * (1 - reentry), "ZYX");
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
     hips.position.y -= crouch;
-    hips.position.z -= load * 0.13;
+    hips.position.z -= load * 0.13 + 0.04 * reachBack;
+    hips.position.x -= 0.11 * p.x * reachBack;
     hips.position.x += favor * 0.042 * (1 - air);
     hips.position.x += sway * (0.025 + 0.016 * air);
-    hips.rotateZ(0.048 * favor + sway * 0.053);
+    hips.rotateZ(0.048 * favor + sway * 0.053 + 0.07 * p.x * reachBack);
     bone("Spine").rotateZ(-0.078 * sway);
     bone("Ribcage").rotateY(0.061 * response * (1 - down));
     bone("Chest").rotateX(tuck * 0.19 - fallingFast * 0.11);
@@ -328,7 +333,6 @@ export function createSubject(template: T.Object3D, index: number) {
     root.updateWorldMatrix(true, true);
     const world = (x: number, y: number, z: number) =>
       root.localToWorld(vec(x, y, z));
-    const railX = clamp(p.x + gripSide * 0.36 * scale, -0.99, 0.99);
     for (const [side, s] of [
       ["l", 1],
       ["r", -1],
@@ -401,15 +405,16 @@ export function createSubject(template: T.Object3D, index: number) {
       b("Foot").rotateY(s * (0.1 * limp(ankleHurt) + 0.62 * broken(ankleHurt)));
       b("Foot").rotateX(0.42 * broken(ankleHurt) + sweep * 0.38);
 
-      const grip =
-        s === gripSide
-          ? brace * (1 - limp(elbow) * 0.7) * (1 - limp(wristHurt))
-          : 0;
+      const railX = clamp(p.x + s * 0.325 * scale, -1.0, 1.0);
+      const railY = GEOMETRY.railHeight + (gripping ? 0 : floor);
+      const railZ = GEOMETRY.railZ;
       const shoulder = b("Clavicle");
       shoulder.rotateX(
-        0.08 * air + 0.055 * recoil + 0.075 * cycle * (1 - grip),
+        0.08 * air + 0.055 * recoil + 0.075 * cycle * (1 - reachBack),
       );
-      shoulder.rotateZ(s * (0.07 * up + 0.09 * grip - 0.085 * limp(elbow)));
+      shoulder.rotateZ(
+        s * (0.07 * up + 0.09 * reachBack - 0.085 * limp(elbow)),
+      );
       const swing =
         (air *
           (0.15 + up * 0.13 + 0.19 * fall + 0.055 * stride) *
@@ -455,16 +460,26 @@ export function createSubject(template: T.Object3D, index: number) {
       );
       wrist.lerp(world(s * 0.82, 1.61, 0.075), spread);
       wrist.lerp(world(s * 0.27, 1.08, 0.22), reentry);
-      wrist.lerp(vec(railX, 1.01, -0.83 + 0.113 * scale), grip);
+      wrist.lerp(
+        vec(
+          railX - s * 0.03 * scale,
+          railY - 0.018 * scale,
+          railZ + 0.109 * scale,
+        ),
+        reachBack,
+      );
       if (grounded) wrist.y = Math.max(wrist.y, floor + 0.145 * scale);
       reach(
         b("UpperArm"),
         b("Forearm"),
         b("Hand"),
         wrist,
-        world(s * (0.32 + 0.12 * air + 0.16 * grip), 1.1 - crouch, -0.35),
+        world(s * (0.32 + 0.12 * air), 1.1 - crouch, -0.35).lerp(
+          world(s * 0.15, 0.5 - crouch, -0.08),
+          reachBack,
+        ),
         2.52,
-        -s * 2.78 * broken(elbow),
+        -s * 2.78 * broken(elbow) * (1 - reachBack),
       );
       const hand = b("Hand");
       const fingerDirection = world(s * 0.012, -0.18, 0.065 + 0.055 * air).sub(
@@ -485,9 +500,12 @@ export function createSubject(template: T.Object3D, index: number) {
           world(0.095, -0.012, 0.012).sub(world(0, 0, 0)),
           settle,
         );
-      fingerDirection.lerp(vec(railX, 1.024, -0.83).sub(pos(hand)), grip);
+      fingerDirection.lerp(
+        vec(railX, railY + 0.044, railZ).sub(pos(hand)),
+        reachBack,
+      );
       aim(hand, fingerDirection);
-      if (grip > 0.001) {
+      if (gripping) {
         // Put the row of knuckles along the rail before curling the fingers.
         // The wrist aim alone leaves the index knuckle buried in the cylinder.
         const axis = localY
@@ -501,26 +519,24 @@ export function createSubject(template: T.Object3D, index: number) {
           axis.dot(knuckles.clone().cross(across)),
           knuckles.dot(across),
         );
-        hand.rotateY(roll * grip);
+        hand.rotateY(roll);
       }
-      hand.rotateZ(s * 0.62 * broken(wristHurt));
+      if (!gripping) hand.rotateZ(s * 0.62 * broken(wristHurt));
       for (let f = 1; f <= 5; f++) {
         const fx = pos(b("Finger" + f + "_1")).x;
         for (let ph = 1; ph <= 3; ph++) {
           const joint = b("Finger" + f + "_" + ph);
           joint.rotateX(f === 1 ? 0 : -0.14 - 0.08 * pain + 0.07 * air);
-          if (grip > 0.001) {
-            const q = joint.quaternion.clone(),
-              angle = f === 1 ? 1.06 + ph * 0.32 : ph * 0.68;
+          if (gripping) {
+            const angle = f === 1 ? 1.06 + ph * 0.32 : ph * 0.68;
             aim(
               joint,
               vec(
                 fx,
-                0.98 + 0.04 * Math.cos(angle),
-                -0.83 + (f === 1 ? 0.04 : -0.039) * Math.sin(angle),
+                railY + 0.04 * Math.cos(angle),
+                railZ + (f === 1 ? 0.04 : -0.039) * Math.sin(angle),
               ).sub(pos(joint)),
             );
-            joint.quaternion.slerp(q, 1 - grip);
           }
         }
       }

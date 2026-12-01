@@ -13,7 +13,8 @@ window.showInjury=(damage,cam=1)=>view.draw({tick:32,cabinY:0,floor:30,events:[]
 let frames
 window.showCrowd=async(progress)=>{
  frames??=(await import('./riders.ts')).crowdFrames()
- const impact=frames.findIndex(f=>f.events.includes('passenger'))
+ const collision=frames.findIndex(f=>f.events.includes('passenger'))
+ const impact=collision<0?frames.findIndex(f=>f.tick>=f.stopTick):collision
  const from=Math.max(0,impact-22),to=Math.min(frames.length-1,impact+50)
  view.draw(frames[Math.round(from+(to-from)*progress)],'standard',1)
 }

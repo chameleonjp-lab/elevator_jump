@@ -67,12 +67,13 @@ function surfaceColumns(s: Subject, base: number) {
 export function crowdFrames() {
   const floor = 103,
     injury = healthyInjury(),
-    ref = getReference(floor, injury);
+    ref = getReference(floor, injury, 3);
   const sim = createSimulation({
     floor,
     injury,
     forceN: ref.forceN,
-    passengers: generatePassengers(11, 1, 3, floor),
+    hardOccupants: 3,
+    passengers: generatePassengers(11, 1, 3, floor, 3),
   });
   const frames: Frame[] = [];
   while (!sim.closed) {
@@ -97,7 +98,7 @@ export async function measureRiders() {
   const frames = crowdFrames(),
     contact =
       frames.find((f) => f.events.includes("passenger")) ??
-      frames[frames.length - 1];
+      frames.find((f) => f.tick >= f.stopTick)!;
   const selected = [
     frames[0],
     ...[-20, -12, -4, 0, 4, 8, 16, 24, 40, 60, 90, 140].map(
@@ -113,7 +114,7 @@ export async function measureRiders() {
     fitRiderPoses(
       subjects.map((s, i) => ({
         hull: s.hull,
-        gripping: frame.people[i].pose === "brace",
+        gripping: frame.people[i].grippingRail,
       })),
     );
     const layers = subjects.map((s) =>
