@@ -12,6 +12,18 @@
 * {
   box-sizing: border-box;
 }
+html, body {
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+#app, #modal {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button, a, summary, input[type="range"] {
+  touch-action: none;
+}
 body {
   margin: 0;
   min-width: 260px;

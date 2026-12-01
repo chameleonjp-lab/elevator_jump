@@ -1,4 +1,5 @@
 import "./ui/styles.css";
+import { installTouchControls } from "./ui/touch-controls";
 import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
 import { HZ, fallSpeedFactor } from "./physics/clock";
@@ -46,6 +47,7 @@ const app = document.querySelector<HTMLElement>("#app")!,
   ui = document.querySelector<HTMLElement>("#ui")!,
   canvas = document.querySelector<HTMLCanvasElement>("#view")!,
   modal = document.querySelector<HTMLDialogElement>("#modal")!;
+const touchControls = installTouchControls();
 const settings = loadSettings(),
   audio = new GameAudio();
 const t = (key: string) => translate(settings.lang, key);
@@ -993,6 +995,7 @@ function summary() {
       .catch(() => {});
 }
 function tick(now: number) {
+  touchControls.flush();
   if (!document.hidden && !paused) {
     if (!skipping && !(screen === "replay" && !replayPlaying))
       audio.update(
@@ -1133,9 +1136,7 @@ function picture() {
         content +
         '" alt="' +
         esc(t("title")) +
-        '"><p class="note">' +
-        t("saveHint") +
-        '</p><a class="button" download="elevator-jump.png" href="' +
+        '"><a class="button" download="elevator-jump.png" href="' +
         content +
         '">' +
         t("saveImage") +
@@ -1479,16 +1480,14 @@ ui.addEventListener("pointerdown", (e) => {
   // One press owns one action even when the jump button is replaced under the finger.
   e.preventDefault();
   activePointer = e.pointerId;
-  if (action === "jump") jump();
-  else skipToResult();
+  const perform = action === "jump" ? jump : skipToResult;
+  if (e.pointerType === "touch") touchControls.queue(perform);
+  else perform();
 });
 for (const event of ["pointercancel", "pointerup"])
   document.addEventListener(event, (e) => {
     if ((e as PointerEvent).pointerId === activePointer) activePointer = null;
   });
-app.addEventListener("contextmenu", (e) => {
-  if (screen === "live") e.preventDefault();
-});
 document.addEventListener("keydown", (e) => {
   if (
     e.isComposing ||
