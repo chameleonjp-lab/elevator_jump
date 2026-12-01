@@ -1,0 +1,1085 @@
+{
+  "out": [
+    {
+      "label": "390x844 · home",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "ja",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "en",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "de",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "fr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "es",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "pt-BR",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "it",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "ru",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "tr",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "vi",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "th",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "id",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "ko",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "zh-Hans",
+      "w": 433,
+      "h": 938,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "zh-Hans",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    },
+    {
+      "label": "390x844 · home",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · settings",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · rules",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "home",
+      "bad": []
+    },
+    {
+      "label": "390x844 · prepare",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "prepare",
+      "bad": []
+    },
+    {
+      "label": "390x844 · live",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "live",
+      "bad": []
+    },
+    {
+      "label": "390x844 · attempt",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "attempt",
+      "bad": []
+    },
+    {
+      "label": "390x844 · replay",
+      "lang": "zh-Hant",
+      "w": 433,
+      "h": 938,
+      "dpr": 1,
+      "screen": "replay",
+      "bad": []
+    },
+    {
+      "label": "390x844 · summary",
+      "lang": "zh-Hant",
+      "w": 390,
+      "h": 844,
+      "dpr": 1,
+      "screen": "summary",
+      "bad": []
+    }
+  ],
+  "fail": []
+}
