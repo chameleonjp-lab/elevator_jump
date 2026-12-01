@@ -187,5 +187,10 @@
   "viewWide": "全景",
   "viewSide": "側面",
   "viewClose": "特寫",
-  "newBest": "刷新個人最佳"
+  "newBest": "刷新個人最佳",
+  "earlySide": "早",
+  "lateSide": "晚",
+  "weakSide": "弱",
+  "strongSide": "強",
+  "centerSide": "適中"
 }

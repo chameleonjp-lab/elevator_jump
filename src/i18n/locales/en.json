@@ -187,5 +187,10 @@
   "viewWide": "Overview",
   "viewSide": "Side view",
   "viewClose": "Close-up",
-  "newBest": "New personal best"
+  "newBest": "New personal best",
+  "earlySide": "Early",
+  "lateSide": "Late",
+  "weakSide": "Weak",
+  "strongSide": "Strong",
+  "centerSide": "On target"
 }

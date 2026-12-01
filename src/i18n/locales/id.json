@@ -187,5 +187,10 @@
   "viewWide": "Keseluruhan",
   "viewSide": "Samping",
   "viewClose": "Jarak dekat",
-  "newBest": "Rekor pribadi baru"
+  "newBest": "Rekor pribadi baru",
+  "earlySide": "Awal",
+  "lateSide": "Terlambat",
+  "weakSide": "Lemah",
+  "strongSide": "Kuat",
+  "centerSide": "Pas"
 }

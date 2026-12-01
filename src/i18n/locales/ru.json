@@ -187,5 +187,10 @@
   "viewWide": "Общий план",
   "viewSide": "Вид сбоку",
   "viewClose": "Крупный план",
-  "newBest": "Новый личный рекорд"
+  "newBest": "Новый личный рекорд",
+  "earlySide": "Рано",
+  "lateSide": "Поздно",
+  "weakSide": "Слабо",
+  "strongSide": "Сильно",
+  "centerSide": "В цель"
 }

@@ -187,5 +187,10 @@
   "viewWide": "Visão geral",
   "viewSide": "Vista lateral",
   "viewClose": "De perto",
-  "newBest": "Novo recorde pessoal"
+  "newBest": "Novo recorde pessoal",
+  "earlySide": "Cedo",
+  "lateSide": "Tarde",
+  "weakSide": "Fraca",
+  "strongSide": "Forte",
+  "centerSide": "Ideal"
 }

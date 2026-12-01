@@ -202,7 +202,7 @@ for (const skip of [false, true]) {
         await page.clock.fastForward(skip ? 32 : 750);
       await expect(page.locator(".trial-title")).toContainText("生還");
       await expect(page.locator(".trial-title")).toContainText("250 pt");
-      await expect(page.locator(".stats")).toContainText("今回の怪我 (−250 pt)");
+      await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−250 pt)");
     },
   );
 }
@@ -292,7 +292,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
     await page.clock.fastForward(32);
   await expect(page.locator(".trial-title")).toContainText("760 pt");
-  await expect(page.locator(".stats")).toContainText("今回の怪我 (−40 pt)");
+  await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−40 pt)");
   await press("#advance");
   await expect(page.getByText("無傷", { exact: true })).toBeVisible();
   await expect(page.locator(".stats")).toContainText("35 F");

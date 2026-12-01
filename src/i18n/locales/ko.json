@@ -187,5 +187,10 @@
   "viewWide": "전체",
   "viewSide": "측면",
   "viewClose": "가까이",
-  "newBest": "개인 최고 기록 경신"
+  "newBest": "개인 최고 기록 경신",
+  "earlySide": "빠름",
+  "lateSide": "늦음",
+  "weakSide": "약함",
+  "strongSide": "강함",
+  "centerSide": "적당함"
 }
