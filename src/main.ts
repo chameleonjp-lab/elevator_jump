@@ -574,23 +574,15 @@ function gauge(value: number | null, left: string, right: string) {
 function replayMarkers() {
   const frames = recording.frames;
   const jump = frames.at(-1)?.jumpTick;
+  // Use the subject's contact clock. A passenger hit or the cabin brake can
+  // occur while the subject is still climbing through the shaft.
   const collision = frames.find(
-    (f) =>
-      f.events.some((e) =>
-        [
-          "floor",
-          "ceiling",
-          "return",
-          "passenger",
-          "wall",
-          "debris",
-          "brake",
-        ].includes(e),
-      ) && f.tick >= (jump ?? 0),
+    (f) => f.tick - f.people[0].impactAge >= (jump ?? 0),
   );
+  const impact = collision && collision.tick - collision.people[0].impactAge;
   return [
     { key: "jump", tick: jump },
-    { key: "impact", tick: collision?.tick },
+    { key: "impact", tick: impact },
   ].filter((v): v is { key: string; tick: number } => v.tick != null);
 }
 function render() {
