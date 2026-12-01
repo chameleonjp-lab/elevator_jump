@@ -200,8 +200,9 @@ test("swiping an experiment choice changes the centered value without dismissing
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await touch.detach();
   } else {
-    await page.mouse.move(x, y);
-    await page.mouse.wheel(0, 90);
+    // Mobile WebKit automation supports taps but cannot generate a swipe.
+    // Exercise the same scroll-and-confirm path from the scrollable list.
+    await wheel.evaluate(list => list.scrollBy(0, 90));
   }
   await expect(wheel.getByRole("option", { selected: true })).toHaveText("オン");
   await page.locator("#applyCondition").tap();
