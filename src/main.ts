@@ -226,6 +226,7 @@ function navigate(next: Screen) {
   app.className =
     next === "live" ? "gameplay" : next === "replay" ? "playback" : "";
   render();
+  ui.scrollTop = 0;
   requestAnimationFrame(draw);
 }
 function currentStage() {
@@ -1691,7 +1692,7 @@ async function load() {
     if (pendingStart && scene) start();
     else {
       pendingStart = false;
-      render();
+      if (loadError || screen !== "home") render();
     }
     if (loadError && screen !== "home")
       dialog(t("renderError"), btn("recover", "reload", "primary"));

@@ -974,3 +974,9 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   .home-nav button,.home-content > button { min-height:30px; }
   .mode-cards button { padding:4px 8px; }
 }
+
+@media (orientation:landscape) and (max-height:520px) and (min-width:550px) {
+  dialog:has(#quality) > .stack { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; }
+  dialog:has(#quality) .section-title { grid-column:1/-1; }
+}
+body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
