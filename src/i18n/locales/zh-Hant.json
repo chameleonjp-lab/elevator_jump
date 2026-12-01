@@ -1,6 +1,7 @@
 {
   "title": "電梯跳躍",
   "tagline": "你在一部墜落的電梯裡，只能跳一次。",
+  "homeDance": "舞蹈",
   "name": "玩家姓名",
   "optionalName": "姓名（選填）",
   "publicNote": "填寫姓名後會公開你的成績。",

@@ -1,6 +1,7 @@
 {
   "title": "Salto no Elevador",
   "tagline": "Você está em um elevador em queda. Só pode pular uma vez.",
+  "homeDance": "Dança",
   "name": "Nome do jogador",
   "optionalName": "Nome (opcional)",
   "publicNote": "Informe um nome para publicar seus resultados.",

@@ -6,6 +6,7 @@ export function installTouchControls() {
   let blocked = false;
   let rejectTouches = false;
   let ignoreClick = false;
+  let adjustingRange = false;
   let started = 0;
   let pending: (() => void) | null = null;
   const flush = () => {
@@ -31,6 +32,7 @@ export function installTouchControls() {
     pointers.clear();
     blocked = false;
     ignoreClick = false;
+    adjustingRange = false;
     lastTap = null;
   };
 
@@ -42,10 +44,13 @@ export function installTouchControls() {
         else ignoreClick = false;
         return;
       }
+      const range = event.target instanceof HTMLInputElement && event.target.type === "range";
+      if (!pointers.size) adjustingRange = range;
       pointers.add(event.pointerId);
       const now = performance.now();
       const { clientX: x, clientY: y } = event;
       const repeated =
+        !range &&
         lastTap &&
         now - lastTap.at < 350 &&
         Math.hypot(x - lastTap.x, y - lastTap.y) < 32;
@@ -57,7 +62,10 @@ export function installTouchControls() {
         Boolean(repeated);
       ignoreClick = blocked;
       started = now;
-      lastTap = { x, y, at: now };
+      // Repeated adjustments are normal for a slider, including a new drag
+      // starting at the thumb's previous position. Native touch-action rules
+      // still prevent zoom, and edge/multiple-finger guards remain active.
+      lastTap = range ? null : { x, y, at: now };
       if (blocked) {
         pending = null;
         cancel(event);
@@ -71,11 +79,12 @@ export function installTouchControls() {
     ignoreClick ||=
       blocked ||
       event.type === "pointercancel" ||
-      performance.now() - started >= 500;
+      (!adjustingRange && performance.now() - started >= 500);
     if (ignoreClick) pending = null;
     else flush();
     if (!pointers.size) {
       blocked = false;
+      adjustingRange = false;
       if (lastTap) lastTap.at = performance.now();
     }
   };

@@ -72,6 +72,25 @@ export function placeCabinCamera(cam:T.PerspectiveCamera, alt:number, grip:numbe
   cam.position.set(-1.09*(1-grip), 1.48+(count > 1 ? 1.15 : .56)*grip, T.MathUtils.lerp(normalDistance, gripDistance, grip))
   cam.lookAt(0, 1.15+alt*.44, -.23)
 }
+export interface HomeArea { left:number;top:number;right:number;bottom:number }
+export function placeHomeCamera(cam:T.PerspectiveCamera, width:number, height:number, area?:HomeArea) {
+  const space=area??{left:0,top:0,right:width,bottom:height}
+  const visibleWidth=Math.max(1,space.right-space.left), visibleHeight=Math.max(1,space.bottom-space.top)
+  cam.fov=40
+  cam.position.set(.23,1.38,3.55);cam.lookAt(0,.91,-.2);cam.updateMatrixWorld(true)
+  const tan=Math.tan(T.MathUtils.degToRad(cam.fov/2)), corner=new T.Vector3()
+  let retreat=0
+  // A fixed envelope of all four dance phrases for both skins. Using the
+  // current pose's bounds would make the camera zoom in and out with each step.
+  for(const x of [-1.12,1.12]) for(const y of [-.05,1.86]) for(const z of [-.70,.38]) {
+    corner.set(x,y,z).applyMatrix4(cam.matrixWorldInverse)
+    retreat=Math.max(retreat,corner.z+Math.abs(corner.y)/(tan*visibleHeight/height),
+      corner.z+Math.abs(corner.x)/(tan*visibleWidth/height))
+  }
+  cam.translateZ(retreat)
+  cam.setViewOffset(width,height,width/2-(space.left+space.right)/2,height/2-(space.top+space.bottom)/2,width,height)
+  cam.updateMatrixWorld(true)
+}
 export async function createScene(canvas:HTMLCanvasElement){
   const loader=new GLTFLoader()
   const base=import.meta.env.BASE_URL+'models/'
@@ -162,7 +181,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     }
     return {left,top,right,bottom}
   }
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false, result=false, danceTime?:number){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false, result=false, danceTime?:number, homeArea?:HomeArea){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -210,9 +229,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     }
     const aspect=(w-panelWidth)/h
     if(danceTime !== undefined){
-      cam.fov=40
-      const distance = aspect > 1.1 ? 3.55 : Math.max(4.7, 1.85/aspect)
-      cam.position.set(.23,1.38,distance);cam.lookAt(0,.91,-.2)
+      placeHomeCamera(cam,w,h,homeArea)
     }else if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
@@ -297,11 +314,10 @@ export async function createScene(canvas:HTMLCanvasElement){
       }
       cam.translateZ(retreat);
     }
-    if (danceTime !== undefined) {
-      // Keep shoulders and feet in the open space above (or beside) the controls.
-      cam.setViewOffset(w,h,aspect > 1.1 ? w * .21 : 0,aspect > 1.1 ? 0 : h * .25,w,h)
-    } else if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
-    else { cam.clearViewOffset(); cam.aspect = w/h; }
+    if (danceTime === undefined) {
+      if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
+      else { cam.clearViewOffset(); cam.aspect = w/h; }
+    }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   }, anchors(){
     signBounds.setFromObject(display.mesh)

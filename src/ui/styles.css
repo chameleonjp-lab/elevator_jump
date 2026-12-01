@@ -331,12 +331,20 @@ small,
   font-size: 1.55rem;
 }
 .force-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.2em;
 }
+.sheet > label:has(#force) { min-width: 0; }
 .force-row input {
+  flex: none;
+  width: 4ch;
+  max-width: calc(100% - 2em);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
   font:
     700 1.55rem ui-monospace,
     monospace;
@@ -921,8 +929,9 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 
 .force-scale { gap: 2px; }
 .force-scale small { color: #dce89a; }
-#forceRange { appearance: none; width: 100%; height: 18px; border: 0; padding: 0; background: linear-gradient(to right,#54645e var(--lo),#dce89a var(--lo) var(--hi),#54645e var(--hi)) center/100% 6px no-repeat; }
-#forceRange::-webkit-slider-thumb { appearance:none; width:17px; height:17px; background:#fff; border:2px solid #43a794; border-radius:100%; }
+#forceRange { appearance: none; width: 100%; height: 48px; min-height: 48px; border: 0; padding: 0; background: linear-gradient(to right,#54645e var(--lo),#dce89a var(--lo) var(--hi),#54645e var(--hi)) center/100% 6px no-repeat; }
+#forceRange::-webkit-slider-thumb { appearance:none; width:26px; height:26px; background:#fff; border:2px solid #43a794; border-radius:100%; }
+#app[data-screen=prepare] #drop { margin-top: 12px; }
 #effective:empty { display:none; }
 [data-screen=attempt] .actions { display:grid; grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
 [data-screen=attempt] #advance { grid-column:1/-1; white-space:nowrap; }
@@ -1114,6 +1123,7 @@ body:has(#app:is(.gameplay,.playback)) { contain:paint; }
 .condition-stat i { font-size:.7em; color:var(--acid); }
 .share-actions { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; align-items:stretch; }
 .share-actions .button { display:grid; place-items:center; text-align:center; }
+.share-actions > :only-child { grid-column:1/-1; }
 @media (min-aspect-ratio:11/10) {
   #app .home-content { width:min(48%,34rem); margin:auto 2% auto auto; }
   #app[data-screen=home] #visor { background:linear-gradient(90deg,transparent 28%,#0a1411c4 60%,#0a1411f5); }
@@ -1137,8 +1147,6 @@ body:has(#app:is(.gameplay,.playback)) { contain:paint; }
   #gameBar { min-height:54px; }
   .hud-top { top:max(68px,calc(env(safe-area-inset-top) + 64px)); }
   #altitude { top:max(70px,calc(env(safe-area-inset-top) + 66px)); }
-  #forceRange { min-height:44px; }
-  #forceRange::-webkit-slider-thumb { width:22px; height:22px; }
 }
 @media (min-width:760px) and (min-height:521px) and (orientation:landscape) {
   #app .home-content { width:min(44vw,40rem); margin:auto max(1vw,calc(24vw - 20rem)) auto auto; }
