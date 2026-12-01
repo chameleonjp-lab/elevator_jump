@@ -171,6 +171,14 @@ test(
         await page.setViewportSize({ width: 402, height: 700 });
         await page.screenshot({ path: info.outputPath("attempt.png") });
       }
+      if (i === 3) {
+        // A player can close the tab on the last attempt, before tapping through.
+        const saved = await page.evaluate(() =>
+          JSON.parse(localStorage.getItem("elevator-jump:1:last:normal") ?? "null"));
+        expect(saved?.endReason).toBe("gameOver");
+        expect(saved.history).toHaveLength(3);
+        expect(saved.score).toBe(0);
+      }
       await page.locator("#advance").click();
     }
     await expect(page.locator("#ui h1")).toHaveText("3回失敗");

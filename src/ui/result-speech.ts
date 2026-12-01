@@ -51,6 +51,11 @@ export function createResultSpeech(button: HTMLButtonElement) {
       pending = autoplay && level > 0;
       refresh();
     },
+    setVolume(level: number) {
+      volume = level;
+      if (!level) stop();
+      refresh();
+    },
     hide() {
       stop();
       button.hidden = true;
