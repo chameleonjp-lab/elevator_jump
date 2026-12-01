@@ -188,7 +188,8 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   return frame;
 }
 shown = preview();
-const desktop = window.matchMedia(
+const sidePanelLayout = window.matchMedia(
+  "(min-width:760px) and (min-height:521px) and (orientation:landscape), " +
   "(min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine)",
 );
 let replayOrigin: "attempt" | "summary" = "attempt";
@@ -229,10 +230,10 @@ function draw() {
       camera,
       flying,
       flying ? shownPower() : normalPower,
-      desktop.matches && ["prepare", "attempt", "summary"].includes(screen)
+      sidePanelLayout.matches && ["prepare", "attempt", "summary"].includes(screen)
         ? Math.max(0, canvas.clientWidth - ui.offsetLeft)
         : 0,
-      desktop.matches,
+      sidePanelLayout.matches,
       screen === "attempt" || screen === "summary",
     );
   if (screen === "replay") updateFlightDisplay();
@@ -245,7 +246,7 @@ function draw() {
       right: area.right,
       bottom: area.bottom,
     };
-    if (desktop.matches && screen === "attempt")
+    if (sidePanelLayout.matches && screen === "attempt")
       bounds.right = ui.getBoundingClientRect().left;
     const anchors = scene.anchors();
     // Keep the whole balloon above the rider whenever that band can contain it.
