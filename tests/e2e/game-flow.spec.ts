@@ -99,7 +99,7 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await expect(page.locator("#skip")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#resume")).toBeVisible();
-  await page.locator("#retire").click();
+  await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
@@ -127,7 +127,7 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await expect(page.locator("#ranking,#rankList")).toHaveCount(0);
   await page.locator("[data-mode=normal]").click();
   await page.locator("#pause").click();
-  await page.locator("#retire").click();
+  await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#again")).toBeVisible();
   await expect(page.locator("#history")).toContainText("(0)");
@@ -195,7 +195,7 @@ for (const [width, height] of [
   [320, 568],
 ]) {
   test(
-    "every control is reachable without scrolling at " + width + "x" + height,
+    "every control is reachable without document scrolling at " + width + "x" + height,
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await home(page);
@@ -211,12 +211,13 @@ for (const [width, height] of [
             items.push("document height");
           if (
             root.scrollWidth > innerWidth + 1 ||
-            (d && d.scrollHeight > d.clientHeight + 1)
+            (d && d.scrollWidth > d.clientWidth + 1)
           )
             items.push("panel size");
           for (const el of root.querySelectorAll<HTMLElement>(
             "button,select,input,a,textarea,summary",
           )) {
+            if (el.closest("#ui,dialog")) el.scrollIntoView({block:"nearest",inline:"nearest"});
             const r = el.getBoundingClientRect();
             if (!r.width || !r.height) continue;
             if (

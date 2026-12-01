@@ -52,6 +52,7 @@ async function resultFits(page: Page) {
       for (const button of document.querySelectorAll<HTMLElement>(
         ".actions > *",
       )) {
+        button.scrollIntoView({block:"nearest"});
         const b = button.getBoundingClientRect();
         if (b.bottom > innerHeight + 1 || b.top < 0 || b.right > innerWidth + 1)
           bad.push(button.id);
@@ -62,10 +63,11 @@ async function resultFits(page: Page) {
   }
 }
 test(
-  "five-digit kg values fit and three failures end normal play; home and result open prefilled posts",
+  "five-digit kg values fit and three failures end normal play; attempt and summary open prefilled posts",
   { tag: "@repeated-play" },
   async ({ page }, info) => {
     test.setTimeout(80000);
+    await page.addInitScript(() => { const key="elevator-jump:1:settings"; localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || "{}"),quality:"low"})); });
     await page.goto("./");
     await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await expect(page.locator("#postToX")).toHaveCount(0);

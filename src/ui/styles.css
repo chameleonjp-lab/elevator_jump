@@ -1028,3 +1028,27 @@ dialog.spotlight[open] { position:fixed; inset:0; width:100vw; height:100dvh; ma
 .rule-carousel article { flex:0 0 100%; min-width:0; padding:8px; scroll-snap-align:center; }
 .rule-carousel svg { display:block; width:100%; height:68px; background:#192b24; border-radius:6px; }
 dialog:has(.rule-carousel) { overflow-y:auto; }
+
+/* Keep both strength inputs on one row on very short landscape phones. */
+@media (orientation:landscape) and (max-height:375px) and (min-width:620px) {
+  [data-screen=prepare] .sheet > .force-scale { grid-column:2; grid-row:auto; }
+  [data-screen=prepare] .sheet > label:has(#force) { grid-column:1; }
+  [data-screen=attempt] .actions { column-gap:6px; row-gap:2px; }
+  [data-screen=attempt] .actions button { min-height:22px; padding:.12rem .35rem; }
+  [data-screen=attempt] .sheet { gap:2px; padding-block:3px; }
+}
+
+@media (orientation:landscape) and (min-width:550px) and (max-height:520px) {
+  #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar { right:auto; width:38%; gap:3px; font-size:.75rem; padding:3px 14px; }
+  #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar button { padding:.2rem; font-size:.75rem; }
+}
+
+#app .sheet { overflow-wrap:normal; }
+@media (orientation:landscape) and (max-height:520px) {
+  #app:is([data-screen=attempt],[data-screen=prepare],[data-screen=summary]) #ui { max-height:100dvh; }
+}
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  .floor-display strong { font-size:clamp(72px,6vw,96px); }
+  #app #stage { width:100%; }
+}
