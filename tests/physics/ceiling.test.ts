@@ -46,9 +46,11 @@ it("breaks the next sheet under a descending passenger and records contact with 
   const s = createSimulation({
     floor: 30,
     injury: healthyInjury(),
-    forceN: 0,
+    forceN: 28000,
     passengers: generatePassengers(13, 0, 3, 30),
   });
+  // Keep the player in flight while the passenger re-enters the cabin.
+  s.jump();
   let dislodged = false;
   while (!s.closed) {
     const previous = s.frame();

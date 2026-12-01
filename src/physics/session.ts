@@ -263,6 +263,15 @@ export function createSimulation(
       })),
     };
   }
+  function hasLanded(h: Human) {
+    return (
+      bodyAtRest(h) &&
+      !h.trackingFlight &&
+      (h.footContactTick === null ||
+        tick - h.footContactTick >= standUpTicks) &&
+      (!h.landingMotion || h.landingMotion.settled)
+    );
+  }
   function finish(kind: Outcome["kind"]) {
     closed = true;
     const reference =
@@ -295,6 +304,7 @@ export function createSimulation(
   function step() {
     if (closed) return null;
     if (!inputValid) return finish("technical_abort");
+    const damageAtStart = player.raw;
     events.splice(0, events.length, ...pendingEvents.splice(0));
     for (const h of people.slice(1)) if (h.jumpTick === tick) launch(h);
     const cabinStartV = tick >= end ? 0 : -G * tick * DT;
@@ -542,7 +552,6 @@ export function createSimulation(
             lower.raw += added;
             lower.alive = isAlive(lower.injury);
             lower.cause = "passenger";
-            quiet = 0;
           }
           continue;
         }
@@ -593,21 +602,14 @@ export function createSimulation(
         if (!palmDown && motion.palmDown) events.push("palmContact");
       }
     }
+    // A trial closes on the player's landing. Other bodies can still collide
+    // with the player until then, but their own flights never delay the result.
     const resting =
-      tick >= end &&
-      people.every(
-        (h) =>
-          bodyAtRest(h) &&
-          !h.trackingFlight &&
-          (h.footContactTick === null ||
-            tick - h.footContactTick >= standUpTicks) &&
-          (!h.landingMotion || h.landingMotion.settled),
-      ) &&
-      panels.every((p) => !p.broken || p.supported);
+      tick >= end && hasLanded(player) && player.raw === damageAtStart;
     quiet = resting ? quiet + 1 : 0;
     if (quiet >= quietTicks - 30) {
-      // Only change the visible reaction. The settled body retains its measured transform.
       for (const h of people) {
+        if (!hasLanded(h)) continue;
         const level = totalSeverity(h.injury);
         h.pose =
           !h.alive || level >= 3 ? "down" : level > 0 ? "aching" : "relief";
