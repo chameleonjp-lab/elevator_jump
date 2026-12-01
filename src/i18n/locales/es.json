@@ -1,6 +1,7 @@
 {
   "title": "Salto en ascensor",
   "tagline": "Estás en un ascensor que cae. Solo puedes saltar una vez.",
+  "homeDance": "Baile",
   "name": "Nombre del jugador",
   "optionalName": "Nombre (opcional)",
   "publicNote": "Introduce un nombre para publicar tus resultados.",

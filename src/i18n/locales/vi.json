@@ -1,6 +1,7 @@
 {
   "title": "Cú nhảy trong thang máy",
   "tagline": "Bạn đang ở trong thang máy đang rơi. Bạn chỉ có thể nhảy một lần.",
+  "homeDance": "Nhảy múa",
   "name": "Tên người chơi",
   "optionalName": "Tên (không bắt buộc)",
   "publicNote": "Nhập tên để công khai kết quả của bạn.",

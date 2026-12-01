@@ -1,6 +1,7 @@
 {
   "title": "Asansörde Zıpla",
   "tagline": "Düşen bir asansördesin. Yalnızca bir kez zıplayabilirsin.",
+  "homeDance": "Dans",
   "name": "Oyuncu adı",
   "optionalName": "Ad (isteğe bağlı)",
   "publicNote": "Sonuçlarını yayımlamak için bir ad gir.",

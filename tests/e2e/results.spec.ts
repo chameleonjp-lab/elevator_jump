@@ -118,7 +118,8 @@ test(
     await page.clock.install({ time });
     await page.goto("./");
     await expect(page.locator("[data-mode=normal]")).toBeVisible();
-    await expect(page.locator("#postToX")).toHaveCount(0);
+    await expect(page.locator("#postToX")).toBeVisible();
+    await expect(page.locator("#postToX")).toBeInViewport({ ratio: 1 });
     await page.locator("[data-mode=normal]").click();
     await page.locator("#force").waitFor();
     await page.clock.pauseAt(new Date(+time + 600000));

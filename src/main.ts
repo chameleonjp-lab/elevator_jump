@@ -196,6 +196,24 @@ const sidePanelLayout = window.matchMedia(
 );
 let replayOrigin: "attempt" | "summary" = "attempt";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function homeDancePlaying() {
+  return settings.homeDance ?? !reducedMotion.matches;
+}
+function updateHomeDanceButton() {
+  const control = get<HTMLButtonElement>("homeDance");
+  if (!control) return;
+  const playing = homeDancePlaying();
+  control.textContent = (playing ? "Ⅱ " : "▶ ") + t("homeDance");
+  control.setAttribute("aria-label", t("homeDance"));
+  control.setAttribute("aria-pressed", String(playing));
+}
+reducedMotion.addEventListener("change", () => {
+  if (screen !== "home") return;
+  if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
+  lastTime = performance.now();
+  updateHomeDanceButton();
+  draw();
+});
 function shownPower() {
   return readCabinPower(
     recording.power,
@@ -205,11 +223,22 @@ function shownPower() {
   );
 }
 const homeFrame = preview();
-let danceSeconds = 0, lastDanceFrame = 0;
+let danceSeconds = .24, drawnDanceSeconds = .24, lastDanceFrame = 0;
 function draw() {
   if (screen === "home") {
     if (scene) {
-      scene.draw(homeFrame, settings.quality, 0, false, normalPower, 0, false, false, reducedMotion.matches ? .24 : danceSeconds);
+      const bounds = canvas.getBoundingClientRect();
+      const nav = ui.querySelector(".home-nav")?.getBoundingClientRect();
+      const controls = ui.querySelector(".home-content")?.getBoundingClientRect();
+      const wide = bounds.width / Math.max(1, bounds.height) >= 1.1;
+      const homeArea = nav && controls && bounds.width && bounds.height ? {
+        left: Math.max(12, nav.left - bounds.left),
+        top: nav.bottom - bounds.top + 12,
+        right: wide ? controls.left - bounds.left - 12 : Math.min(bounds.width - 12, nav.right - bounds.left),
+        bottom: wide ? bounds.height - 12 : controls.top - bounds.top - 12,
+      } : undefined;
+      scene.draw(homeFrame, settings.quality, 0, false, normalPower, 0, false, false, danceSeconds, homeArea);
+      drawnDanceSeconds = danceSeconds;
       app.dataset.sceneReady = "true";
     } else delete app.dataset.sceneReady;
     return;
@@ -452,10 +481,10 @@ function showHistory() {
   });
 }
 
-function shareActions() {
+function shareActions(includeRanking = true) {
   const difficulty = mode === "hard" ? "hard" : "normal";
   const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
-  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
+  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}${includeRanking ? `<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a>` : ""}</div>`;
 }
 
 function editableStat(key: "expFloor" | "expCount", label: string, value: number, offset: number, unit = "") {
@@ -660,7 +689,7 @@ function render() {
       `<aside id="shortcuts">${keys[screen]!.map(([key, label]) => `<span><kbd>${key}</kbd> ${esc(t(label))}</span>`).join("")}</aside>`,
     );
   if (screen === "home") {
-    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language", "🌏language")}${button("settings", "⚙ " + t("settings"), "ghost")}</nav>
+    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language", "🌏language")}${button("homeDance", t("homeDance"), "ghost")}${button("settings", "⚙ " + t("settings"), "ghost")}</nav>
       <div class="home-content"><header><h1>${esc(t("title"))}</h1><p class="sub">${esc(t("tagline"))}</p></header>
       ${
         pendingStart
@@ -673,9 +702,11 @@ function render() {
                   `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m + "Card"))}</span></button>`,
               )
               .join("")}</div>
-        ${btn("guide", "guide", "ghost")}${detailUrl("normal") ? btn("ranking", "ranking") : ""}`
+        ${shareActions(Boolean(detailUrl("normal")))}${btn("guide", "guide", "ghost")}`
       }
       ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
+    updateHomeDanceButton();
+    draw();
     return;
   }
   if (!run) return;
@@ -748,7 +779,7 @@ function render() {
       displayKg(forceKg(settings.force)) +
       '"><b title="' +
       esc(t("forceUnit")) +
-      '">kg</b></span></label>' +
+      '">Kg</b></span></label>' +
       `<label class="force-scale"><small>${esc(t("rangeHint"))}</small><input id="forceRange" type="range" min="0" max="100" step="0.01"
         value="${sliderPosition(forceKg(settings.force))}" style="--lo:${sliderPosition(refKg * (1 - guideTolerance))}%;--hi:${sliderPosition(refKg * (1 + guideTolerance))}%"></label>
       <p class="note" id="effective"></p><p class="error" id="forceError" role="alert"></p>` +
@@ -834,7 +865,7 @@ function render() {
       t(o.alive ? "survived" : "failed") +
       "</strong><span>" +
       (practice ? 0 : row.score) +
-      ` pt</span></div>${practice ? `<strong>${esc(t("practiceDone"))}</strong>` : ""}<section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
+      ` pt</span></div>${practice ? `<strong>${esc(t("practiceDone"))}</strong>` : ""}${shareActions()}<section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
         ${gauge(o.timingErrorTicks === null ? null : o.timingErrorTicks / 48, "earlySide", "lateSide")}</dd><dt>${esc(t("force"))}</dt>
         <dd class="force-advice">${esc(forceAdvice(row))}${gauge(row.trial.forceN / Math.max(1, row.trial.reference.forceN) - 1, "weakSide", "strongSide")}</dd></dl></section>` +
       '<div class="stats">' +
@@ -861,7 +892,6 @@ function render() {
         "primary",
       ) +
       btn("watch", "replay") +
-      shareActions() +
       btn("highlight", "highlight", "ghost") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")
@@ -938,6 +968,7 @@ function render() {
 function updateEffective() {
   const field = get<HTMLInputElement>("force");
   if (!field || !run) return;
+  field.style.width = `${Math.max(1, field.value.length)}ch`;
   const n = readKg(field.value);
   input("forceRange").setAttribute(
     "aria-valuetext",
@@ -1297,7 +1328,7 @@ function tick(now: number) {
   audio.updateMusic(silence ? null : quiet ? "game" : "menu");
   if (!document.hidden && !paused) {
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
-    if (screen === "home" && scene && !modal.open && !reducedMotion.matches) {
+    if (screen === "home" && scene && !modal.open && homeDancePlaying()) {
       danceSeconds += Math.min(dt, .1);
       if (now - lastDanceFrame >= 1000 / 24) {
         lastDanceFrame = now;
@@ -1571,6 +1602,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (el.id) {
+    case "homeDance":
+      settings.homeDance = !homeDancePlaying();
+      if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
+      save();
+      lastTime = performance.now();
+      updateHomeDanceButton();
+      draw();
+      break;
     case "postToX": {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
@@ -1861,6 +1900,7 @@ document.addEventListener("focusout", (e) => {
   if (field instanceof HTMLInputElement && field.id === "force") {
     const kg = readKg(field.value);
     if (Number.isFinite(kg)) field.value = displayKg(kg);
+    updateEffective();
   }
 });
 document.addEventListener("input", (e) => {

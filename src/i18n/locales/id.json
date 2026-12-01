@@ -1,6 +1,7 @@
 {
   "title": "Lompat di Lift",
   "tagline": "Kamu berada di dalam lift yang jatuh. Kamu hanya bisa melompat sekali.",
+  "homeDance": "Tarian",
   "name": "Nama pemain",
   "optionalName": "Nama (opsional)",
   "publicNote": "Masukkan nama untuk memublikasikan hasilmu.",
