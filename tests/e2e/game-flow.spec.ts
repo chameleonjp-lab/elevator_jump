@@ -65,10 +65,15 @@ test("experiment validation, jump, replay, result image, rematch", async ({
 test("short portrait and landscape, portrait rotation, manual resume and retirement", async ({
   page,
 }) => {
+  const time = new Date("2030-01-01");
+  await page.clock.install({ time });
   await home(page);
   await page.locator('[data-mode="hard"]').click();
   await page.locator("#startHard").click();
+  await page.locator("#drop").waitFor();
+  await page.clock.pauseAt(new Date(+time + 600000));
   await page.locator("#drop").click();
+  await page.clock.runFor(32);
   const inside = async (id: string) => {
     const b = await page.locator(id).boundingBox(),
       vp = page.viewportSize()!;
@@ -86,12 +91,14 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   );
   await expect(page.locator("#resume")).toBeVisible();
   const floor = await page.locator("#floor").innerText();
-  await page.waitForTimeout(120);
+  await page.clock.fastForward(1500);
   expect(await page.locator("#floor").innerText()).toBe(floor);
   await page.locator("#resume").click();
   await inside("#floor");
   await inside("#pause");
+  await page.clock.fastForward(1100);
   await expect(page.locator("#jump")).toBeEnabled();
+  await expect(page.locator("#jump")).toBeFocused();
   await page.locator("#pause").click();
   await page.locator("#resume").click();
   await expect(page.locator("#jump")).toBeFocused();
@@ -101,6 +108,7 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await expect(page.locator("#resume")).toBeVisible();
   await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
+  await page.clock.resume();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
   await expect(page.locator("#rankPreview,#ranking,#showTop")).toHaveCount(0);

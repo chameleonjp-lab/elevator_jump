@@ -142,6 +142,7 @@ let simulation: Simulation | null = null,
   camera = 0,
   paused = false,
   skipping = false;
+let focusJumpWhenReady = false;
 let preparationTick = 0;
 let introSeconds = 0;
 let guide: ReturnType<typeof timingGuide> | undefined;
@@ -286,6 +287,7 @@ function navigate(next: Screen) {
   if (screen === "home" && next === "prepare" && !history.state?.elevatorGame)
     history.pushState({ elevatorGame: true }, "");
   screen = next;
+  focusJumpWhenReady = false;
   pausedLesson = undefined;
   paused = false;
   canvas.style.removeProperty("transform");
@@ -1148,6 +1150,10 @@ function updateHud() {
     jump = get<HTMLButtonElement>("jump")!;
   jump.hidden = done;
   jump.disabled = introSeconds > 0;
+  if (focusJumpWhenReady && !jump.disabled && !done && !paused && !modal.open) {
+    focusJumpWhenReady = false;
+    jump.focus({ preventScroll: true });
+  }
   const cue = !done && !jump.disabled && (guide?.at(shown.tick) ?? false);
   jump.classList.toggle("survival-time", cue);
   if (done) {
@@ -1439,10 +1445,11 @@ function resume() {
     beginLesson(step, warning);
     return;
   }
-  if (screen === "live")
-    get(simulation?.inputClosed ? "skip" : "jump")?.focus({
-      preventScroll: true,
-    });
+  if (screen === "live") {
+    const action = get<HTMLButtonElement>(simulation?.inputClosed ? "skip" : "jump");
+    focusJumpWhenReady = action?.id === "jump" && action.disabled;
+    if (!focusJumpWhenReady) action?.focus({ preventScroll: true });
+  }
 }
 function askRetire() {
   if (screen === "live") {
