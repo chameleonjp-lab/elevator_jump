@@ -121,6 +121,7 @@ let scene: Awaited<ReturnType<typeof createScene>> | null = null,
   busy = false;
 let simulation: Simulation | null = null,
   recording = new Recording(),
+  lastFinished: Recording | undefined,
   shown: Frame,
   camera = 0,
   paused = false,
@@ -953,6 +954,7 @@ function start() {
   audio.play("start");
   if (!fallCatalog) prepareFallCatalog();
   run = createRun(mode, settings.name, randomSeed(), experiment);
+  lastFinished = undefined;
   receipt = "";
   void recordRunStart(run).catch(() => {});
   prepare();
@@ -1120,6 +1122,7 @@ function step() {
       kind: "settled",
       alive: terminal.alive,
     });
+    lastFinished = recording;
     if (r.retiring) {
       summary();
       return;
@@ -1147,6 +1150,11 @@ function showResultLine(autoplay: boolean) {
 function summary() {
   if (!run) return;
   const r = run;
+  if (lastFinished) {
+    recording = lastFinished;
+    shown = recording.frames.at(-1)!;
+    camera = 0;
+  }
   newBest = r.mode !== "experiment" && r.score > previousBest(r);
   best = recordLocal(r);
   audio.summaryResult(
@@ -1593,6 +1601,13 @@ document.addEventListener("click", (e) => {
       askRetire();
       break;
     case "doRetire":
+      if (screen === "replay" && replayOrigin === "summary") {
+        replayPlaying = false;
+        shown = recording.frames.at(-1)!;
+        camera = 0;
+        navigate("summary");
+        break;
+      }
       if (run) {
         retire(run);
         if (simulation) {
