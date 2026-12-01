@@ -62,6 +62,7 @@ const out = [],
       c.serviceWorkers()[0] ||
       (await c.waitForEvent("serviceworker", { timeout: 12000 }));
     const cdp = await c.newCDPSession(p);
+    await p.clock.install({ time: new Date("2030-01-01") });
     await p.goto("http://127.0.0.1:4173");
     await p.evaluate(() =>
       localStorage.setItem(
@@ -156,17 +157,17 @@ const out = [],
     await p.locator("#drop").waitFor();
     await matrix();
     await zoom(1);
-    await p.clock.install({ time: new Date("2030-01-01") });
     await p.clock.pauseAt(new Date("2030-01-01T00:10Z"));
     frozen = true;
     const press = (id) => p.locator(id).evaluate((el) => el.click());
     await press("#drop");
     await p.clock.runFor(32);
-    await p.clock.fastForward(1100);
+    await p.clock.runFor(1100);
     await p.clock.runFor(16);
     await matrix();
     await zoom(1);
-    await press("#jump");
+    if (!(await p.locator("#skip").isVisible())) await press("#jump");
+    await p.locator("#skip").waitFor({ state: "visible", timeout: 3000 });
     await press("#skip");
     for (let n = 0; n < 160 && !(await p.locator("#advance").count()); n++)
       await p.clock.fastForward(32);
@@ -234,6 +235,17 @@ const out = [],
       await mobileCheck("summary");
       await q.close();
     }
+  } catch (error) {
+    const last = c?.pages().at(-1);
+    if (last)
+      console.error(
+        await last
+          .locator("body")
+          .innerText({ timeout: 1000 })
+          .catch(() => ""),
+      );
+    console.error("Last measured screen:", out.at(-1));
+    throw error;
   } finally {
     fs.mkdirSync("test-results", { recursive: true });
     fs.writeFileSync(
