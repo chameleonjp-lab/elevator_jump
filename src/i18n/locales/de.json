@@ -52,6 +52,7 @@
   "resolving": "Kollisionen werden erfasst",
   "survived": "Überlebt",
   "failed": "Gescheitert",
+  "beforeImpact": "Kurz vor dem Aufprall",
   "attemptResult": "Versuchsergebnis",
   "score": "Punkte",
   "timing": "Sprungzeitpunkt",

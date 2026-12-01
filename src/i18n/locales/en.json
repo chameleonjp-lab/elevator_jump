@@ -52,6 +52,7 @@
   "resolving": "Tracking impacts",
   "survived": "Survived",
   "failed": "Failed",
+  "beforeImpact": "Just before impact",
   "attemptResult": "Attempt result",
   "score": "Score",
   "timing": "Timing",

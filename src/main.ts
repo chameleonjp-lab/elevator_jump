@@ -34,6 +34,8 @@ import {
   detailUrl,
   retryPending,
 } from "./integration/lab";
+import { createDialoguePicker, dialogueGroup } from "./game/result-dialogue";
+import { createResultSpeech } from "./ui/result-speech";
 import { imageCard, shareText } from "./integration/share";
 import { button, esc, fact, damageView, affectedParts } from "./ui/template";
 
@@ -45,6 +47,11 @@ const app = document.querySelector<HTMLElement>("#app")!,
   modal = document.querySelector<HTMLDialogElement>("#modal")!;
 const settings = loadSettings(),
   audio = new GameAudio();
+const pickDialogue = createDialoguePicker();
+const resultSpeech = createResultSpeech(
+  document.querySelector<HTMLButtonElement>("#resultSpeech")!,
+);
+let resultLine = "";
 const t = (key: string) => translate(settings.lang, key);
 const btn = (id: string, key: string, style?: string, disabled = false) =>
   button(id, t(key), style, disabled);
@@ -124,6 +131,7 @@ function dialog(title: string, content: string) {
   modal.showModal();
 }
 function navigate(next: Screen) {
+  if (screen === "attempt") resultSpeech.hide();
   close();
   if (next !== "prepare" && next !== "live") {
     guide?.dispose();
@@ -939,9 +947,24 @@ function step() {
       summary();
       return;
     }
+    resultLine = pickDialogue(
+      dialogueGroup(currentRow()!, r.endReason === "allClear"),
+      settings.lang,
+    );
     navigate("attempt");
+    showResultLine(true);
     return;
   }
+}
+
+function showResultLine(autoplay: boolean) {
+  resultSpeech.show(
+    resultLine,
+    currentRow()?.outcome.alive ? "" : t("beforeImpact"),
+    settings.lang,
+    settings.sound ? settings.volume : 0,
+    autoplay,
+  );
 }
 function summary() {
   if (!run) return;
@@ -1344,6 +1367,7 @@ document.addEventListener("click", (e) => {
       replayPlaying = false;
       shown = recording.frames.at(-1)!;
       navigate("attempt");
+      showResultLine(false);
       break;
     case "camera":
       camera = (camera + 1) % 3;
@@ -1478,11 +1502,13 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   activePointer = null;
   if (document.hidden) {
+    resultSpeech.stop();
     audio.stop();
     pauseGame();
   } else lastTime = performance.now();
 });
 window.addEventListener("pagehide", () => {
+  resultSpeech.stop();
   activePointer = null;
   audio.stop();
   pauseGame();

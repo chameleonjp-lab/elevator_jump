@@ -1,0 +1,128 @@
+{
+  "unhurt": [
+    "Aa? Hiçbir yerim ağrımıyor.",
+    "Zemin kat. Oh.",
+    "O inişi gören oldu mu?",
+    "Sağ ayak, sol ayak. İkisi de burada.",
+    "Zemini gördüğüme hiç böyle sevinmemiştim.",
+    "Çizik yok. Sadece kravatım yamuk.",
+    "Güzel. Bacaklarım hâlâ söz dinliyor.",
+    "Ne zamandır nefesimi tutuyordum?",
+    "Bugün eve merdivenlerden gideceğim.",
+    "İndim. Şimdi olağan bir şeymiş gibi bakayım.",
+    "Kalbim birkaç kat yukarıda kaldı.",
+    "O kadar düştüm, bir çizik bile yok mu?"
+  ],
+  "mild": [
+    "Ah! Yok, azıcık.",
+    "Yüzümü buruşturmadan… ah!",
+    "Şimdi hafiften sızlıyor.",
+    "Çizik bile yok demek isterdim.",
+    "Biraz yanıyor ama indim.",
+    "Gülünce hafif batıyor.",
+    "Sadece bir sıyrık. Çok şükür.",
+    "Acıyor, evet. Azıcık.",
+    "İyiyim derken sesim çatladı.",
+    "Yarın duşta biraz yakacak."
+  ],
+  "moderate": [
+    "Of… kalkmadan bir soluklanayım.",
+    "Bunu hissettim. Biraz oturayım.",
+    "İyi miyim? Bir saniye ver.",
+    "İndim. Pek cılız çıktı sesim.",
+    "Nefes ver. İşte böyle.",
+    "Neremi çarptım, bir bakayım.",
+    "Dur. Zemin hâlâ sallanıyor gibi.",
+    "Bugün koşmamı isteme lütfen."
+  ],
+  "severe": [
+    "Lütfen biraz burada kalayım.",
+    "Cevap verebiliyorum. Duyuyorum.",
+    "Kalkmak bile başlı başına iş.",
+    "Sonra kıpırdarım. Şimdi böyle kalayım.",
+    "Henüz iyiyim diyemem.",
+    "Konuşmak bile zor geliyor."
+  ],
+  "critical": [
+    "Duyuyorum… yanımda kal.",
+    "Hâlâ… bilincim açık.",
+    "Ben… buradayım.",
+    "Tek kelime… yardım.",
+    "Gözlerim… açık.",
+    "Pardon… sesim çıkmıyor."
+  ],
+  "roof": [
+    "Asansörü az önce yukarıdan gördüm.",
+    "Biletimde tavandan geçiş yazmıyordu.",
+    "Yukarıdaki şu delik… benim işim mi?",
+    "Döndüm. Hem de tepeden.",
+    "Yukarıda da çıkış varmış demek.",
+    "Tavanın ötesi birden sessizleşti.",
+    "Yukarı çıkmak derken bunu kastetmemiştim.",
+    "Yine zemindeyim. Artık yukarı bakmayacağım."
+  ],
+  "allClear": [
+    "Dokuz. Artık düğmeyi bırakabilirim.",
+    "Bir, iki… dokuz. Hepsini indim.",
+    "Sona sakladığım söz: aferin bana.",
+    "Son iniş. Sonunda nefes alabilirim.",
+    "Sıradaki kat… yok ya, bitti.",
+    "Dokuz yolculuk için birden: eve geldim!",
+    "Yarın merdiven. Dokuz sebebim var.",
+    "Sonuna geldim. Bugünlük bu kadar!"
+  ],
+  "noJump": [
+    "Ne, zemin geldi mi?!",
+    "Dur, daha zıplamadım…!",
+    "Tam “şimdi” diyecektim!",
+    "Zıpla, hadi zıpla…!",
+    "Ayaklarım hâlâ yerde…!",
+    "Daha “hazır” demiştim?!",
+    "Bir an daha bekle…!",
+    "Gözümü kırptım, zemin kat mı oldu?!"
+  ],
+  "early": [
+    "Aşağıda daha çok yol var!",
+    "Şimdi değildi, atladım bile!",
+    "Zemin hâlâ gelmedi mi?!",
+    "Sabırsızlığın sırası mı şimdi!",
+    "Biraz daha beklemeliydim!",
+    "Erken! Ayaklarım önce davrandı!",
+    "Sayılar hâlâ düşüyor…!",
+    "Bir kez daha zıplayabilsem!"
+  ],
+  "returnFall": [
+    "Dur, yine mi düşüyorum?!",
+    "Tavanı geçtim. Peki ya zemin…!",
+    "Zemin şimdi daha da uzakta!",
+    "Dönüş yolu çok hızlıymış!",
+    "Onca yükseldim, yine mi zemine?!",
+    "Eyvah, zemin yine yaklaşıyor!"
+  ],
+  "weak": [
+    "Bu kadar mı yükselebildim?!",
+    "Daha sert itmeliydim…!",
+    "Hadi bacaklar, biraz daha!",
+    "Zemin nasıl hâlâ bu kadar yakın?!",
+    "İtişim zayıf kaldı!",
+    "Biraz daha gücüm olsaydı…!",
+    "Lütfen, biraz daha yükseğe!",
+    "Zıpladım ama güç yetmedi!"
+  ],
+  "strong": [
+    "Çok güçlü, fazla güçlü!",
+    "Ne, hâlâ yükseliyor muyum?!",
+    "Bu kadar yükseğe uçmayı düşünmemiştim!",
+    "Bacak gücünü abarttım!",
+    "Tüm gücümle itmesem de olurmuş!",
+    "Yeter artık bu yükseklik!",
+    "Daha hafif itmeliydim…!",
+    "Şimdi gücü yarıya indiremez miyim?!"
+  ],
+  "impact": [
+    "Eyvah, dayan…!",
+    "Ne olur dayan!",
+    "Hey, bu sarsıntı…!",
+    "Bir soluk almama izin ver…!"
+  ]
+}

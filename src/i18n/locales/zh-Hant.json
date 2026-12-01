@@ -52,6 +52,7 @@
   "resolving": "正在記錄碰撞",
   "survived": "生還",
   "failed": "失敗",
+  "beforeImpact": "撞擊前一刻",
   "attemptResult": "挑戰結果",
   "score": "分數",
   "timing": "跳躍時機",

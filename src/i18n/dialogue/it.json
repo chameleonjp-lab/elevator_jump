@@ -1,0 +1,128 @@
+{
+  "unhurt": [
+    "Eh? Non mi fa male niente.",
+    "Piano terra. Uff.",
+    "Qualcuno ha visto come sono atterrato?",
+    "Piede destro, piede sinistro. Ci sono.",
+    "Mai stato così felice di vedere il pavimento.",
+    "Neanche un graffio. Solo la cravatta storta.",
+    "Bene, le gambe mi danno ancora retta.",
+    "Da quanto trattenevo il fiato?",
+    "Oggi torno a casa per le scale.",
+    "Arrivato. Facciamo finta sia normale.",
+    "Il mio cuore è rimasto qualche piano più su.",
+    "Tutta quella caduta e nemmeno un graffio?"
+  ],
+  "mild": [
+    "Ahi! Ah, solo un po'.",
+    "Posso fare la faccia tranqu… ahi.",
+    "Adesso comincia a bruciare.",
+    "Volevo proprio dire «neanche un graffio».",
+    "Pizzica un po', ma ci sono.",
+    "Quando rido mi fa un po' male.",
+    "Solo una sbucciatura. Meno male.",
+    "Sì, fa male. Solo un pochino.",
+    "Mi si è incrinata la voce sullo «sto bene».",
+    "Domani sotto la doccia brucerà."
+  ],
+  "moderate": [
+    "Uff… un respiro prima di alzarmi.",
+    "Questa l'ho sentita. Fammi stare seduto.",
+    "Se sto bene? Dammi un secondo.",
+    "Ce l'ho fatta. L'ho detto pianissimo.",
+    "Fuori l'aria. Così.",
+    "Vediamo dove ho preso i colpi.",
+    "Aspetta. Mi pare che il pavimento tremi ancora.",
+    "Oggi non chiedermi di correre."
+  ],
+  "severe": [
+    "Lasciami qui un po', per favore.",
+    "Riesco a rispondere. Ti sento.",
+    "Già solo alzarmi è una fatica.",
+    "Mi muovo dopo. Adesso resto così.",
+    "Non me la sento ancora di dire che sto bene.",
+    "Faccio fatica persino a parlare."
+  ],
+  "critical": [
+    "Ti sento… resta qui.",
+    "Sono ancora… cosciente.",
+    "Sono… qui.",
+    "Una parola… aiuto.",
+    "Ho gli occhi… aperti.",
+    "Scusa… non ho voce."
+  ],
+  "roof": [
+    "Ho appena visto l'ascensore dall'alto.",
+    "Il mio biglietto non prevedeva di passare dal tetto.",
+    "Quel buco lassù… l'ho fatto io?",
+    "Eccomi di ritorno. Proprio da sopra.",
+    "Allora c'è un'uscita anche lassù.",
+    "Appena oltre il tetto c'era un gran silenzio.",
+    "Non intendevo questo con «salire».",
+    "Di nuovo a terra. Basta guardare in su."
+  ],
+  "allClear": [
+    "Nove. Ora posso lasciare il pulsante.",
+    "Una, due… nove. Tutte quante.",
+    "Me lo tenevo per la fine: bravo, me.",
+    "Ultimo atterraggio. Ora posso respirare.",
+    "Prossimo piano… ah, era l'ultimo.",
+    "Un «sono a casa!» per tutti e nove i viaggi.",
+    "Domani prendo le scale. Ho nove motivi.",
+    "Fino in fondo. Per oggi ho finito!"
+  ],
+  "noJump": [
+    "Come, già il pavimento?!",
+    "Aspetta, non ho ancora saltato…!",
+    "Stavo per dire «ora»!",
+    "Salta, dai, salta…!",
+    "Ho ancora i piedi per terra…!",
+    "Ero solo al «pronti»?!",
+    "Ancora un istante…!",
+    "Sbatto le palpebre e siamo al piano terra?!"
+  ],
+  "early": [
+    "Ma manca ancora così tanto!",
+    "Non era ora e ho già saltato!",
+    "Ma il pavimento non arriva?!",
+    "Bel momento per avere fretta!",
+    "Dovevo aspettare ancora un po'!",
+    "Troppo presto! Sono partiti prima i piedi!",
+    "I numeri scendono ancora…!",
+    "Se solo potessi saltare un'altra volta!"
+  ],
+  "returnFall": [
+    "Aspetta, sto cadendo di nuovo?!",
+    "Passato il tetto. Adesso c'è il pavimento…!",
+    "Il pavimento è ancora più lontano!",
+    "Troppo rapido il viaggio di ritorno!",
+    "Tutta questa altezza per finire sul pavimento?!",
+    "Ecco che il pavimento si avvicina di nuovo!"
+  ],
+  "weak": [
+    "Tutto qui il salto?!",
+    "Dovevo spingere più forte…!",
+    "Forza, gambe, ancora un po'!",
+    "Com'è che il pavimento è ancora così vicino?!",
+    "Ho spinto troppo poco!",
+    "Con un po' più di forza…!",
+    "Ancora un po' più in alto, ti prego!",
+    "Ho saltato, ma senza slancio!"
+  ],
+  "strong": [
+    "Troppo forte, troppo!",
+    "Ma come, salgo ancora?!",
+    "Non volevo volare così in alto!",
+    "Ho esagerato con la forza delle gambe!",
+    "Non serviva mettercela tutta!",
+    "Così in alto basta!",
+    "Dovevo staccare più piano…!",
+    "Posso dimezzare la spinta adesso?!"
+  ],
+  "impact": [
+    "Ehi, resisti…!",
+    "Ti prego, reggi!",
+    "Aspetta, questo scossone…!",
+    "Fammi almeno prendere fiato…!"
+  ]
+}

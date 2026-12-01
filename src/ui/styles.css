@@ -756,13 +756,33 @@ dialog .section-title .icon { flex: none; }
 .gameplay .hud-bottom .primary::after { display: none; }
 #jump.survival-time { background: #ff87c4; color: #301023; border-color: #ffe2f2; }
 #speech, #altitude { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
-#speech {
-  top: 22%; width: max-content; max-width: 88%; border-radius: 1.25em;
+#resultSpeech {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+#resultSpeech[data-caption]:not([data-caption=""])::before {
+  display: block;
+  content: attr(data-caption);
+  color: #4b544e;
+  font-size: .74em;
+  font-weight: 600;
+}
+#resultSpeech:disabled { opacity: 1; }
+#speech { top: 22%; }
+#speech, #resultSpeech {
+  width: max-content; max-width: 88%; border-radius: 1.25em;
   padding: .52em .95em; background: #fff8e5; color: #222923; border: 2px solid #202c27;
   box-shadow: 0 3px 0 #20332880; font-weight: 800; line-height: 1.25;
 }
-#speech::after { content: ""; position: absolute; bottom: -.45em; left: 60%; width: .8em; height: .8em;
+#speech::after, #resultSpeech::after { content: ""; position: absolute; bottom: -.45em; left: 60%; width: .8em; height: .8em;
   transform: skew(-16deg,-20deg) rotate(45deg); background: inherit; border-right: 2px solid #202c27; border-bottom: 2px solid #202c27; }
+#resultSpeech::after { top: -.45em; bottom: auto; left: 46%; rotate: 180deg; }
 #speech[data-line="fallLine"] { font-size: clamp(1.45rem, 6vw, 2.45rem); }
 #altitude { top: max(12px,env(safe-area-inset-top)); background: #13221bed; color: white; border-radius: .4rem;
   padding: .32rem .5rem; max-width: 35%; font-variant-numeric: tabular-nums; line-height: 1.15; }
