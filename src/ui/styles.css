@@ -735,7 +735,6 @@ dialog > .stack { grid-template-columns: minmax(0, 1fr); }
   .sheet.home { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; }
   .home .hero-title, .home .field, .home .actions { grid-column: 1 / -1; }
   .home .actions { grid-row: 5; }
-  .home #guide { grid-column: 2; grid-row: 4; }
   .home #start { grid-column: 1; grid-row: 4; }
   [data-screen=prepare] .sheet > .row,
   [data-screen=prepare] .row + p,
@@ -953,9 +952,6 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 .hud-top { top:max(52px,calc(env(safe-area-inset-top) + 52px)); }
 #altitude { top: max(58px,calc(env(safe-area-inset-top) + 58px)); }
 #app[data-screen=summary] #visor { background: rgba(8,18,15,.38); }
-@media (orientation:landscape) and (max-height:500px) {
-  .mode-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
 
 #shortcuts,#jump kbd { display:none; }
 @media (hover:hover) {
@@ -1108,31 +1104,30 @@ body:has(#app:is(.gameplay,.playback)) { contain:paint; }
   font-family:"Cabin Display","Arial Narrow","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
   font-weight:900; letter-spacing:.045em; line-height:1.15;
 }
-#app .mode-cards { gap:6px; }
+#app .mode-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px .45rem; }
+.mode-cards :is([data-mode=normal],[data-mode=hard]) { grid-column:1/-1; }
 #app .mode-cards button {
-  position:relative; display:grid; justify-items:center; text-align:center; gap:2px;
+  position:relative; display:grid; place-content:center; text-align:center; gap:2px;
   padding:.35em .9em; border:1px solid #859386; border-radius:7px;
   background:linear-gradient(176deg,#384740ef,#1b2925f2 55%,#23332bf2);
   box-shadow:inset 0 1px #c0cbb877, 0 2px 4px #07100db3;
 }
-.mode-cards button::before {
+.mode-cards [data-mode]::before {
   content:""; position:absolute; left:12px; top:calc(50% - 3px); width:6px; height:6px;
   border-radius:50%; background:var(--acid); box-shadow:0 0 5px #c9f761;
 }
-.mode-cards span { font-size:.85em; padding-inline:8px; }
+.mode-cards span { font-size:.85em; padding-inline:8px; text-wrap:balance; }
 #app .condition-stat { text-align:start; padding:4px 8px; align-self:stretch; }
 .condition-stat i { font-size:.7em; color:var(--acid); }
 .share-actions { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; align-items:stretch; }
 .share-actions .button { display:grid; place-items:center; text-align:center; }
-.share-actions > :only-child { grid-column:1/-1; }
 @media (min-aspect-ratio:11/10) {
   #app .home-content { width:min(48%,34rem); margin:auto 2% auto auto; }
   #app[data-screen=home] #visor { background:linear-gradient(90deg,transparent 28%,#0a1411c4 60%,#0a1411f5); }
-  #app .mode-cards { grid-template-columns:1fr; }
 }
 @media (orientation:landscape) and (max-height:420px) {
   #app .home-content { gap:3px; padding:0; }
-  #app .mode-cards { gap:3px; }
+  #app .mode-cards { row-gap:3px; }
   #app .mode-cards button { min-height:30px; padding:2px 9px; }
 }
 

@@ -411,7 +411,7 @@ function showSettings() {
   dialog(
     t("settings"),
     (screen === "home"
-      ? `<label class="inline"><input id="tutorial" type="checkbox" ${settings.tutorial ? "checked" : ""}>${esc(t("tutorial"))}</label><label>${esc(t("optionalName"))}<input id="name" maxlength="40" autocomplete="off" value="${esc(settings.name)}"></label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>`
+      ? `<label class="inline"><input id="tutorial" type="checkbox" ${settings.tutorial ? "checked" : ""}>${esc(t("tutorial"))}</label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>`
       : "") +
       '<label class="inline"><input type="checkbox" id="sound" ' +
       (settings.sound ? "checked" : "") +
@@ -481,10 +481,10 @@ function showHistory() {
   });
 }
 
-function shareActions(includeRanking = true) {
-  const difficulty = mode === "hard" ? "hard" : "normal";
+function shareActions() {
+  const difficulty = screen !== "home" && mode === "hard" ? "hard" : "normal";
   const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
-  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}${includeRanking ? `<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a>` : ""}</div>`;
+  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
 }
 
 function editableStat(key: "expFloor" | "expCount", label: string, value: number, offset: number, unit = "") {
@@ -694,15 +694,17 @@ function render() {
       ${
         pendingStart
           ? `<p role="status">${esc(t("loading"))}…</p>`
-          : `<div class="mode-cards">${(
+          : `<input id="name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${esc(t("optionalName"))}" aria-label="${esc(t("optionalName"))}" value="${esc(settings.name)}">
+            ${detailUrl("normal") ? `<p class="note">${esc(t("publicNote"))}</p>` : ""}
+            <div class="mode-cards">${(
               ["normal", "hard", "experiment"] as const
             )
               .map(
                 (m) =>
                   `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m + "Card"))}</span></button>`,
               )
-              .join("")}</div>
-        ${shareActions(Boolean(detailUrl("normal")))}${btn("guide", "guide", "ghost")}`
+              .join("")}${btn("guide", "guide", "ghost")}</div>
+        ${shareActions()}`
       }
       ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
     updateHomeDanceButton();

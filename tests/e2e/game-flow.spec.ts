@@ -112,12 +112,17 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
   await expect(page.locator("#rankPreview,#showTop")).toHaveCount(0);
 });
-test("manual language, saved settings and empty guest with unavailable ranking", async ({
+test("home keeps the optional name across language changes and reloads and allows a guest to play", async ({
   page,
 }) => {
   await home(page);
   await expect(page.locator("#language")).toHaveText("🌏language");
-  await expect(page.locator("#ranking")).toHaveCount(0);
+  const name = page.getByRole("textbox", { name: "名前(任意)", exact: true });
+  await expect(name).toHaveAttribute("placeholder", "名前(任意)");
+  const player = 'うちゃ "<&>';
+  await name.fill(player);
+  await expect(page.locator("#ranking")).toHaveAttribute("href",
+    "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=normal");
   await page.locator("#language").click();
   await page.locator('[data-lang="en"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -131,7 +136,9 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await expect(page.locator("#sound")).not.toBeChecked();
   await expect(page.locator("#quality")).toHaveValue("low");
   await page.locator("#dismiss").click();
-  await expect(page.locator("#ranking,#rankList")).toHaveCount(0);
+  await expect(page.locator("#name")).toHaveValue(player);
+  await page.locator("#name").fill("");
+  await expect(page.locator("#rankList")).toHaveCount(0);
   await page.locator("[data-mode=normal]").click();
   await page.locator("#pause").click();
   await page.locator("#menuRetire").click();

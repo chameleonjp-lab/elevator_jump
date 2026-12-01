@@ -3,7 +3,7 @@ import { chooseCondition } from "./experiment";
 import { openPost } from "./share";
 
 async function visibleShare(page: Page) {
-  const button = page.getByRole("button", { name: "X シェア", exact: true });
+  const button = page.getByRole("button", { name: "Xにシェア", exact: true });
   // Check before clicking: click() would scroll a hidden-below-the-fold button
   // into view and miss the visibility regression reported on the home screen.
   await expect(button).toBeVisible();
@@ -45,6 +45,25 @@ for (const viewport of [
       });
       await page.goto("./");
       await expect(page.locator("#app")).toHaveAttribute("data-screen", "home");
+      const [title, name, normal, hard, experiment, guide, share, ranking] = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return [
+          "h1", "#name", "[data-mode=normal]", "[data-mode=hard]",
+          "[data-mode=experiment]", "#guide", "#postToX", "#ranking",
+        ].map(selector => document.querySelector(selector)!.getBoundingClientRect().toJSON());
+      });
+      expect(title.bottom).toBeLessThanOrEqual(name.top);
+      expect(name.bottom).toBeLessThanOrEqual(normal.top);
+      expect(normal.bottom).toBeLessThanOrEqual(hard.top);
+      expect(hard.bottom).toBeLessThanOrEqual(experiment.top);
+      expect(experiment.top).toBe(guide.top);
+      expect(experiment.right).toBeLessThan(guide.left);
+      expect(experiment.width).toBeCloseTo(guide.width, 0);
+      expect(guide.bottom).toBeLessThan(share.top);
+      expect(share.top).toBe(ranking.top);
+      expect(share.left).toBe(experiment.left);
+      expect(ranking.left).toBeCloseTo(guide.left, 0);
+      await expect(page.getByRole("link", { name: "ランキング" })).toBeInViewport({ ratio: 1 });
       await visibleShare(page);
       const homeText = await openPost(page);
       expect(homeText).toContain("エレベータージャンプ");

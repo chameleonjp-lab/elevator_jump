@@ -24,7 +24,7 @@ test("the home works before 3D loads and opens the first practice on the publish
   });
   try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".mode-cards button")).toHaveCount(3);
+    await expect(page.locator("[data-mode]")).toHaveCount(3);
     await expect(page.locator("#stage")).toBeHidden();
     await page.locator("[data-mode=normal]").click();
     await expect(page.getByRole("status")).toContainText("読み込み");
