@@ -17,6 +17,7 @@ export async function openPost(page: Page, blocked = false) {
   if (!blocked) {
     expect(await composer.evaluate(() => window.opener)).toBeNull();
     await composer.close();
+    await page.bringToFront();
     expect(page.url()).toBe(gameUrl);
   }
   return text;
