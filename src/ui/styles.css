@@ -932,3 +932,22 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 [data-screen=attempt] #advance { grid-column:1/-1; white-space:nowrap; }
 [data-screen=attempt] :is(#retire,#endExperiment) { grid-column:1/-1; justify-self:center; min-height:24px; padding:2px 6px; background:transparent; border:0; text-decoration:underline; }
 .actions button { overflow-wrap:normal; word-break:normal; }
+
+#app[data-screen=home] { display:block; width:100%; background:linear-gradient(0deg,#091511f7 10%,#101917a8 80%),url("../../public/images/share.jpg") center/cover; }
+#app[data-screen=home] #stage { display:none; }
+#app[data-screen=home] #ui { height:100%; overflow:auto; }
+#app .sheet.home { display:flex; flex-direction:column; max-width:850px; height:100%; gap:0; padding: max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)); }
+.home-nav { display:flex; justify-content:space-between; }
+.home-content { margin:auto 0; display:grid; gap:clamp(8px,2.4vh,22px); padding:10px 0; }
+.mode-cards { display:grid; gap:8px; }
+.mode-cards button { display:grid; text-align:start; padding:.7em 1em; border-left:4px solid var(--acid); background:#172a22ed; }
+.mode-cards span { color:#d5e1da; font-weight:400; }
+#gameBar { position:absolute; inset:0 0 auto; min-height:42px; padding: max(5px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) 5px max(15px,env(safe-area-inset-left)); z-index:5; display:flex; align-items:center; gap:12px; background:#10231fda; }
+#gameBar button { margin-inline-start:auto; min-height:32px; padding:.25em .7em; }
+.hearts { color:#ffaaa7; letter-spacing:.12em; }
+.hud-top { top:max(52px,calc(env(safe-area-inset-top) + 52px)); }
+#altitude { top: max(58px,calc(env(safe-area-inset-top) + 58px)); }
+#app[data-screen=summary] #visor { background: rgba(8,18,15,.38); }
+@media (orientation:landscape) and (max-height:500px) {
+  .mode-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

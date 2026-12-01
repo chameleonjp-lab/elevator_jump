@@ -62,9 +62,9 @@ test(
   async ({ page }, info) => {
     test.setTimeout(80000);
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await expect(page.locator("#postToX")).toHaveCount(0);
-    await page.locator("#start").click();
+    await page.locator("[data-mode=normal]").click();
     const heard = new Set<string>();
     const bubble = page.locator("#resultSpeech");
     for (let i = 1; i <= 3; i++) {

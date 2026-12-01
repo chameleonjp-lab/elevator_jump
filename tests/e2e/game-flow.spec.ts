@@ -4,15 +4,13 @@ import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 async function home(page: Page) {
   await page.goto("./");
-  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  await expect(page.locator("[data-mode=normal]")).toBeVisible();
   // Software rendering and the hardware tests use the identical simulation.
 }
 async function lab(page: Page) {
   await page.locator('[data-mode="experiment"]').click();
-  await page.locator("#editExperiment").click();
   await chooseCondition(page, "expFloor", "6 F");
   await page.locator("#saveExperiment").click();
-  await page.locator("#start").click();
 }
 test("experiment validation, jump, replay, result image, rematch", async ({
   page,
@@ -21,7 +19,6 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await home(page);
   await page.locator('[data-mode="experiment"]').click();
-  await page.locator("#editExperiment").click();
   await page.locator("#expFloor").click();
   const wheel = page.getByRole("listbox");
   await expect(wheel.getByRole("option")).toHaveCount(295);
@@ -35,7 +32,6 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await chooseCondition(page, "expFloor", "6 F");
   await chooseCondition(page, "expCount", "3");
   await page.locator("#saveExperiment").click();
-  await page.locator("#start").click();
   await expect(page.locator("#force")).toHaveValue("458.87");
   await page.locator("#force").fill("1223.66");
   await expect(page.locator("#effective")).toBeHidden();
@@ -65,7 +61,6 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
 }) => {
   await home(page);
   await page.locator('[data-mode="hard"]').click();
-  await page.locator("#start").click();
   await page.locator("#drop").click();
   const inside = async (id: string) => {
     const b = await page.locator(id).boundingBox(),
@@ -101,14 +96,14 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await page.locator("#doRetire").click();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
-  await expect(page.locator("#rankPreview")).toContainText("公開準備中");
+  await expect(page.locator("#rankPreview,#ranking,#showTop")).toHaveCount(0);
 });
 test("manual language, saved settings and empty guest with unavailable ranking", async ({
   page,
 }) => {
   await home(page);
   await expect(page.locator("#language")).toHaveText("🌏language");
-  await expect(page.locator("#ranking")).toHaveText("ランキング");
+  await expect(page.locator("#ranking")).toHaveCount(0);
   await page.locator("#language").click();
   await page.locator('[data-lang="en"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -122,10 +117,9 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await expect(page.locator("#sound")).not.toBeChecked();
   await expect(page.locator("#quality")).toHaveValue("low");
   await page.locator("#dismiss").click();
-  await page.locator("#ranking").click();
-  await expect(page.locator("#rankList")).toBeVisible();
-  await page.locator("#dismiss").click();
-  await page.locator("#start").click();
+  await expect(page.locator("#ranking,#rankList")).toHaveCount(0);
+  await page.locator("[data-mode=normal]").click();
+  await page.locator("#pause").click();
   await page.locator("#retire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#again")).toBeVisible();
@@ -174,9 +168,10 @@ test("model load failure recovers from the title without registering a run", asy
     } else await route.continue();
   });
   await page.goto("./");
-  await expect(page.locator("#start")).toHaveText("再読み込み");
-  await page.locator("#start").click();
-  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  await expect(page.locator("#recover")).toBeVisible();
+  await page.locator("#recover").click();
+  await expect(page.locator("#recover")).toHaveCount(0);
+  await expect(page.locator("[data-mode=normal]")).toBeVisible();
   expect(
     await page.evaluate(() =>
       Object.keys(localStorage).filter(
@@ -230,18 +225,16 @@ for (const [width, height] of [
         expect(bad, screen).toEqual([]);
       }
       await fit("home");
-      for (const id of ["language", "guide", "settings", "ranking"]) {
+      for (const id of ["language", "guide", "settings"]) {
         await page.locator("#" + id).click();
         await fit(id);
         await page.locator("#dismiss").click();
       }
       await page.locator("[data-mode=experiment]").click();
-      await page.locator("#editExperiment").click();
       await fit("experiment settings");
       await chooseCondition(page, "expFloor", "103 F");
       await chooseCondition(page, "expCount", "3");
       await page.locator("#saveExperiment").click();
-      await page.locator("#start").click();
       await fit("prepare");
       await page.locator("#drop").click();
       await fit("live");

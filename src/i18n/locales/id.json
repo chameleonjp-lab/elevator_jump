@@ -177,5 +177,8 @@
   "decreaseLarge": "Kurangi banyak",
   "rangeHint": "Kisaran saran",
   "injuredForce": "Kekuatan setelah cedera",
-  "fasterSolo": "lebih cepat dari sendirian"
+  "fasterSolo": "lebih cepat dari sendirian",
+  "normalCard": "Hadapi sembilan tahap sendirian.",
+  "hardCard": "Mulai dari lantai 15 bersama penumpang.",
+  "experimentCard": "Pilih lantai dan penumpang."
 }

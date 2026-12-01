@@ -177,5 +177,8 @@
   "decreaseLarge": "大きく減らそう",
   "rangeHint": "脚力の目安",
   "injuredForce": "怪我で下がった脚力",
-  "fasterSolo": "1人乗りより速い"
+  "fasterSolo": "1人乗りより速い",
+  "normalCard": "ひとりで9ステージに挑戦。",
+  "hardCard": "乗客と15階から挑戦。",
+  "experimentCard": "階数や乗客を自由に設定。"
 }

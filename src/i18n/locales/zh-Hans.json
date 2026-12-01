@@ -177,5 +177,8 @@
   "decreaseLarge": "大幅减小",
   "rangeHint": "建议范围",
   "injuredForce": "受伤后降低的力度",
-  "fasterSolo": "比单人更快"
+  "fasterSolo": "比单人更快",
+  "normalCard": "独自挑战九个关卡。",
+  "hardCard": "与乘客从15楼开始。",
+  "experimentCard": "自选楼层和乘客。"
 }

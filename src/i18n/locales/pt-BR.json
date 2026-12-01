@@ -177,5 +177,8 @@
   "decreaseLarge": "Reduza bastante",
   "rangeHint": "Faixa sugerida",
   "injuredForce": "Força após a lesão",
-  "fasterSolo": "mais rápido que sozinho"
+  "fasterSolo": "mais rápido que sozinho",
+  "normalCard": "Encare nove fases sozinho.",
+  "hardCard": "Comece no 15º andar com passageiros.",
+  "experimentCard": "Escolha o andar e os passageiros."
 }

@@ -177,5 +177,8 @@
   "decreaseLarge": "Stark senken",
   "rangeHint": "Richtbereich",
   "injuredForce": "Kraft nach Verletzung",
-  "fasterSolo": "schneller als allein"
+  "fasterSolo": "schneller als allein",
+  "normalCard": "Meistere neun Etappen allein.",
+  "hardCard": "Beginne mit Fahrgästen im 15. Stock.",
+  "experimentCard": "Wähle Stockwerk und Fahrgäste."
 }

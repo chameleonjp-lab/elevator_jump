@@ -177,5 +177,8 @@
   "decreaseLarge": "Reduce mucho",
   "rangeHint": "Rango orientativo",
   "injuredForce": "Fuerza tras la lesión",
-  "fasterSolo": "más rápido que a solas"
+  "fasterSolo": "más rápido que a solas",
+  "normalCard": "Supera nueve etapas en solitario.",
+  "hardCard": "Empieza en el piso 15 con pasajeros.",
+  "experimentCard": "Elige el piso y los pasajeros."
 }

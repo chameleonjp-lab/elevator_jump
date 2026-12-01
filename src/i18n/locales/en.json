@@ -177,5 +177,8 @@
   "decreaseLarge": "Decrease a lot",
   "rangeHint": "Suggested range",
   "injuredForce": "Strength after injury",
-  "fasterSolo": "faster than riding alone"
+  "fasterSolo": "faster than riding alone",
+  "normalCard": "Face nine stages alone.",
+  "hardCard": "Start on floor 15 with passengers.",
+  "experimentCard": "Choose your floor and passengers."
 }

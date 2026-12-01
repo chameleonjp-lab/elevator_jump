@@ -3,16 +3,14 @@ import { test, expect, type Page } from "@playwright/test";
 
 async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.goto("./");
-  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  await expect(page.locator("[data-mode=normal]")).toBeVisible();
   await page.locator("#settings").click();
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=experiment]").click();
-  await page.locator("#editExperiment").click();
   await chooseCondition(page, "expFloor", floor + " F");
   await chooseCondition(page, "expCount", String(count));
   await page.locator("#saveExperiment").click();
-  await page.locator("#start").click();
   await page.locator("#force").fill(kg);
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
@@ -151,7 +149,7 @@ test("adjusts the selected force by 10 and 300 kg in either direction and clamps
   page,
 }) => {
   await page.goto("./");
-  await page.locator("#start").click();
+  await page.locator("[data-mode=normal]").click();
   await page.locator("#force").fill("350");
   for (const [delta, result] of [
     [300, 650],
@@ -227,12 +225,11 @@ for (const [seed, occupants, factor, atGround] of [
       };
     }, seed);
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await page.locator("#settings").click();
     await page.locator("#quality").selectOption("low");
     await page.locator("#dismiss").click();
     await page.locator("[data-mode=hard]").click();
-    await page.locator("#start").click();
     const stat = (label: string) =>
       page
         .locator(".stats .fact")
@@ -275,7 +272,6 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=hard]").click();
-  await page.locator("#start").click();
   await page.locator("#force").fill("1810.00");
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
