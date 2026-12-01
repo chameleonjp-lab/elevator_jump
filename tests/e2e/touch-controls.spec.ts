@@ -12,9 +12,9 @@ test("rapid touches cannot turn one jump into a skip", async ({
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
   await page.goto("./");
-  await page.locator("#name").fill("タッチ");
-  await expect(page.locator("#name")).toHaveValue("タッチ");
-  await page.locator("#name").fill("");
+  await page.locator("#homeName").fill("タッチ");
+  await expect(page.locator("#homeName")).toHaveValue("タッチ");
+  await page.locator("#homeName").fill("");
   await page.locator("[data-mode=normal]").tap();
   await page.locator("#force").fill("1030");
   await page.locator("#force").blur();

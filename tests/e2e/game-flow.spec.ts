@@ -136,8 +136,9 @@ test("home keeps the optional name across language changes and reloads and allow
   await expect(page.locator("#sound")).not.toBeChecked();
   await expect(page.locator("#quality")).toHaveValue("low");
   await page.locator("#dismiss").click();
-  await expect(page.locator("#name")).toHaveValue(player);
-  await page.locator("#name").fill("");
+  await expect(page.locator("#homeName")).toHaveValue(player);
+  await page.locator("#homeName").fill("");
+  await expect(page.locator("#ranking")).toBeVisible();
   await expect(page.locator("#rankList")).toHaveCount(0);
   await page.locator("[data-mode=normal]").click();
   await page.locator("#pause").click();

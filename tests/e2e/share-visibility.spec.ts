@@ -48,7 +48,7 @@ for (const viewport of [
       const [title, name, normal, hard, experiment, guide, share, ranking] = await page.evaluate(async () => {
         await document.fonts.ready;
         return [
-          "h1", "#name", "[data-mode=normal]", "[data-mode=hard]",
+          "h1", "#homeName", "[data-mode=normal]", "[data-mode=hard]",
           "[data-mode=experiment]", "#guide", "#postToX", "#ranking",
         ].map(selector => document.querySelector(selector)!.getBoundingClientRect().toJSON());
       });
