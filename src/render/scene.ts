@@ -85,6 +85,13 @@ export async function createScene(canvas:HTMLCanvasElement){
   const cabinRig=new T.Group();scene.add(cabinRig)
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
   cabinRig.add(cabinFile.scene)
+  const cabinBounds = new T.Box3().setFromObject(cabinFile.scene);
+  const corners:T.Vector3[]=[];
+  for(const x of [cabinBounds.min.x,cabinBounds.max.x])
+    for(const y of [cabinBounds.min.y,cabinBounds.max.y])
+      for(const z of [cabinBounds.min.z,cabinBounds.max.z]) corners.push(new T.Vector3(x,y,z));
+  const cameraPoint=new T.Vector3();
+
   const display=makeDisplay();display.mesh.position.set(0,1.985,-.912);cabinRig.add(display.mesh)
   const label=plane(sign(),.425,.214);label.position.set(-.669,1.605,-.963);cabinRig.add(label)
   const ruler=plane(gauge(),.164,1.88);ruler.position.set(.802,1.111,-.962);cabinRig.add(ruler)
@@ -223,10 +230,17 @@ export async function createScene(canvas:HTMLCanvasElement){
         cam.fov=T.MathUtils.lerp(cam.fov,42,follow)
       }
     }
-    // Account for the cabin depth as well as its height at wide aspect ratios.
     if (desktop && camera === 0 && !hero?.trackingFlight) {
-      const forward = cam.getWorldDirection(chaseTarget);
-      cam.position.addScaledVector(forward, -Math.max(.92, 1.1 / Math.max(.3,aspect)));
+      cam.updateMatrixWorld();
+      const tan=Math.tan(T.MathUtils.degToRad(cam.fov/2));
+      let retreat=0;
+      for(const corner of corners) {
+        cameraPoint.copy(corner).applyMatrix4(cam.matrixWorldInverse);
+        // Leave the common game bar above the top of the cabin.
+        retreat=Math.max(retreat, cameraPoint.z+Math.abs(cameraPoint.y)/(tan*.76),
+          cameraPoint.z+Math.abs(cameraPoint.x)/(tan*aspect*.92));
+      }
+      cam.translateZ(retreat);
     }
     if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
     else { cam.clearViewOffset(); cam.aspect = w/h; }
