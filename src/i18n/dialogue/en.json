@@ -1,0 +1,128 @@
+{
+  "unhurt": [
+    "Wait. Nothing hurts?",
+    "Ground floor, everyone. Phew.",
+    "Did anyone see that landing?",
+    "Right foot, left foot. Both here.",
+    "Never been so glad¦ to see a floor.",
+    "No scratches. Just a crooked tie.",
+    "Good. My legs still listen to me.",
+    "How long was I¦ holding my breath?",
+    "I'm taking the stairs home.",
+    "Landed. Act like that was normal.",
+    "My heart's still¦ a few floors up.",
+    "All that, and not even a scratch?"
+  ],
+  "mild": [
+    "Ow! Oh. Just a little.",
+    "I can keep a straight fa—ow.",
+    "That's starting to sting a bit.",
+    "So close to saying¦ “not a scratch.”",
+    "A little sore, but I'm here.",
+    "It twinges when I laugh.",
+    "Just a scrape. What a relief.",
+    "Yes, it hurts. Only a little.",
+    "My voice cracked on “I'm fine.”",
+    "Bath time's¦ going to sting tomorrow."
+  ],
+  "moderate": [
+    "Oof. Give me a breath before I stand.",
+    "I felt that. Let me sit a bit.",
+    "Am I okay? Give me a second.",
+    "Made it. That came out quiet.",
+    "Breathe out. There we go.",
+    "Let's see where I got hit.",
+    "Hang on. The floor still feels shaky.",
+    "Please don't ask me¦ to run today."
+  ],
+  "severe": [
+    "Let me stay here a while, please.",
+    "I can answer. I hear you.",
+    "Getting up¦ feels like a whole job.",
+    "I'll move later. Let me be still.",
+    "I can't quite say I'm okay yet.",
+    "Even talking takes some effort."
+  ],
+  "critical": [
+    "I hear you… stay close.",
+    "Still… awake.",
+    "I'm… here.",
+    "One word… help.",
+    "My eyes… are open.",
+    "Sorry… can't speak up."
+  ],
+  "roof": [
+    "I just saw the lift from above.",
+    "My ticket didn't say¦ “through the roof.”",
+    "That hole up there… my fault, huh?",
+    "I'm back. Through the top, of all places.",
+    "So there's an exit up there, too.",
+    "It went quiet beyond the roof.",
+    "That's not what I meant¦ by “going up.”",
+    "Back on the floor. Done looking up."
+  ],
+  "allClear": [
+    "Nine. I can leave the button¦ alone now.",
+    "One, two… nine. Every landing.",
+    "I've been saving this: nice work, me.",
+    "Last landing. Now I can breathe.",
+    "Next floor… oh. That was the last.",
+    "One “I'm home!”¦ for all nine trips.",
+    "Taking the stairs tomorrow. Nine reasons why.",
+    "Made it to the end. That's me done!"
+  ],
+  "noJump": [
+    "What, the floor already?!",
+    "Wait, I haven't jumped…!",
+    "I was just about to say “now”!",
+    "Jump, come on, jump…!",
+    "My feet are still on the floor…!",
+    "I only got as far as “ready”?!",
+    "Just one more instant…!",
+    "I blink¦ and we're at ground level?!"
+  ],
+  "early": [
+    "Oh, there's still so far to fall!",
+    "Wrong moment, and I've already jumped!",
+    "Where's the floor? Not yet?!",
+    "Of all times to be impatient!",
+    "Should've waited¦ a little longer!",
+    "Too soon! My feet went first!",
+    "The numbers¦ are still going down!",
+    "If only I could jump once more!"
+  ],
+  "returnFall": [
+    "Wait, I'm falling again?!",
+    "Got past the roof. Now for the floor…!",
+    "The floor's even¦ farther away now!",
+    "Bit fast for the return trip!",
+    "All that height, just to meet the floor?!",
+    "Whoa, here comes the floor again!"
+  ],
+  "weak": [
+    "That's all the height I got?!",
+    "Should've pushed off harder!",
+    "Come on, legs, a little more!",
+    "How's the floor¦ still this close?!",
+    "My push was too weak!",
+    "If I had a bit more spring…!",
+    "Just a little higher, please!",
+    "I jumped, but there's no oomph!"
+  ],
+  "strong": [
+    "Too strong, way too strong!",
+    "Wait, I'm still going up?!",
+    "I didn't mean to fly this high!",
+    "I overdid the leg power!",
+    "Didn't need¦ my full strength there!",
+    "That's high enough already!",
+    "Should've kept¦ that push lighter…!",
+    "Can I halve the power now?!"
+  ],
+  "impact": [
+    "Whoa, brace…!",
+    "Please, hold together!",
+    "Hey, that shaking…!",
+    "Let me draw one breath…!"
+  ]
+}

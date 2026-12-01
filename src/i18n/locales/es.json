@@ -53,6 +53,7 @@
   "resolving": "Registrando impactos",
   "survived": "Sobreviviste",
   "failed": "Fallaste",
+  "beforeImpact": "Justo antes del impacto",
   "attemptResult": "Resultado del intento",
   "score": "Puntuación",
   "timing": "Momento del salto",

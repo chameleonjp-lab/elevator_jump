@@ -38,6 +38,20 @@ import {
   detailUrl,
   retryPending,
 } from "./integration/lab";
+import { createDialoguePicker, dialogueGroup } from "./game/result-dialogue";
+import {
+  createFallPicker,
+  loadFallCatalog,
+  type FallCatalog,
+} from "./game/fall-dialogue";
+import {
+  fallShapes,
+  resultShapes,
+  paintBalloon,
+  spokenText,
+} from "./ui/speech-balloon";
+import { localVoice, speakLine } from "./audio/spoken-line";
+import { createResultSpeech } from "./ui/result-speech";
 import { imageCard, shareText } from "./integration/share";
 import { button, esc, fact, damageView, affectedParts } from "./ui/template";
 
@@ -50,6 +64,30 @@ const app = document.querySelector<HTMLElement>("#app")!,
 const touchControls = installTouchControls();
 const settings = loadSettings(),
   audio = new GameAudio();
+const pickDialogue = createDialoguePicker();
+const resultSpeech = createResultSpeech(
+  document.querySelector<HTMLButtonElement>("#resultSpeech")!,
+);
+let resultLine = "";
+let resultGroup: keyof typeof resultShapes = "unhurt";
+const pickFall = createFallPicker();
+let fallCatalog: FallCatalog | undefined;
+let fallSpoken = false;
+function prepareFallCatalog() {
+  const lang = settings.lang;
+  fallCatalog = undefined;
+  void loadFallCatalog(lang)
+    .then((lines) => {
+      if (settings.lang === lang) fallCatalog = lines;
+    })
+    .catch(() => {}); // The fixed, translated fall cue remains available offline.
+}
+prepareFallCatalog();
+function stopFallVoice() {
+  if (fallSpoken) window.speechSynthesis?.cancel();
+  fallSpoken = false;
+}
+
 const t = (key: string) => translate(settings.lang, key);
 const btn = (id: string, key: string, style?: string, disabled = false) =>
   button(id, t(key), style, disabled);
@@ -146,6 +184,8 @@ function dialog(title: string, content: string) {
   modal.showModal();
 }
 function navigate(next: Screen) {
+  if (screen === "attempt") resultSpeech.hide();
+  if (screen === "live") stopFallVoice();
   close();
   if (next !== "prepare" && next !== "live") {
     guide?.dispose();
@@ -428,17 +468,52 @@ function updateFlightDisplay() {
   if (!speech || !altitude) return;
   const intro = screen === "live" && introSeconds > 0;
   const age = shown.jumpTick === null ? Infinity : shown.tick - shown.jumpTick;
+  const selected = recording.fallLine;
+  const falling = shown.jumpTick === null && shown.cabinY > 0;
   const line = intro
     ? "stoppedLine"
     : age < HZ
       ? "jumpLine"
-      : shown.jumpTick === null && shown.tick < 5 * HZ && shown.cabinY > 0
-        ? "fallLine"
-        : "";
+      : !falling
+        ? ""
+        : shown.tick < 0.7 * HZ
+          ? "fallLine"
+          : selected && fallCatalog
+            ? "fallRemark"
+            : shown.tick < 5 * HZ
+              ? "fallLine"
+              : "";
   if (speech.dataset.line !== line) {
+    if (screen === "live") stopFallVoice();
     speech.dataset.line = line;
-    speech.textContent = line ? t(line) : "";
     speech.hidden = !line;
+    if (line === "fallRemark" && selected && fallCatalog) {
+      const phrase = fallCatalog[selected.mood][selected.index];
+      paintBalloon(speech, phrase, fallShapes[selected.mood]);
+      if (
+        screen === "live" &&
+        settings.sound &&
+        settings.volume &&
+        !paused &&
+        !document.hidden
+      ) {
+        const voice = localVoice(settings.lang);
+        if (voice) {
+          speakLine(spokenText(phrase), voice, settings.volume);
+          fallSpoken = true;
+        }
+      }
+    } else if (line) {
+      paintBalloon(
+        speech,
+        t(line),
+        line === "fallLine"
+          ? "burst"
+          : line === "jumpLine"
+            ? "angular"
+            : "wavering",
+      );
+    }
   }
   const hero = shown.people[0];
   altitude.hidden = !hero.outside;
@@ -810,6 +885,7 @@ function start() {
   if (!scene || busy) return;
   audio.unlock();
   audio.play("start");
+  if (!fallCatalog) prepareFallCatalog();
   run = createRun(mode, settings.name, randomSeed(), experiment);
   receipt = "";
   void recordRunStart(run).catch(() => {});
@@ -859,7 +935,7 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording(planCabinPower(run.seed, trial.stage));
+  recording = new Recording(planCabinPower(run.seed, trial.stage), pickFall());
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -971,9 +1047,23 @@ function step() {
       summary();
       return;
     }
+    resultGroup = dialogueGroup(currentRow()!, r.endReason === "allClear");
+    resultLine = pickDialogue(resultGroup, settings.lang);
     navigate("attempt");
+    showResultLine(true);
     return;
   }
+}
+
+function showResultLine(autoplay: boolean) {
+  paintBalloon(get("resultSpeech")!, resultLine, resultShapes[resultGroup]);
+  resultSpeech.show(
+    spokenText(resultLine),
+    currentRow()?.outcome.alive ? "" : t("beforeImpact"),
+    settings.lang,
+    settings.sound ? settings.volume : 0,
+    autoplay,
+  );
 }
 function summary() {
   if (!run) return;
@@ -1079,6 +1169,7 @@ function pauseGame() {
   }
   if (screen !== "live" || paused) return;
   paused = true;
+  stopFallVoice();
   activePointer = null;
   audio.stop();
   audio.play("pause");
@@ -1105,6 +1196,7 @@ function askRetire() {
   }
   if (screen === "live") {
     paused = true;
+    stopFallVoice();
     audio.stop();
     activePointer = null;
   }
@@ -1212,6 +1304,7 @@ document.addEventListener("click", (e) => {
   }
   if (el.dataset.lang) {
     settings.lang = chooseLanguage(el.dataset.lang, []);
+    prepareFallCatalog();
     save();
     close();
     render();
@@ -1380,6 +1473,7 @@ document.addEventListener("click", (e) => {
       replayPlaying = false;
       shown = recording.frames.at(-1)!;
       navigate("attempt");
+      showResultLine(false);
       break;
     case "camera":
       camera = (camera + 1) % 3;
@@ -1512,11 +1606,13 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   activePointer = null;
   if (document.hidden) {
+    resultSpeech.stop();
     audio.stop();
     pauseGame();
   } else lastTime = performance.now();
 });
 window.addEventListener("pagehide", () => {
+  resultSpeech.stop();
   activePointer = null;
   audio.stop();
   pauseGame();

@@ -53,6 +53,7 @@
   "resolving": "Rilevamento degli urti",
   "survived": "Sopravvissuto",
   "failed": "Fallimento",
+  "beforeImpact": "Un attimo prima dell’impatto",
   "attemptResult": "Risultato del tentativo",
   "score": "Punteggio",
   "timing": "Momento del salto",

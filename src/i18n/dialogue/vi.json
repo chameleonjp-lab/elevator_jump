@@ -1,0 +1,128 @@
+{
+  "unhurt": [
+    "Ủa? Chẳng đau chỗ nào.",
+    "Tầng trệt đây rồi. Phù.",
+    "Có ai thấy cú tiếp đất đó không?",
+    "Chân phải, chân trái. Đủ cả.",
+    "Chưa bao giờ mình mừng đến thế¦ khi thấy sàn.",
+    "Không xây xát. Chỉ lệch cà vạt.",
+    "Tốt. Hai chân vẫn nghe lời.",
+    "Mình nín thở từ bao giờ nhỉ?",
+    "Hôm nay về¦ bằng cầu thang bộ thôi.",
+    "Đến rồi. Cứ làm mặt tỉnh thôi.",
+    "Tim mình hình như¦ còn ở mấy tầng trên.",
+    "Rơi từng ấy¦ mà không trầy một tí nào à?"
+  ],
+  "mild": [
+    "Ái! À, đau có chút thôi.",
+    "Mình giữ được mặt tỉnh… ái.",
+    "Giờ mới bắt đầu thấy rát.",
+    "Suýt nữa được nói¦ «không một vết xước».",
+    "Hơi rát, nhưng đến nơi rồi.",
+    "Cười là hơi nhói.",
+    "Chỉ trầy da thôi. May quá.",
+    "Đau thì có đau. Một chút thôi.",
+    "Nói «mình ổn» mà giọng vỡ cả ra.",
+    "Mai tắm chắc sẽ xót đây."
+  ],
+  "moderate": [
+    "Ui… thở một hơi rồi hẵng đứng.",
+    "Cú vừa rồi đau thật. Cho mình ngồi chút.",
+    "Mình ổn không á? Đợi một chút.",
+    "Tới rồi. Sao giọng bé thế nhỉ.",
+    "Thở ra. Đỡ căng rồi.",
+    "Để xem mình va vào đâu.",
+    "Khoan. Sao cứ thấy sàn còn rung.",
+    "Hôm nay đừng bảo mình chạy nhé."
+  ],
+  "severe": [
+    "Cho mình nằm đây một lát nhé.",
+    "Mình trả lời được. Có nghe.",
+    "Chỉ đứng dậy thôi cũng khó.",
+    "Lát nữa mình mới cử động. Giờ cứ thế này đã.",
+    "Chưa nói được là mình ổn.",
+    "Đến nói chuyện cũng mệt."
+  ],
+  "critical": [
+    "Mình nghe… ở lại nhé.",
+    "Vẫn còn… tỉnh.",
+    "Mình… ở đây.",
+    "Một lời thôi… cứu mình.",
+    "Mắt mình… vẫn mở.",
+    "Xin lỗi… không nói to được."
+  ],
+  "roof": [
+    "Mình vừa nhìn thấy thang máy¦ từ bên trên.",
+    "Vé của mình đâu có ghi¦ xuyên nóc.",
+    "Cái lỗ trên kia… mình làm à?",
+    "Mình về rồi. Ai ngờ lại về từ trên nóc.",
+    "Hóa ra trên đó cũng có lối ra.",
+    "Vừa qua khỏi nóc¦ thì im ắng lạ thường.",
+    "Ý mình nói «đi lên»¦ đâu phải thế này.",
+    "Lại được chạm sàn. Thôi khỏi nhìn lên."
+  ],
+  "allClear": [
+    "Chín lần. Giờ buông nút được rồi.",
+    "Một, hai… chín. Đủ cả chín lần.",
+    "Để dành đến cuối mới nói: mình giỏi lắm.",
+    "Lần tiếp đất cuối. Thở phào được rồi.",
+    "Tầng tiếp theo… à, hết rồi nhỉ.",
+    "Gộp cả chín chuyến: về nhà rồi!",
+    "Mai đi thang bộ. Mình có chín lý do.",
+    "Đi đến cuối rồi. Hôm nay thế thôi!"
+  ],
+  "noJump": [
+    "Ủa, đã tới sàn rồi sao?!",
+    "Khoan, mình còn chưa nhảy…!",
+    "Mình vừa định hô «ngay bây giờ»!",
+    "Nhảy đi, nhảy đi chứ…!",
+    "Chân mình còn dính trên sàn…!",
+    "Mới kịp hô «chuẩn bị» thôi mà?!",
+    "Cho thêm một thoáng thôi…!",
+    "Chớp mắt đã tới tầng trệt?!"
+  ],
+  "early": [
+    "Ơ, dưới kia vẫn còn xa thế!",
+    "Không phải lúc này, mà lỡ nhảy rồi!",
+    "Sao sàn mãi chưa tới?!",
+    "Sao lại nóng ruột đúng lúc này!",
+    "Đáng lẽ đợi chút nữa!",
+    "Sớm quá! Chân tự nhảy mất rồi!",
+    "Số tầng vẫn còn giảm kìa…!",
+    "Ước gì nhảy thêm được một lần!"
+  ],
+  "returnFall": [
+    "Khoan, mình lại rơi nữa à?!",
+    "Qua được nóc rồi. Còn cái sàn…!",
+    "Sàn còn xa hơn lúc nãy nữa!",
+    "Chuyến về nhanh quá đấy!",
+    "Bay cao thế¦ chỉ để gặp lại sàn sao?!",
+    "Ôi, sàn lại gần đến nơi rồi!"
+  ],
+  "weak": [
+    "Chỉ bật được cao¦ thế này thôi à?!",
+    "Đáng lẽ phải bật mạnh hơn…!",
+    "Cố lên đôi chân, thêm chút nữa!",
+    "Sao sàn vẫn gần thế này?!",
+    "Không đủ lực để bật lên!",
+    "Giá mà chân khỏe thêm chút nữa…!",
+    "Xin cho cao thêm một chút!",
+    "Có nhảy mà thiếu đà quá!"
+  ],
+  "strong": [
+    "Mạnh quá, mạnh quá rồi!",
+    "Ủa, vẫn còn bay lên sao?!",
+    "Mình đâu định bay cao đến thế!",
+    "Dồn lực vào chân quá tay rồi!",
+    "Không cần dùng hết sức mà!",
+    "Cao lắm rồi, thôi đi!",
+    "Phải chi bật nhẹ hơn…!",
+    "Giờ giảm một nửa lực¦ được không?!"
+  ],
+  "impact": [
+    "Ôi, trụ vững nào…!",
+    "Làm ơn, cố chịu nhé!",
+    "Khoan, rung kiểu này…!",
+    "Ít ra cho mình hít một hơi…!"
+  ]
+}

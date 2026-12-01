@@ -53,6 +53,7 @@
   "resolving": "Registrando colisões",
   "survived": "Sobreviveu",
   "failed": "Falhou",
+  "beforeImpact": "Pouco antes do impacto",
   "attemptResult": "Resultado da tentativa",
   "score": "Pontuação",
   "timing": "Momento do salto",

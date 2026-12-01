@@ -1,0 +1,128 @@
+{
+  "unhurt": [
+    "¿Eh? No me duele nada.",
+    "Planta baja. Uf.",
+    "¿Alguien ha visto cómo he caído?",
+    "Pie derecho, pie izquierdo. Bien.",
+    "Nunca me alegré tanto¦ de ver el suelo.",
+    "Ni un rasguño. Solo la corbata torcida.",
+    "Bien. Las piernas me responden.",
+    "¿Cuánto llevo sin respirar?",
+    "Hoy vuelvo por las escaleras.",
+    "Ya está. Ahora, cara de normalidad.",
+    "Mi corazón sigue¦ unos pisos más arriba.",
+    "¿Tanta caída y ni un rasguño?"
+  ],
+  "mild": [
+    "¡Ay! Ah, solo un poco.",
+    "Puedo disimular el dol… ¡ay!",
+    "Ahora empieza a escocer.",
+    "Quería decir «ni un rasguño».",
+    "Escuece un poco, pero llegué.",
+    "Me duele un poco al reír.",
+    "Solo un raspón. Menos mal.",
+    "Sí, duele. Un poquito.",
+    "Se me quebró la voz¦ al decir «estoy bien».",
+    "Mañana me va a escocer¦ en la ducha."
+  ],
+  "moderate": [
+    "Uf. Un respiro antes de levantarme.",
+    "Esa sí dolió. Déjame sentarme.",
+    "¿Que si estoy bien? Dame un segundo.",
+    "Llegué. Casi no me ha salido la voz.",
+    "Suelto el aire. Eso es.",
+    "A ver dónde me he golpeado.",
+    "Espera. Aún siento temblar el suelo.",
+    "Hoy no me pidas que corra."
+  ],
+  "severe": [
+    "Déjame aquí un rato, por favor.",
+    "Puedo contestar. Te oigo.",
+    "Solo levantarme¦ ya es un esfuerzo.",
+    "Luego me muevo. Ahora, quietud.",
+    "Aún no puedo decir¦ que esté bien.",
+    "Hasta hablar me cuesta."
+  ],
+  "critical": [
+    "Te oigo… quédate.",
+    "Sigo… consciente.",
+    "Estoy… aquí.",
+    "Una palabra… ayuda.",
+    "Tengo… los ojos abiertos.",
+    "Perdón…¦ no puedo hablar más alto."
+  ],
+  "roof": [
+    "Acabo de ver el ascensor¦ desde arriba.",
+    "Mi billete no incluía¦ salir por el techo.",
+    "Ese agujero… ¿lo hice yo?",
+    "Volví. Quién diría que por arriba.",
+    "Así que arriba¦ también había salida.",
+    "Qué silencio¦ al otro lado del techo.",
+    "Eso no era lo que quería decir¦ con «subir».",
+    "Otra vez en el suelo. Ya no miro arriba."
+  ],
+  "allClear": [
+    "Nueve. Ya puedo soltar el botón.",
+    "Una, dos… nueve. Todas.",
+    "Quería decirme esto: buen trabajo.",
+    "La última caída. Por fin respiro.",
+    "Siguiente planta… ah, ya está.",
+    "¡Ya estoy en casa! Una vez por las nueve.",
+    "Mañana, escaleras. Tengo nueve razones.",
+    "Hasta el final. ¡Por hoy, se acabó!"
+  ],
+  "noJump": [
+    "¿Cómo que ya está el suelo aquí?",
+    "¡Espera, que aún no he saltado…!",
+    "¡Justo iba a decir «ahora»!",
+    "¡Salta, vamos, salta…!",
+    "¡Sigo con los pies en el suelo…!",
+    "¡Solo me dio tiempo¦ a decir «listos»!",
+    "Un instante más…",
+    "¿Parpadeo y ya estamos abajo?"
+  ],
+  "early": [
+    "¡Pero si aún queda caída!",
+    "¡No era ahora y ya he saltado!",
+    "¿Todavía no llega el suelo?",
+    "¡Vaya momento para tener prisa!",
+    "¡Debí esperar un poco más!",
+    "¡Demasiado pronto! ¡Se me fueron los pies!",
+    "¡Los números siguen bajando!",
+    "¡Si pudiera saltar otra vez!"
+  ],
+  "returnFall": [
+    "¡Espera, que vuelvo a caer!",
+    "Pasé el techo. Ahora toca el suelo…",
+    "¡El suelo está aún más lejos!",
+    "¡Qué rápido es¦ el viaje de vuelta!",
+    "¿Subí tanto¦ para acabar en el suelo?",
+    "¡Ahí viene el suelo otra vez!"
+  ],
+  "weak": [
+    "¿Eso es todo lo que he subido?",
+    "¡Debí impulsarme más fuerte!",
+    "¡Vamos, piernas, un poco más!",
+    "¿Por qué sigue tan cerca¦ el suelo?",
+    "¡Me ha faltado impulso!",
+    "¡Con un poco más de fuerza…!",
+    "¡Un poco más alto, por favor!",
+    "¡Salté, pero sin brío!"
+  ],
+  "strong": [
+    "¡Demasiada fuerza, demasiada!",
+    "¿Todavía estoy subiendo?",
+    "¡No quería volar tan alto!",
+    "¡Me pasé con la fuerza!",
+    "¡No hacía falta darlo todo!",
+    "¡Ya vale de subir!",
+    "Un impulso más suave¦ habría bastado…",
+    "¿Puedo reducirlo¦ a la mitad ahora?"
+  ],
+  "impact": [
+    "¡Aguanta…!",
+    "¡Que resista, por favor!",
+    "¡Eh, ese temblor…!",
+    "Déjame tomar aire…"
+  ]
+}

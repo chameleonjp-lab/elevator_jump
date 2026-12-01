@@ -53,6 +53,7 @@
   "resolving": "衝突を追跡中",
   "survived": "生還",
   "failed": "失敗",
+  "beforeImpact": "衝突直前",
   "attemptResult": "挑戦結果",
   "score": "スコア",
   "timing": "タイミング",
