@@ -49,6 +49,7 @@ import { Recording, restoreRecording, type Simulation, type Frame } from "./repl
 import { locales, chooseLanguage, translate } from "./i18n";
 import {
   loadSettings,
+  firstPracticeStatus,
   read,
   write,
   previousBest,
@@ -120,10 +121,7 @@ let screen: Screen = "home",
   run: Run | undefined;
 let practice: Run | undefined;
 let lastPractice: ReturnType<typeof currentRow>;
-let practiceStatus = read<"available" | "used" | "declined">(
-  "firstPractice",
-  "available",
-);
+let practiceStatus = firstPracticeStatus();
 let hardSeen = read("hardIntro", false);
 type Lesson = "force" | "drop" | "floors" | "pink" | "advice";
 let guided = false,
@@ -297,7 +295,7 @@ function navigate(next: Screen) {
     next === "live" ? "gameplay" : next === "replay" ? "playback" : "";
   render();
   ui.scrollTop = 0;
-  requestAnimationFrame(draw);
+  draw();
 }
 function currentStage() {
   return run!.stages[run!.stageIndex];
@@ -934,7 +932,7 @@ function render() {
                   : 0;
               const symbols =
                 rows.map((a) => (a.outcome.alive ? "✓" : "×")).join("") || "—";
-              return `<button data-stage="${st.index}" ${last ? "" : "disabled"} data-status="${last?.outcome.alive ? "clear" : "other"}" aria-label="${esc(t("stage") + " " + (st.index + 1) + " · " + symbols + " · " + t(last?.outcome.alive ? STATES[injuries] : last ? "dead" : "none"))}"><b>${st.index + 1}</b><span>${symbols}${injuries ? " +" + injuries : ""}</span></button>`;
+              return `<button data-stage="${st.index}" data-injury="${injuries}" ${last ? "" : "disabled"} data-status="${last?.outcome.alive ? "clear" : "other"}" aria-label="${esc(t("stage") + " " + (st.index + 1) + " · " + symbols + " · " + t(last?.outcome.alive ? STATES[injuries] : last ? "dead" : "none"))}"><b>${st.index + 1}</b><span>${symbols}${injuries ? " +" + injuries : ""}</span></button>`;
             })
             .join("")}</div>`) +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +

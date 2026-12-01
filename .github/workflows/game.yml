@@ -118,12 +118,16 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: elevator-jump-game
@@ -163,3 +167,14 @@ jobs:
             }
           }
           JS
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Open the deployed game and start practice in WebKit
+        env:
+          PAGES_SMOKE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npm run test:e2e -- --project=webkit published-game.spec.ts

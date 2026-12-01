@@ -406,6 +406,7 @@ small,
   position: absolute;
   inset: 0;
   pointer-events: none;
+  overflow: clip;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -770,7 +771,7 @@ dialog .section-title .icon { flex: none; }
 #jump.survival-time { background: #ff87c4; color: #301023; border-color: #ffe2f2; }
 #speech, #altitude { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
 #resultSpeech { position: absolute; bottom: 5%; left: 50%; translate: -50% 0; }
-#speech { top: 22%; }
+#speech { top: 0; left: 0; }
 #speech, #resultSpeech {
   isolation: isolate; width: max-content; max-width: 90%; min-width: min(6.4em, 90%);
   padding: .7em 1.25em 1.35em; border: none; background: transparent;
@@ -1011,6 +1012,10 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 .stage-grid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:2px; }
 .stage-grid button { display:grid; min-width:0; padding:2px; font-size:.83em; }
 .stage-grid [data-status=clear] { color:#d2f298; }
+.stage-grid [data-injury="1"] { border-bottom:3px solid #e5d773; }
+.stage-grid [data-injury="2"] { border-bottom:3px solid #f4b56d; }
+.stage-grid [data-injury="3"] { border-bottom:3px solid #fa907a; }
+.stage-grid [data-injury="4"] { border-bottom:3px solid #ed91bd; }
 .stage-grid button:not(:disabled)[data-status=other] { color:#ffb19f; }
 .new-best { font-size:1.35rem; color:var(--acid); }
 @media (max-width:700px) { .stage-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }

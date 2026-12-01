@@ -138,14 +138,15 @@ for (const kg of ["0", "20394.32"]) {
         "color",
         "rgb(255, 115, 123)",
       );
-      const app = page.locator("#app");
-      const transform = await app.evaluate(
+      await expect(page.locator("#app")).toHaveCSS("transform", "none");
+      const view = page.locator("#view");
+      const transform = await view.evaluate(
         (el) => getComputedStyle(el).transform,
       );
       if (reduceMotion) expect(transform).toBe("none");
       else expect(transform).not.toBe("none");
       await page.clock.fastForward(600);
-      await expect(app).toHaveCSS("transform", "none");
+      await expect(view).toHaveCSS("transform", "none");
     },
   );
 }

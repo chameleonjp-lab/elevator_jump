@@ -17,6 +17,11 @@ export function write(key: string, value: unknown) {
     return false;
   }
 }
+export function firstPracticeStatus() {
+  // Older versions saved completed normal games before the tutorial existed.
+  const playedNormal = read<{ mode?: string } | null>("last:normal", null)?.mode === "normal";
+  return read<"available" | "used" | "declined">("firstPractice", playedNormal ? "used" : "available");
+}
 export function loadSettings() {
   const saved = read<Record<string, unknown>>("settings", {});
   return {
@@ -25,7 +30,7 @@ export function loadSettings() {
       typeof saved.lang === "string" ? saved.lang : null,
       navigator.languages,
     ),
-    tutorial: saved.tutorial !== false,
+    tutorial: typeof saved.tutorial === "boolean" ? saved.tutorial : firstPracticeStatus() === "available",
     sound: saved.sound !== false,
     volume:
       typeof saved.volume === "number" && saved.volume >= 0 && saved.volume <= 1
