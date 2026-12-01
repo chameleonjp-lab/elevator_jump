@@ -1052,3 +1052,16 @@ dialog:has(.rule-carousel) { overflow-y:auto; }
   .floor-display strong { font-size:clamp(72px,6vw,96px); }
   #app #stage { width:100%; }
 }
+
+#app[data-screen=home]:not(.gameplay):not(.playback) { display:block; grid-template:none; }
+#app[data-screen=home] #ui { align-self:stretch; }
+@media (orientation:landscape) and (max-height:520px) {
+  #app .sheet.home { padding:8px 18px; }
+  #app .home-content { padding:4px 0; gap:4px; }
+  .home-nav button,.home-content > button { min-height:30px; }
+  .mode-cards button { padding:4px 8px; }
+}
+
+@media (max-width:380px) { dialog .locale-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+#resultSpeech { max-height:100%; max-width:100%; left:0; top:0; }
+#resultSpeech .speech-copy { max-width:100%; }

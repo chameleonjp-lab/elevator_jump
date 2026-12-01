@@ -197,5 +197,10 @@
   "floorTip": "Guarda i numeri dei piani scendere.",
   "pinkTip": "Premi quando diventa rosa.",
   "adviceTip": "Usa i consigli per regolare forza e tempismo al prossimo salto.",
-  "detailsRules": "Regole complete"
+  "detailsRules": "Regole complete",
+  "earlySide": "Presto",
+  "lateSide": "Tardi",
+  "weakSide": "Debole",
+  "strongSide": "Forte",
+  "centerSide": "Giusto"
 }

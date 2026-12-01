@@ -74,6 +74,14 @@ describe("the displayed fall and the measured jump use one clock", () => {
     expect(survivesAt({ ...input, effectiveForceN: ref.forceN * effectiveRatio(injury) }, stopTick(floor,count))).toBe(false);
   });
 
+  it("never advertises the calibrated jump when the chosen strength cannot survive it", () => {
+    const injury = healthyInjury();
+    const reference = getReference(6, injury, 1);
+    const input = { floor:6, injury, passengers:[] };
+    expect(survivesAt({...input,effectiveForceN:0},reference.tick)).toBe(false);
+    expect(survivesAt({...input,effectiveForceN:reference.forceN},reference.tick)).toBe(true);
+  });
+
   it("tracks the player through the broken roof, apex and reentry until contact", () => {
     const sim = createSimulation({
       floor: 30,

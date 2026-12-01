@@ -197,5 +197,10 @@
   "floorTip": "Observe os andares diminuírem.",
   "pinkTip": "Aperte quando ficar rosa.",
   "adviceTip": "Use as dicas para ajustar a força e o momento do próximo salto.",
-  "detailsRules": "Regras detalhadas"
+  "detailsRules": "Regras detalhadas",
+  "earlySide": "Cedo",
+  "lateSide": "Tarde",
+  "weakSide": "Fraca",
+  "strongSide": "Forte",
+  "centerSide": "Ideal"
 }

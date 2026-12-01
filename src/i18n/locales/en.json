@@ -197,5 +197,10 @@
   "floorTip": "Watch the floor numbers count down.",
   "pinkTip": "Press when it turns pink.",
   "adviceTip": "Use this advice to adjust strength and timing next time.",
-  "detailsRules": "Detailed rules"
+  "detailsRules": "Detailed rules",
+  "earlySide": "Early",
+  "lateSide": "Late",
+  "weakSide": "Weak",
+  "strongSide": "Strong",
+  "centerSide": "On target"
 }

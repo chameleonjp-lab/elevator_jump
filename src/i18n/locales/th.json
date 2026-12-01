@@ -197,5 +197,10 @@
   "floorTip": "ดูตัวเลขชั้นที่ลดลง",
   "pinkTip": "กดเมื่อปุ่มเป็นสีชมพู",
   "adviceTip": "ใช้คำแนะนำนี้ปรับแรงและจังหวะในครั้งหน้า",
-  "detailsRules": "กติกาโดยละเอียด"
+  "detailsRules": "กติกาโดยละเอียด",
+  "earlySide": "เร็ว",
+  "lateSide": "ช้า",
+  "weakSide": "เบา",
+  "strongSide": "แรง",
+  "centerSide": "พอดี"
 }

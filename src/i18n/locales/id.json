@@ -197,5 +197,10 @@
   "floorTip": "Perhatikan angka lantai yang menurun.",
   "pinkTip": "Tekan saat tombol berubah merah muda.",
   "adviceTip": "Gunakan saran ini untuk mengatur kekuatan dan waktu berikutnya.",
-  "detailsRules": "Aturan lengkap"
+  "detailsRules": "Aturan lengkap",
+  "earlySide": "Awal",
+  "lateSide": "Terlambat",
+  "weakSide": "Lemah",
+  "strongSide": "Kuat",
+  "centerSide": "Pas"
 }

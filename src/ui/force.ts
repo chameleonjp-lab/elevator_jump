@@ -23,6 +23,6 @@ const scaleKg = 100;
 const extent = Math.log1p(maxForceKg / scaleKg);
 export const guideTolerance = 0.25;
 export const sliderPosition = (kg: number) =>
-  100 * Math.log1p(Math.min(maxForceKg, Math.max(0, kg)) / scaleKg) / extent;
+  (100 * Math.log1p(Math.min(maxForceKg, Math.max(0, kg)) / scaleKg)) / extent;
 export const sliderKg = (position: number) =>
-  Number((scaleKg * Math.expm1(position * extent / 100)).toFixed(2));
+  Number((scaleKg * Math.expm1((position * extent) / 100)).toFixed(2));

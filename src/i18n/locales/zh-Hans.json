@@ -197,5 +197,10 @@
   "floorTip": "观察逐渐变小的楼层数字。",
   "pinkTip": "变粉时按下。",
   "adviceTip": "下次根据建议调整力度和起跳时机。",
-  "detailsRules": "详细规则"
+  "detailsRules": "详细规则",
+  "earlySide": "早",
+  "lateSide": "晚",
+  "weakSide": "弱",
+  "strongSide": "强",
+  "centerSide": "适中"
 }

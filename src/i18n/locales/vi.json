@@ -197,5 +197,10 @@
   "floorTip": "Theo dõi số tầng giảm dần.",
   "pinkTip": "Nhấn khi nút chuyển hồng.",
   "adviceTip": "Dùng gợi ý này để chỉnh lực và thời điểm nhảy lần sau.",
-  "detailsRules": "Luật chi tiết"
+  "detailsRules": "Luật chi tiết",
+  "earlySide": "Sớm",
+  "lateSide": "Muộn",
+  "weakSide": "Yếu",
+  "strongSide": "Mạnh",
+  "centerSide": "Vừa đủ"
 }

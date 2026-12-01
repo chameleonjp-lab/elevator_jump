@@ -197,5 +197,10 @@
   "floorTip": "Regarde les étages défiler.",
   "pinkTip": "Appuie quand le bouton devient rose.",
   "adviceTip": "Utilise ces conseils pour ajuster la force et le moment du saut.",
-  "detailsRules": "Règles détaillées"
+  "detailsRules": "Règles détaillées",
+  "earlySide": "Tôt",
+  "lateSide": "Tard",
+  "weakSide": "Faible",
+  "strongSide": "Forte",
+  "centerSide": "Juste"
 }

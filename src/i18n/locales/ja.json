@@ -197,5 +197,10 @@
   "floorTip": "階数が減っていきます。",
   "pinkTip": "ピンクになったら押します。",
   "adviceTip": "次はこの助言を見て、脚力とタイミングを調整します。",
-  "detailsRules": "くわしいルール"
+  "detailsRules": "くわしいルール",
+  "earlySide": "早い",
+  "lateSide": "遅い",
+  "weakSide": "弱い",
+  "strongSide": "強い",
+  "centerSide": "ちょうど"
 }

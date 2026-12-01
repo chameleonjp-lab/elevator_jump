@@ -197,5 +197,10 @@
   "floorTip": "Kat numaralarının azalmasını izle.",
   "pinkTip": "Pembeye dönünce bas.",
   "adviceTip": "Sonraki denemede bu önerilerle gücü ve zamanı ayarla.",
-  "detailsRules": "Ayrıntılı kurallar"
+  "detailsRules": "Ayrıntılı kurallar",
+  "earlySide": "Erken",
+  "lateSide": "Geç",
+  "weakSide": "Zayıf",
+  "strongSide": "Güçlü",
+  "centerSide": "Uygun"
 }

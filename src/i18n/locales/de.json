@@ -197,5 +197,10 @@
   "floorTip": "Achte auf die sinkenden Stockwerkszahlen.",
   "pinkTip": "Drücke, sobald die Taste pink wird.",
   "adviceTip": "Passe Kraft und Zeitpunkt beim nächsten Versuch mit diesen Hinweisen an.",
-  "detailsRules": "Ausführliche Regeln"
+  "detailsRules": "Ausführliche Regeln",
+  "earlySide": "Früh",
+  "lateSide": "Spät",
+  "weakSide": "Schwach",
+  "strongSide": "Stark",
+  "centerSide": "Passend"
 }

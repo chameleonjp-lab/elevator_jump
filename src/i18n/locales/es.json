@@ -197,5 +197,10 @@
   "floorTip": "Observa cómo baja el número del piso.",
   "pinkTip": "Pulsa cuando se ponga rosa.",
   "adviceTip": "Usa estos consejos para ajustar fuerza y momento en el próximo intento.",
-  "detailsRules": "Reglas detalladas"
+  "detailsRules": "Reglas detalladas",
+  "earlySide": "Pronto",
+  "lateSide": "Tarde",
+  "weakSide": "Débil",
+  "strongSide": "Fuerte",
+  "centerSide": "Justo"
 }
