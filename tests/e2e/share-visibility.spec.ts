@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseCondition } from "./experiment";
-import { jumpAtReleaseAndSkip } from "./jump";
 import { openPost } from "./share";
 
 async function visibleShare(page: Page) {
@@ -38,6 +37,8 @@ for (const viewport of [
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, isMobile: viewport.width < 1100, hasTouch: viewport.width < 1100 });
     test("home and results expose the X share action", async ({ page }) => {
+      const time = new Date("2030-01-01T00:00:00Z");
+      await page.clock.install({ time });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.addInitScript(() => {
         localStorage.setItem("elevator-jump:1:settings", JSON.stringify({ tutorial: false }));
@@ -53,7 +54,22 @@ for (const viewport of [
       await page.locator("[data-mode=experiment]").click();
       await chooseCondition(page, "expFloor", "6 F");
       await page.locator("#saveExperiment").click();
-      await jumpAtReleaseAndSkip(page);
+      await expect(page.locator("#drop")).toBeEnabled();
+      // Sharing needs a real result, but not a real-time jump window. A slow
+      // software-rendered frame can trigger the game's five-second auto-pause.
+      // Advance the same game with a controlled clock, as the result tests do.
+      await page.clock.pauseAt(new Date(+time + 600_000));
+      const press = (id: string) =>
+        page.locator(id).evaluate((element: HTMLButtonElement) => element.click());
+      await press("#drop");
+      await page.clock.runFor(32);
+      await page.clock.fastForward(1100);
+      await expect(page.locator("#jump")).toBeEnabled();
+      await press("#jump");
+      await expect(page.locator("#skip")).toBeEnabled();
+      await press("#skip");
+      for (let frame = 0; frame < 160 && !(await page.locator("#advance").count()); frame++)
+        await page.clock.fastForward(32);
       await expect(page.locator("#app")).toHaveAttribute("data-screen", "attempt");
       await visibleShare(page);
       expect(await openPost(page)).toMatch(/(生還|失敗) · -?\d+ pt/);
