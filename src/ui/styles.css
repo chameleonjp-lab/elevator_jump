@@ -903,5 +903,16 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   .condition-wheel { height: 132px; padding-block: 44px; }
 }
 
+.guide-points { display: grid; gap: .45rem; }
 .score-guide { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; margin: 0; }
 .score-guide dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 620px) {
+  dialog:has(.guide-points) { width: min(760px, 94vw); }
+  dialog:has(.guide-points) > .stack {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 1.2rem;
+    align-items: start;
+  }
+  dialog:has(.guide-points) .section-title { grid-column: 1 / -1; }
+  .guide-points { grid-column: 2; grid-row: 2 / 4; }
+}

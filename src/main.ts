@@ -1285,14 +1285,14 @@ document.addEventListener("click", (e) => {
           esc(t("instructions")) +
           " " +
           esc(t("pinkGuide")) +
-          "</p><p>" +
+          '</p><div class="guide-points"><p>' +
           esc(t("survived")) + " · " + esc(t("score")) +
           '</p><dl class="score-guide">' +
           STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
             (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
           '</dl>' +
           (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
-          '<p class="note">' +
+          '</div><p class="note">' +
           esc(t("fiction")) +
           "</p>",
       );
