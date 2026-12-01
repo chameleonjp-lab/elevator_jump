@@ -1002,7 +1002,7 @@ function beginLesson(step: Lesson, warning = false) {
     force: "forceTip",
     drop: "dropTip",
     floors: "floorTip",
-    pink: warning ? "noCandidate" : "pinkTip",
+    pink: warning ? "noPinkTip" : "pinkTip",
     advice: "adviceTip",
   };
   const target = document.querySelector<HTMLElement>(source[step]);

@@ -119,3 +119,37 @@ test("Back during guidance resumes the same step and practice survives a same-ta
   await expect(page.locator("#gameBar")).not.toContainText("練習");
   await expect(page.locator(".hearts")).toHaveText("♥♥♥");
 });
+
+test("guidance explains what to do when the chosen force never turns the button pink", async ({ page }) => {
+  // Practice replaces the force with a survivable one, so use the repeated
+  // guidance path where the player's own force is kept.
+  await page.addInitScript(() => {
+    localStorage.setItem("elevator-jump:1:firstPractice", JSON.stringify("used"));
+    localStorage.setItem(
+      "elevator-jump:1:settings",
+      JSON.stringify({ force: 200000, tutorial: true }),
+    );
+  });
+  const clock = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time: clock });
+  await page.goto("./");
+  await page.locator("[data-mode=normal]").click();
+  await expect(page.locator("#lessonText")).toContainText("脚力");
+  await page.locator("#lessonNext").click();
+  await expect(page.locator("#lessonText")).toContainText("落ち始めます");
+  await page.locator("#lessonNext").click();
+  await page.clock.pauseAt(new Date(+clock + 600000));
+  await page.locator("#drop").press("Enter");
+  await page.clock.runFor(32);
+  await page.clock.fastForward(1100);
+  await expect(page.locator("#lessonText")).toContainText("階数");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 40; i++) {
+    if ((await page.locator("#lessonText").count()) > 0) break;
+    await page.clock.fastForward(250);
+  }
+  await expect(page.locator("#lessonText")).toContainText(
+    "ピンクにならないかもしれません",
+  );
+  await expect(page.locator("#lessonText")).not.toContainText("未確認");
+});
