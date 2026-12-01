@@ -11,7 +11,15 @@
     "Hoje eu volto pela escada.",
     "Cheguei. Agora faço cara¦ de quem faz isso todo dia.",
     "Meu coração ficou¦ uns andares lá em cima.",
-    "Essa queda toda¦ e nem um arranhão?"
+    "Essa queda toda¦ e nem um arranhão?",
+    "Até as solas estão inteiras.",
+    "Tiro a poeira e pronto.",
+    "De pé nos dois pés.",
+    "Só o crachá ainda balança.",
+    "Não acho nada doendo.",
+    "Até o som foi suave.",
+    "Os cadarços não soltaram.",
+    "As moedas estão salvas."
   ],
   "mild": [
     "Ai! Ah, só um pouquinho.",
@@ -23,7 +31,13 @@
     "Só um ralado. Que alívio.",
     "Dói, sim. Um tiquinho.",
     "Minha voz falhou no “tô bem”.",
-    "O banho amanhã vai arder."
+    "O banho amanhã vai arder.",
+    "Uma batida. Dá para andar.",
+    "A manga roça e arde.",
+    "Amanhã fica um roxinho.",
+    "Só fiz uma careta.",
+    "Um curativo já basta.",
+    "Melhor não mexer."
   ],
   "moderate": [
     "Ufa. Deixa eu respirar¦ antes de levantar.",
@@ -33,7 +47,13 @@
     "Solta o ar. Isso.",
     "Deixa eu ver onde bati.",
     "Pera. Parece que o chão ainda treme.",
-    "Hoje não me peça pra correr."
+    "Hoje não me peça pra correr.",
+    "Primeiro passo, devagar.",
+    "Por ora o chão é cadeira.",
+    "Deixa eu respirar antes de responder.",
+    "Levantei, mas ainda dói.",
+    "Hoje vou pelo atalho.",
+    "Ainda sinto o tranco."
   ],
   "severe": [
     "Me deixa aqui um pouquinho, por favor.",
@@ -41,7 +61,12 @@
     "Só de pensar em levantar, já canso.",
     "Depois eu me mexo. Agora, não.",
     "Ainda não consigo dizer¦ que tô bem.",
-    "Até pra falar tá difícil."
+    "Até pra falar tá difícil.",
+    "Fica perto um instante.",
+    "Me conta depois.",
+    "Estou ouvindo. Posso esperar para levantar.",
+    "Deixa eu descansar.",
+    "A barra parece longe."
   ],
   "critical": [
     "Tô ouvindo… fica comigo.",
@@ -49,7 +74,11 @@
     "Tô… aqui.",
     "Uma palavra… socorro.",
     "Meus olhos… tão abertos.",
-    "Desculpa… a voz tá fraca."
+    "Desculpa… a voz tá fraca.",
+    "…Segura minha mão.",
+    "…As pálpebras pesam.",
+    "…Ouvi sua voz.",
+    "…Chama meu nome de novo."
   ],
   "roof": [
     "Acabei de ver o elevador¦ de cima.",
@@ -59,7 +88,12 @@
     "Então lá em cima¦ também tem saída.",
     "Do outro lado do teto, que silêncio.",
     "Não era bem isso que eu quis dizer¦ com “subir”.",
-    "De volta ao chão. Chega de olhar pra cima."
+    "De volta ao chão. Chega de olhar pra cima.",
+    "Um buraco do meu tamanho.",
+    "Voltei pelo teto.",
+    "Lá de cima ele é pequeno.",
+    "Entrei de volta pelo teto.",
+    "Quanto custa tapar isso?"
   ],
   "allClear": [
     "Nove. Posso largar o botão.",
@@ -69,7 +103,13 @@
     "Próximo andar… ah, acabou.",
     "Cheguei em casa! Essa vale pelas nove.",
     "Amanhã, só escada. Tenho nove motivos.",
-    "Fui até o fim. Por hoje, chega!"
+    "Fui até o fim. Por hoje, chega!",
+    "Nono pouso, feito.",
+    "Passei por todos os andares.",
+    "Soltei o ar por nove.",
+    "Que bom chegar ao último.",
+    "Agora é o ponto final mesmo.",
+    "Chega de contar andares."
   ],
   "noJump": [
     "Ué, já é o chão?!",
@@ -79,7 +119,14 @@
     "Meus pés ainda estão no chão…!",
     "Só deu tempo¦ de dizer “preparar”?!",
     "Só mais um instante…!",
-    "Pisquei e já é o térreo?!"
+    "Pisquei e já é o térreo?!",
+    "Bateu antes do salto!",
+    "Esperei demais!",
+    "Só dobrei os joelhos!",
+    "Os sapatos nem saíram!",
+    "Agora é tarde para pular!",
+    "Cheguei contando!",
+    "Eu ia apertar!"
   ],
   "early": [
     "Ainda falta tudo isso pra cair?!",
@@ -89,7 +136,14 @@
     "Devia ter esperado¦ mais um pouco!",
     "Cedo demais! Meu pé foi sozinho!",
     "Os números ainda estão descendo!",
-    "Se desse pra pular de novo!"
+    "Se desse pra pular de novo!",
+    "Duas batidas cedo demais!",
+    "Pulei antes do chão chegar!",
+    "Fui afobado!",
+    "Só agora vejo o chão!",
+    "Era para esperar mais!",
+    "Nesse número era cedo!",
+    "Os pés passaram do sinal!"
   ],
   "returnFall": [
     "Pera, tô caindo de novo?!",
@@ -97,7 +151,13 @@
     "O chão tá mais longe ainda!",
     "Essa volta tá rápida demais!",
     "Subi tudo isso¦ só pra encontrar o chão?!",
-    "Olha o chão chegando de novo!"
+    "Olha o chão chegando de novo!",
+    "Voltei rápido demais!",
+    "Agora vejo o chão de cima!",
+    "A volta também é queda!",
+    "Olha o buraco que eu fiz!",
+    "Tudo que subi vou descer!",
+    "É ali que eu caio?!"
   ],
   "weak": [
     "Só subi isso?!",
@@ -107,7 +167,14 @@
     "Faltou força no impulso!",
     "Se tivesse um pouco¦ mais de força…!",
     "Só mais um pouquinho de altura, vai!",
-    "Pulei, mas faltou gás!"
+    "Pulei, mas faltou gás!",
+    "Só mais um empurrão!",
+    "Fiz força e mal subi!",
+    "As solas continuam perto do piso!",
+    "Essa força não dá!",
+    "Mal saí do lugar!",
+    "Mais impulso, pernas!",
+    "Pulei leve demais!"
   ],
   "strong": [
     "Forte demais, forte demais!",
@@ -117,12 +184,25 @@
     "Não precisava usar toda a força!",
     "Já chega de subir!",
     "Devia ter pegado mais leve…!",
-    "Dá pra cortar a força¦ pela metade agora?!"
+    "Dá pra cortar a força¦ pela metade agora?!",
+    "O teto estava tão perto?!",
+    "Exagerei no salto!",
+    "Força demais nas pernas!",
+    "Sobrou impulso para cima!",
+    "Não preciso dessa altura!",
+    "Devia ter pulado mais leve!",
+    "Olá, teto!"
   ],
   "impact": [
     "Segura…!",
     "Por favor, aguenta!",
     "Ei, esse balanço…!",
-    "Deixa eu respirar uma vez…!"
+    "Deixa eu respirar uma vez…!",
+    "Esse som está perto demais!",
+    "O chão na minha cara!",
+    "Sacudiu tudo!",
+    "O tranco veio pelos pés!",
+    "O chão chegou primeiro!",
+    "Que pouso pesado!"
   ]
 }

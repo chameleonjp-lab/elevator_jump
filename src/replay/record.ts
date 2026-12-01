@@ -1,5 +1,6 @@
 import type { CabinPowerPlan } from "../game/cabin-power";
-import type { FallMood } from "../game/fall-dialogue";
+import { HZ } from "../physics/clock";
+import type { FallCue, FallMood } from "../game/fall-dialogue";
 import type { RecordRow } from "../game/types";
 import { createSimulation } from "../physics/session";
 export type Simulation = ReturnType<typeof createSimulation>;
@@ -7,8 +8,13 @@ export type Frame = ReturnType<Simulation["frame"]>;
 export class Recording {
   constructor(
     readonly power?: CabinPowerPlan,
-    readonly fallLine?: { mood: FallMood; index: number },
+    readonly fallCues: FallCue[] = [],
   ) {}
+  fallCueAt(tick: number) {
+    for (let i = this.fallCues.length - 1; i >= 0; i--) {
+      if (this.fallCues[i].tick <= tick) return this.fallCues[i];
+    }
+  }
   frames: Frame[] = [];
   sample(session: Simulation, terminal = false) {
     if (!terminal && session.tick % 4 !== 0 && session.stepEvents.length === 0)
@@ -50,9 +56,10 @@ export function restoreRecording(
   row: RecordRow | undefined,
   initialMotionTick: number,
   power: Recording["power"],
-  line: Recording["fallLine"],
+  cues: FallCue[] | { mood: FallMood; index: number } | undefined,
 ) {
-  const recording = new Recording(power, line);
+  // Older shared results stored a single remark starting 0.7 seconds into the fall.
+  const recording = new Recording(power, Array.isArray(cues) ? cues : cues ? [{ ...cues, tick: .7 * HZ }] : []);
   if (!row) return recording;
   const { trial, outcome } = row;
   const sim = createSimulation({

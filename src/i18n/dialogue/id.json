@@ -11,7 +11,15 @@
     "Hari ini pulang¦ lewat tangga saja.",
     "Sampai. Pasang muka biasa saja.",
     "Jantungku kayaknya masih¦ di lantai atas.",
-    "Jatuh sejauh itu, kok nggak lecet?"
+    "Jatuh sejauh itu, kok nggak lecet?",
+    "Sol sepatu pun aman.",
+    "Tepuk debunya, beres.",
+    "Berdiri dengan kedua kaki.",
+    "Cuma kartuku yang bergoyang.",
+    "Tak ada yang terasa sakit.",
+    "Bunyi mendaratnya pun lembut.",
+    "Tali sepatu masih terikat.",
+    "Recehku juga selamat."
   ],
   "mild": [
     "Aduh! Oh, cuma sedikit.",
@@ -23,7 +31,13 @@
     "Cuma lecet. Syukurlah.",
     "Sakit, sih. Sedikit saja.",
     "Suaraku pecah¦ waktu bilang «aku baik-baik saja».",
-    "Besok pasti perih saat mandi."
+    "Besok pasti perih saat mandi.",
+    "Cuma terbentur. Bisa jalan.",
+    "Tergesek lengan baju agak perih.",
+    "Besok mungkin memar sedikit.",
+    "Cuma meringis sebentar.",
+    "Satu plester cukup.",
+    "Jangan disentuh dulu."
   ],
   "moderate": [
     "Ugh… tarik napas dulu¦ sebelum berdiri.",
@@ -33,7 +47,13 @@
     "Buang napas. Nah, begitu.",
     "Cek dulu bagian mana¦ yang terbentur.",
     "Sebentar. Rasanya lantai masih goyang.",
-    "Hari ini jangan suruh aku lari."
+    "Hari ini jangan suruh aku lari.",
+    "Langkah pertama pelan saja.",
+    "Lantai ini jadi kursiku dulu.",
+    "Atur napas sebelum menjawab.",
+    "Sudah berdiri, tapi masih nyeri.",
+    "Hari ini ambil jalan pendek.",
+    "Guncangannya masih terasa."
   ],
   "severe": [
     "Tolong biarkan aku¦ di sini sebentar.",
@@ -41,7 +61,12 @@
     "Buat berdiri saja perlu usaha.",
     "Nanti aku bergerak. Sekarang begini dulu.",
     "Aku belum bisa bilang¦ aku baik-baik saja.",
-    "Bicara saja berat."
+    "Bicara saja berat.",
+    "Temani sebentar.",
+    "Cerita nanti saja.",
+    "Aku dengar. Bergeraknya nanti.",
+    "Beri aku waktu istirahat.",
+    "Pegangannya terasa jauh."
   ],
   "critical": [
     "Aku dengar… temani aku.",
@@ -49,7 +74,11 @@
     "Aku… di sini.",
     "Satu kata… tolong.",
     "Mataku… masih terbuka.",
-    "Maaf… suaraku pelan."
+    "Maaf… suaraku pelan.",
+    "…Pegang tanganku.",
+    "…Kelopak mataku berat.",
+    "…Kudengar suaramu.",
+    "…Panggil namaku lagi."
   ],
   "roof": [
     "Barusan aku lihat lift¦ dari atas.",
@@ -59,7 +88,12 @@
     "Jadi di atas juga¦ ada jalan keluar.",
     "Begitu lewat atap, mendadak sunyi.",
     "Bukan begitu maksudku¦ waktu bilang «naik».",
-    "Kembali ke lantai. Cukup lihat ke atasnya."
+    "Kembali ke lantai. Cukup lihat ke atasnya.",
+    "Lubang sebesar badanku.",
+    "Aku kembali lewat atap.",
+    "Liftnya kecil dari atas.",
+    "Pulang lewat langit-langit.",
+    "Berapa ongkos menambalnya?"
   ],
   "allClear": [
     "Sembilan. Akhirnya boleh lepas tombol.",
@@ -69,7 +103,13 @@
     "Lantai berikut… oh, sudah selesai.",
     "Sembilan perjalanan, satu teriakan: aku pulang!",
     "Besok naik tangga. Alasannya ada sembilan.",
-    "Sampai akhir. Cukup untuk hari ini!"
+    "Sampai akhir. Cukup untuk hari ini!",
+    "Pendaratan kesembilan selesai.",
+    "Semua lantai terlewati.",
+    "Kuembuskan napas untuk sembilan kali.",
+    "Paling senang tiba di lantai terakhir.",
+    "Ini sungguh pemberhentian terakhir.",
+    "Tak perlu hitung lantai lagi."
   ],
   "noJump": [
     "Lho, sudah sampai lantai?!",
@@ -79,7 +119,14 @@
     "Kakiku masih menempel¦ di lantai…!",
     "Aku baru bilang «siap»?!",
     "Tunggu sebentar lagi…!",
-    "Baru kedip, sudah lantai dasar?!"
+    "Baru kedip, sudah lantai dasar?!",
+    "Keburu sampai sebelum melompat!",
+    "Terlalu lama menunggu!",
+    "Lututku baru ditekuk!",
+    "Sepatuku belum terangkat!",
+    "Sekarang terlambat melompat!",
+    "Masih menghitung sudah sampai!",
+    "Aku baru mau tekan!"
   ],
   "early": [
     "Wah, masih jauh ke bawah!",
@@ -89,7 +136,14 @@
     "Mestinya tunggu sedikit lagi!",
     "Kecepetan! Kakiku jalan duluan!",
     "Angkanya masih turun…!",
-    "Andai aku bisa lompat¦ sekali lagi!"
+    "Andai aku bisa lompat¦ sekali lagi!",
+    "Dua ketukan terlalu cepat!",
+    "Melompat sebelum lantainya tiba!",
+    "Aku terburu-buru!",
+    "Baru sekarang lantainya kelihatan!",
+    "Harusnya tunggu sedikit!",
+    "Terlalu dini di angka itu!",
+    "Kakiku mendahului aba-aba!"
   ],
   "returnFall": [
     "Tunggu, aku jatuh lagi?!",
@@ -97,7 +151,13 @@
     "Lantainya malah makin jauh!",
     "Cepat sekali¦ perjalanan pulangnya!",
     "Terbang setinggi itu¦ cuma buat ketemu lantai?!",
-    "Waduh, lantainya mendekat lagi!"
+    "Waduh, lantainya mendekat lagi!",
+    "Turun lagi terlalu cepat!",
+    "Sekarang kulihat lantai dari atas!",
+    "Pulangnya pun jatuh!",
+    "Itu lubang yang kubuat!",
+    "Setinggi naiknya, sejauh itu turunnya!",
+    "Di situ aku mendarat?!"
   ],
   "weak": [
     "Lho, cuma setinggi ini?!",
@@ -107,7 +167,14 @@
     "Tolakanku kurang kuat!",
     "Andai kakiku lebih kuat¦ sedikit…!",
     "Tolong, sedikit lebih tinggi!",
-    "Sudah lompat, tapi kurang tenaga!"
+    "Sudah lompat, tapi kurang tenaga!",
+    "Sedikit dorongan lagi!",
+    "Sudah menolak, nyaris tak terangkat!",
+    "Sol masih dekat lantai!",
+    "Tenaganya tak cukup!",
+    "Baru terangkat sedikit!",
+    "Ayo kaki, tambah tenaga!",
+    "Lompatnya terlalu pelan!"
   ],
   "strong": [
     "Terlalu kuat, terlalu kuat!",
@@ -117,12 +184,25 @@
     "Nggak perlu sekuat tenaga tadi!",
     "Sudah cukup tingginya!",
     "Harusnya menolak lebih pelan…!",
-    "Sekarang masih bisa¦ dikurangi separuh?!"
+    "Sekarang masih bisa¦ dikurangi separuh?!",
+    "Sedekat itu langit-langitnya?!",
+    "Lompatku berlebihan!",
+    "Tenaga kakiku terlalu besar!",
+    "Masih melesat ke atas!",
+    "Tak perlu setinggi itu!",
+    "Harusnya melompat lebih pelan!",
+    "Halo, langit-langit!"
   ],
   "impact": [
     "Waduh, tahan…!",
     "Tolong, bertahanlah!",
     "Eh, guncangan ini…!",
-    "Beri aku waktu buat bernapas…!"
+    "Beri aku waktu buat bernapas…!",
+    "Suaranya terlalu dekat!",
+    "Lantai di depan muka!",
+    "Semuanya terguncang!",
+    "Hentakan datang dari kaki!",
+    "Lantainya sampai duluan!",
+    "Pendaratannya terlalu keras!"
   ]
 }

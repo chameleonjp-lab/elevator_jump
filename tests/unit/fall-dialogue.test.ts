@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { HZ } from "../../src/physics/clock";
+import { Recording } from "../../src/replay/record";
 import {
   createFallPicker,
   fallMoods,
@@ -19,14 +21,15 @@ const results = import.meta.glob<typeof japanese>(
 
 describe("fall dialogue", () => {
   it.each(locales)(
-    "has 200 distinct remarks, all four moods and intact spoken phrases in $code",
+    "has 40 openings and 240 distinct falling remarks with intact spoken phrases in $code",
     async ({ code }) => {
       const catalog = await loadFallCatalog(code);
-      expect(Object.keys(catalog)).toEqual([...fallMoods]);
+      expect(Object.keys(catalog).sort()).toEqual([...fallMoods, "opening"].sort());
+      expect(catalog.opening).toHaveLength(40);
       const lines = Object.values(catalog).flat();
-      expect(new Set(lines.map(spokenText)).size).toBe(200);
+      expect(new Set(lines.map(spokenText)).size).toBe(280);
       for (const mood of fallMoods) {
-        expect(catalog[mood]).toHaveLength(50);
+        expect(catalog[mood]).toHaveLength(60);
         expect(fallShapes[mood]).toBeTruthy();
       }
       const resultLines = Object.values(
@@ -40,21 +43,39 @@ describe("fall dialogue", () => {
     },
   );
 
-  it("draws all 200 before repeating and avoids an immediate repeat at the boundary", () => {
+  it("rotates the opening and the falling decks independently without repeats at a refill", () => {
     const pick = createFallPicker();
-    let previous = "";
-    for (let round = 0; round < 3; round++) {
-      const seen = new Set<string>();
-      for (let i = 0; i < 200; i++) {
-        const { mood, index } = pick();
-        const key = mood + "-" + index;
-        expect(index).toBeGreaterThanOrEqual(0);
-        expect(index).toBeLessThan(50);
-        expect(key).not.toBe(previous);
-        expect(seen.has(key)).toBe(false);
-        seen.add(key);
-        previous = key;
+    let lastOpening = -1, lastRemark = "";
+    for (let round = 0; round < 2; round++) {
+      const remarks = new Set<string>();
+      for (let cycle = 0; cycle < 6; cycle++) {
+        const openings = new Set<number>();
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const [opening, remark] = pick(4 * HZ);
+          expect(opening.mood).toBe("opening");
+          expect(opening.index).not.toBe(lastOpening);
+          openings.add(opening.index);
+          lastOpening = opening.index;
+          const key = remark.mood + "-" + remark.index;
+          expect(key).not.toBe(lastRemark);
+          remarks.add(key);
+          lastRemark = key;
+        }
+        expect(openings.size).toBe(40);
       }
+      expect(remarks.size).toBe(240);
+    }
+  });
+
+  it("uses simulation time, including on replay seeks, and never schedules a line at impact", () => {
+    const pick = createFallPicker();
+    expect(pick(3 * HZ)).toHaveLength(1);
+    const cues = pick(9 * HZ + 1);
+    expect(cues.map(cue => cue.tick)).toEqual([0, 3 * HZ, 6 * HZ, 9 * HZ]);
+    const recording = new Recording(undefined, cues);
+    for (const second of [9, 3, 0, 6]) {
+      expect(recording.fallCueAt(second * HZ)).toBe(cues[second / 3]);
+      if (second > 0) expect(recording.fallCueAt(second * HZ - 1)).toBe(cues[second / 3 - 1]);
     }
   });
 

@@ -11,7 +11,15 @@
     "Hoy vuelvo por las escaleras.",
     "Ya está. Ahora, cara de normalidad.",
     "Mi corazón sigue¦ unos pisos más arriba.",
-    "¿Tanta caída y ni un rasguño?"
+    "¿Tanta caída y ni un rasguño?",
+    "Ni las suelas sufrieron.",
+    "Me sacudo y listo.",
+    "De pie sobre ambos pies.",
+    "Solo oscila mi placa.",
+    "No me duele nada.",
+    "Hasta el golpe sonó suave.",
+    "Mis cordones siguen atados.",
+    "Las monedas también se salvaron."
   ],
   "mild": [
     "¡Ay! Ah, solo un poco.",
@@ -23,7 +31,13 @@
     "Solo un raspón. Menos mal.",
     "Sí, duele. Un poquito.",
     "Se me quebró la voz¦ al decir «estoy bien».",
-    "Mañana me va a escocer¦ en la ducha."
+    "Mañana me va a escocer¦ en la ducha.",
+    "Un golpecito. Puedo andar.",
+    "La manga me roza ahí.",
+    "Mañana tendré un moratón.",
+    "Solo hice una mueca.",
+    "Con una tirita bastará.",
+    "Mejor no tocarlo."
   ],
   "moderate": [
     "Uf. Un respiro antes de levantarme.",
@@ -33,7 +47,13 @@
     "Suelto el aire. Eso es.",
     "A ver dónde me he golpeado.",
     "Espera. Aún siento temblar el suelo.",
-    "Hoy no me pidas que corra."
+    "Hoy no me pidas que corra.",
+    "El primer paso, despacio.",
+    "El suelo me sirve de silla.",
+    "Déjame respirar antes de hablar.",
+    "De pie, pero aún duele.",
+    "Hoy tomaré el camino corto.",
+    "Todavía siento la sacudida."
   ],
   "severe": [
     "Déjame aquí un rato, por favor.",
@@ -41,7 +61,12 @@
     "Solo levantarme¦ ya es un esfuerzo.",
     "Luego me muevo. Ahora, quietud.",
     "Aún no puedo decir¦ que esté bien.",
-    "Hasta hablar me cuesta."
+    "Hasta hablar me cuesta.",
+    "Quédate cerca un momento.",
+    "Cuéntamelo después.",
+    "Te oigo. Moverme puede esperar.",
+    "Déjame descansar un poco.",
+    "Qué lejos está la barra."
   ],
   "critical": [
     "Te oigo… quédate.",
@@ -49,7 +74,11 @@
     "Estoy… aquí.",
     "Una palabra… ayuda.",
     "Tengo… los ojos abiertos.",
-    "Perdón…¦ no puedo hablar más alto."
+    "Perdón…¦ no puedo hablar más alto.",
+    "…Dame la mano.",
+    "…Me pesan los párpados.",
+    "…Te he oído.",
+    "…Di mi nombre otra vez."
   ],
   "roof": [
     "Acabo de ver el ascensor¦ desde arriba.",
@@ -59,7 +88,12 @@
     "Así que arriba¦ también había salida.",
     "Qué silencio¦ al otro lado del techo.",
     "Eso no era lo que quería decir¦ con «subir».",
-    "Otra vez en el suelo. Ya no miro arriba."
+    "Otra vez en el suelo. Ya no miro arriba.",
+    "Un agujero de mi talla.",
+    "He vuelto por el techo.",
+    "Qué pequeño se ve desde arriba.",
+    "Regresé por el techo.",
+    "¿Cuánto costará taparlo?"
   ],
   "allClear": [
     "Nueve. Ya puedo soltar el botón.",
@@ -69,7 +103,13 @@
     "Siguiente planta… ah, ya está.",
     "¡Ya estoy en casa! Una vez por las nueve.",
     "Mañana, escaleras. Tengo nueve razones.",
-    "Hasta el final. ¡Por hoy, se acabó!"
+    "Hasta el final. ¡Por hoy, se acabó!",
+    "Noveno aterrizaje, listo.",
+    "Superé todos los pisos.",
+    "Solté el aire por nueve.",
+    "Ese último piso supo a gloria.",
+    "Esta sí es la última parada.",
+    "Se acabó contar pisos."
   ],
   "noJump": [
     "¿Cómo que ya está el suelo aquí?",
@@ -79,7 +119,14 @@
     "¡Sigo con los pies en el suelo…!",
     "¡Solo me dio tiempo¦ a decir «listos»!",
     "Un instante más…",
-    "¿Parpadeo y ya estamos abajo?"
+    "¿Parpadeo y ya estamos abajo?",
+    "¡Llegó antes del salto!",
+    "¡Esperé demasiado!",
+    "¡Apenas doblé las rodillas!",
+    "¡No despegaron mis zapatos!",
+    "¡Ya no llego a saltar!",
+    "¡Aún estaba contando!",
+    "¡Iba a pulsar!"
   ],
   "early": [
     "¡Pero si aún queda caída!",
@@ -89,7 +136,14 @@
     "¡Debí esperar un poco más!",
     "¡Demasiado pronto! ¡Se me fueron los pies!",
     "¡Los números siguen bajando!",
-    "¡Si pudiera saltar otra vez!"
+    "¡Si pudiera saltar otra vez!",
+    "¡Dos tiempos antes!",
+    "¡Salté antes de llegar!",
+    "¡Me precipité!",
+    "¡Ahora veo el suelo!",
+    "¡Debí esperar un poco!",
+    "¡Con esa cifra era pronto!",
+    "¡Mis pies se adelantaron!"
   ],
   "returnFall": [
     "¡Espera, que vuelvo a caer!",
@@ -97,7 +151,13 @@
     "¡El suelo está aún más lejos!",
     "¡Qué rápido es¦ el viaje de vuelta!",
     "¿Subí tanto¦ para acabar en el suelo?",
-    "¡Ahí viene el suelo otra vez!"
+    "¡Ahí viene el suelo otra vez!",
+    "¡Bajo demasiado rápido!",
+    "¡Ahora veo el suelo desde arriba!",
+    "¡La vuelta también es caída!",
+    "¡Ahí está mi agujero!",
+    "¡Todo lo que subí lo bajo!",
+    "¿¡Ahí tengo que caer!?"
   ],
   "weak": [
     "¿Eso es todo lo que he subido?",
@@ -107,7 +167,14 @@
     "¡Me ha faltado impulso!",
     "¡Con un poco más de fuerza…!",
     "¡Un poco más alto, por favor!",
-    "¡Salté, pero sin brío!"
+    "¡Salté, pero sin brío!",
+    "¡Un último empujón!",
+    "¡Empujé y apenas subí!",
+    "¡Las suelas siguen pegadas!",
+    "¡Esa fuerza no basta!",
+    "¡Apenas me separé!",
+    "¡Más impulso, piernas!",
+    "¡Salté demasiado suave!"
   ],
   "strong": [
     "¡Demasiada fuerza, demasiada!",
@@ -117,12 +184,25 @@
     "¡No hacía falta darlo todo!",
     "¡Ya vale de subir!",
     "Un impulso más suave¦ habría bastado…",
-    "¿Puedo reducirlo¦ a la mitad ahora?"
+    "¿Puedo reducirlo¦ a la mitad ahora?",
+    "¡Qué cerca estaba el techo!",
+    "¡Me pasé con el impulso!",
+    "¡Demasiada fuerza de piernas!",
+    "¡Me sobra empuje hacia arriba!",
+    "¡No necesito tanta altura!",
+    "¡Debí saltar más suave!",
+    "¡Hola, techo!"
   ],
   "impact": [
     "¡Aguanta…!",
     "¡Que resista, por favor!",
     "¡Eh, ese temblor…!",
-    "Déjame tomar aire…"
+    "Déjame tomar aire…",
+    "¡Ese ruido está aquí mismo!",
+    "¡El suelo en mi cara!",
+    "¡Tembló todo!",
+    "¡Me subió el golpe por los pies!",
+    "¡El suelo se adelantó!",
+    "¡Qué aterrizaje tan duro!"
   ]
 }

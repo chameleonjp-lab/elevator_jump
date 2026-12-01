@@ -11,7 +11,15 @@
     "Bugün eve¦ merdivenlerden gideceğim.",
     "İndim. Şimdi olağan bir şeymiş¦ gibi bakayım.",
     "Kalbim birkaç kat¦ yukarıda kaldı.",
-    "O kadar düştüm, bir çizik bile yok mu?"
+    "O kadar düştüm, bir çizik bile yok mu?",
+    "Tabanlarım bile sağlam.",
+    "Üstümü silkeleyince tamam.",
+    "İki ayağımın üstündeyim.",
+    "Sadece kartım sallanıyor.",
+    "Ağrıyan bir yer bulamadım.",
+    "İnişin sesi bile hafifti.",
+    "Bağcıklarım çözülmemiş.",
+    "Bozuk paralar da kurtuldu."
   ],
   "mild": [
     "Ah! Yok, azıcık.",
@@ -23,7 +31,13 @@
     "Sadece bir sıyrık. Çok şükür.",
     "Acıyor, evet. Azıcık.",
     "İyiyim derken sesim çatladı.",
-    "Yarın duşta biraz yakacak."
+    "Yarın duşta biraz yakacak.",
+    "Hafif çarptım. Yürürüm.",
+    "Yenim sürtünce acıyor.",
+    "Yarın ufak bir morluk olur.",
+    "Yüzümü biraz buruşturdum.",
+    "Bir yara bandı yeter.",
+    "Dokunmazsam iyi."
   ],
   "moderate": [
     "Of… kalkmadan bir soluklanayım.",
@@ -33,7 +47,13 @@
     "Nefes ver. İşte böyle.",
     "Neremi çarptım, bir bakayım.",
     "Dur. Zemin hâlâ sallanıyor gibi.",
-    "Bugün koşmamı isteme lütfen."
+    "Bugün koşmamı isteme lütfen.",
+    "İlk adımı yavaş atayım.",
+    "Şimdilik yer sandalyem olsun.",
+    "Yanıtlamadan soluklanayım.",
+    "Kalktım ama sızlıyor.",
+    "Bugün kısa yoldan giderim.",
+    "Sarsıntıyı hâlâ hissediyorum."
   ],
   "severe": [
     "Lütfen biraz burada kalayım.",
@@ -41,7 +61,12 @@
     "Kalkmak bile başlı başına iş.",
     "Sonra kıpırdarım. Şimdi böyle kalayım.",
     "Henüz iyiyim diyemem.",
-    "Konuşmak bile zor geliyor."
+    "Konuşmak bile zor geliyor.",
+    "Biraz yanımda kal.",
+    "Sonra anlatırsın.",
+    "Duyuyorum. Hareket beklesin.",
+    "Biraz dinleneyim.",
+    "Tutamak uzakta kaldı."
   ],
   "critical": [
     "Duyuyorum… yanımda kal.",
@@ -49,7 +74,11 @@
     "Ben… buradayım.",
     "Tek kelime… yardım.",
     "Gözlerim… açık.",
-    "Pardon… sesim çıkmıyor."
+    "Pardon… sesim çıkmıyor.",
+    "…Elimi tut.",
+    "…Gözkapaklarım ağır.",
+    "…Sesini duydum.",
+    "…Adımı yine söyle."
   ],
   "roof": [
     "Asansörü az önce¦ yukarıdan gördüm.",
@@ -59,7 +88,12 @@
     "Yukarıda da çıkış varmış demek.",
     "Tavanın ötesi¦ birden sessizleşti.",
     "Yukarı çıkmak derken¦ bunu kastetmemiştim.",
-    "Yine zemindeyim. Artık yukarı bakmayacağım."
+    "Yine zemindeyim. Artık yukarı bakmayacağım.",
+    "Tavanda tam boyum kadar delik.",
+    "Çatıdan geri geldim.",
+    "Kabinin yukarıdan görünüşü küçücük.",
+    "Dönüşte tavandan geçtim.",
+    "O deliğin tamiri kaça çıkar?"
   ],
   "allClear": [
     "Dokuz. Artık düğmeyi bırakabilirim.",
@@ -69,7 +103,13 @@
     "Sıradaki kat… yok ya, bitti.",
     "Dokuz yolculuk için birden: eve geldim!",
     "Yarın merdiven. Dokuz sebebim var.",
-    "Sonuna geldim. Bugünlük bu kadar!"
+    "Sonuna geldim. Bugünlük bu kadar!",
+    "Dokuzuncu iniş tamam.",
+    "Bütün katları aştım.",
+    "Dokuzunun nefesini birden verdim.",
+    "En güzeli son kattı.",
+    "Gerçekten son durak burası.",
+    "Artık kat saymak yok."
   ],
   "noJump": [
     "Ne, zemin geldi mi?!",
@@ -79,7 +119,14 @@
     "Ayaklarım hâlâ yerde…!",
     "Daha “hazır” demiştim?!",
     "Bir an daha bekle…!",
-    "Gözümü kırptım, zemin kat mı oldu?!"
+    "Gözümü kırptım, zemin kat mı oldu?!",
+    "Sıçrayamadan çarptık!",
+    "İşareti çok bekledim!",
+    "Dizlerimi yeni bükmüştüm!",
+    "Ayakkabılarım kalkmadı!",
+    "Artık sıçramak için geç!",
+    "Ben sayarken varmışız!",
+    "Tam basacaktım!"
   ],
   "early": [
     "Aşağıda daha çok yol var!",
@@ -89,7 +136,14 @@
     "Biraz daha beklemeliydim!",
     "Erken! Ayaklarım önce davrandı!",
     "Sayılar hâlâ düşüyor…!",
-    "Bir kez daha zıplayabilsem!"
+    "Bir kez daha zıplayabilsem!",
+    "İki vuruş erken!",
+    "Zemin gelmeden sıçradım!",
+    "Acele ettim!",
+    "Zemini şimdi gördüm!",
+    "Bir vuruş daha bekleseydim!",
+    "O sayıda çok erkendi!",
+    "Ayaklarım işareti geçti!"
   ],
   "returnFall": [
     "Dur, yine mi düşüyorum?!",
@@ -97,7 +151,13 @@
     "Zemin şimdi daha da uzakta!",
     "Dönüş yolu çok hızlıymış!",
     "Onca yükseldim, yine mi zemine?!",
-    "Eyvah, zemin yine yaklaşıyor!"
+    "Eyvah, zemin yine yaklaşıyor!",
+    "Dönüş çok hızlı!",
+    "Şimdi zemini yukarıdan görüyorum!",
+    "Dönüş de düşüşmüş!",
+    "Açtığım delik orada!",
+    "Çıktığım kadar iniyorum!",
+    "Oraya mı ineceğim?!"
   ],
   "weak": [
     "Bu kadar mı yükselebildim?!",
@@ -107,7 +167,14 @@
     "İtişim zayıf kaldı!",
     "Biraz daha gücüm olsaydı…!",
     "Lütfen, biraz daha yükseğe!",
-    "Zıpladım ama güç yetmedi!"
+    "Zıpladım ama güç yetmedi!",
+    "Biraz daha itebilsem!",
+    "İttim ama kalkamadım!",
+    "Tabanlarım hâlâ zemine yakın!",
+    "Bu güç yetmez!",
+    "Ancak azıcık yükseldim!",
+    "Biraz daha güç, bacaklarım!",
+    "Çok hafif sıçradım!"
   ],
   "strong": [
     "Çok güçlü, fazla güçlü!",
@@ -117,12 +184,25 @@
     "Tüm gücümle itmesem de olurmuş!",
     "Yeter artık bu yükseklik!",
     "Daha hafif itmeliydim…!",
-    "Şimdi gücü yarıya¦ indiremez miyim?!"
+    "Şimdi gücü yarıya¦ indiremez miyim?!",
+    "Tavan bu kadar yakın mıydı?!",
+    "Sıçrayışı abarttım!",
+    "Bacaklarıma fazla yüklendim!",
+    "Yukarıya fazla hız kaldı!",
+    "Bu kadar yükseklik gerekmez!",
+    "Daha hafif sıçramalıydım!",
+    "Merhaba tavan!"
   ],
   "impact": [
     "Eyvah, dayan…!",
     "Ne olur dayan!",
     "Hey, bu sarsıntı…!",
-    "Bir soluk almama izin ver…!"
+    "Bir soluk almama izin ver…!",
+    "O ses fazla yakın!",
+    "Zemin burnumun dibinde!",
+    "Her şey sallandı!",
+    "Darbe ayağımdan geldi!",
+    "Zemin benden önce vardı!",
+    "Çok sert indim!"
   ]
 }

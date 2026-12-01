@@ -73,6 +73,7 @@ import {
   type FallCatalog,
 } from "./game/fall-dialogue";
 import {
+  type Shape,
   fallShapes,
   resultShapes,
   paintBalloon,
@@ -581,51 +582,35 @@ function updateFlightDisplay() {
   if (!speech || !altitude) return;
   const intro = screen === "live" && introSeconds > 0;
   const age = shown.jumpTick === null ? Infinity : shown.tick - shown.jumpTick;
-  const selected = recording.fallLine;
-  const falling = shown.jumpTick === null && shown.cabinY > 0;
-  const line = intro
-    ? "stoppedLine"
-    : age < HZ
-      ? "jumpLine"
-      : !falling
-        ? ""
-        : shown.tick < 0.7 * HZ
-          ? "fallLine"
-          : selected && fallCatalog
-            ? "fallRemark"
-            : shown.tick < 5 * HZ
-              ? "fallLine"
-              : "";
-  if (speech.dataset.line !== line) {
+  const falling = !intro && shown.jumpTick === null && shown.cabinY > 0;
+  const cue = falling ? recording.fallCueAt(shown.tick) : undefined;
+  const phrase = cue && fallCatalog?.[cue.mood]?.[cue.index];
+  let line = "", text = "";
+  let shape: Shape = "wavering";
+  if (intro) {
+    line = "stoppedLine";
+    text = t(line);
+  } else if (age < HZ) {
+    line = "jumpLine";
+    text = t(line);
+    shape = "angular";
+  } else if (falling && (phrase || shown.tick < 3 * HZ)) {
+    line = cue?.mood === "opening" || !phrase ? "fallLine" : "fallRemark";
+    text = phrase || t("fallLine");
+    shape = cue && cue.mood !== "opening" ? fallShapes[cue.mood] : "round";
+  }
+  if (speech.dataset.line !== line || speech.dataset.phrase !== text) {
     if (screen === "live") stopFallVoice();
     speech.dataset.line = line;
+    speech.dataset.phrase = text;
     speech.hidden = !line;
-    if (line === "fallRemark" && selected && fallCatalog) {
-      const phrase = fallCatalog[selected.mood][selected.index];
-      paintBalloon(speech, phrase, fallShapes[selected.mood]);
-      if (
-        screen === "live" &&
-        settings.sound &&
-        settings.volume &&
-        !paused &&
-        !document.hidden
-      ) {
-        const voice = localVoice(settings.lang);
-        if (voice) {
-          speakLine(spokenText(phrase), voice, settings.volume);
-          fallSpoken = true;
-        }
+    if (text) paintBalloon(speech, text, shape);
+    if (phrase && screen === "live" && settings.sound && settings.volume && !paused && !document.hidden) {
+      const voice = localVoice(settings.lang);
+      if (voice) {
+        speakLine(spokenText(phrase), voice, settings.volume);
+        fallSpoken = true;
       }
-    } else if (line) {
-      paintBalloon(
-        speech,
-        t(line),
-        line === "fallLine"
-          ? "burst"
-          : line === "jumpLine"
-            ? "angular"
-            : "wavering",
-      );
     }
   }
   const hero = shown.people[0];
@@ -1145,12 +1130,12 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
+  shown = simulation.frame();
   recording = new Recording(
     planCabinPower(run.seed, trial.stage, run.mode),
-    pickFall(),
+    pickFall(shown.stopTick),
   );
   recording.sample(simulation);
-  shown = simulation.frame();
   debt = 0;
   introSeconds = 1;
   shown.people[0].load = Math.min(1, preparationTick / 60);
@@ -1643,7 +1628,7 @@ document.addEventListener("click", (e) => {
           const saved = {
             version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt, finishedRunId,
             motionTick: recording.frames[0]?.motionTick ?? 0,
-            power: recording.power, fallLine: recording.fallLine,
+            power: recording.power, fallCues: recording.fallCues,
           };
           try {
             history.replaceState({ ...history.state, elevatorShare: saved }, "");
@@ -2185,7 +2170,7 @@ function restoreSharedResult() {
   const restored: Run = saved.run;
   const rehearsal: Run | undefined = saved.practice;
   const row = (rehearsal ?? restored).history.at(-1);
-  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallLine);
+  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallCues ?? saved.fallLine);
   run = restored;
   practice = rehearsal;
   lastFinished = !practice && row ? recording : undefined;

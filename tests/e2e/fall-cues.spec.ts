@@ -1,3 +1,4 @@
+import japaneseFall from "../../src/i18n/fall/ja.json" with { type: "json" };
 import { chooseCondition } from "./experiment";
 import { test, expect, type Page } from "@playwright/test";
 test.beforeEach(async ({page}) => {
@@ -24,14 +25,13 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.clock.runFor(16); // first painted live frame
 }
 
-test("one-second warning, blocked repeat input, scream and random fall dialogue and exterior flight", async ({
+test("one-second warning, blocked repeat input, timed opening and random fall dialogue and exterior flight", async ({
   page,
 }, info) => {
   await prepare(page, 103, "3569");
   const speech = page.locator("#speech"),
     jump = page.locator("#jump");
   await expect(speech).toHaveText("エレベーター止まった...？?");
-  const warningFont = await speech.evaluate((el) => getComputedStyle(el).fontFamily);
   await expect(jump).toBeDisabled();
   await page.keyboard.press("Space");
   await jump.dispatchEvent("pointerdown", {
@@ -49,33 +49,30 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   await page.locator("#resume").evaluate((el: HTMLButtonElement) => el.click());
   await page.clock.fastForward(80);
   await expect(jump).toBeEnabled();
-  await expect(speech).toHaveText("うわぁぁあああ！！");
+  const opening = await speech.textContent();
+  expect(japaneseFall.opening).toContain(opening);
   await expect(page.locator(".floor-display")).toHaveClass(/falling/);
   const box = (await jump.boundingBox())!;
   expect(
     Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2),
   ).toBeLessThan(2);
   expect(box.height).toBeGreaterThanOrEqual(60);
-  await expect(speech).toHaveAttribute("data-shape", "burst");
-  const screamSize = await speech.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(screamSize).toBeGreaterThanOrEqual(24);
-  await expect(speech).not.toHaveCSS("font-family", warningFont);
-  await expect(speech).toHaveCSS("font-weight", "900");
-  await page.clock.fastForward(1000);
-  await expect(speech).toHaveAttribute("data-line", "fallRemark");
-  const remark = await speech.textContent();
-  expect(remark?.length).toBeGreaterThan(0);
-  await page.clock.fastForward(1850);
+  await expect(speech).toHaveAttribute("data-shape", "round");
+  await page.clock.fastForward(2850);
+  await expect(speech).toHaveText(opening!);
   await expect(page.locator(".floor-display")).toHaveClass(/falling/);
   await page.clock.fastForward(250);
   await expect(page.locator(".floor-display")).not.toHaveClass(/falling/);
+  await expect(speech).toHaveAttribute("data-line", "fallRemark");
+  const remark = await speech.textContent();
+  expect(remark).toBeTruthy();
+  expect(remark).not.toBe(opening);
   await page.clock.fastForward(1950);
   await expect(speech).toHaveText(remark!);
   await page.keyboard.press("Space");
   await expect(speech).toHaveText("そりゃっ！");
   const jumpSize = await speech.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(jumpSize).toBeGreaterThanOrEqual(18);
-  expect(jumpSize).toBeLessThan(screamSize);
   await page.keyboard.press("Space");
   await page.clock.fastForward(200);
   await expect(page.locator("#altitude")).toBeVisible();
@@ -98,8 +95,35 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   await expect(page.locator("#ui")).toContainText("天井突破");
   await page.locator("#watch").evaluate((el: HTMLButtonElement) => el.click());
   await page.clock.fastForward(1200);
+  await expect(speech).toHaveText(opening!);
+  await page.clock.fastForward(2000);
   await expect(speech).toHaveText(remark!);
   await expect(speech).toHaveAttribute("data-line", "fallRemark");
+});
+
+test("a long fall shows one remark every three playing seconds and pauses the countdown", async ({ page }) => {
+  await prepare(page, 200, "0");
+  const speech = page.locator("#speech");
+  await page.clock.fastForward(1100); // Finish the warning without consuming the playable fall.
+  const opening = await speech.textContent();
+  expect(japaneseFall.opening).toContain(opening);
+  const seen = new Set([opening]);
+  for (let i = 0; i < 3; i++) {
+    const current = await speech.textContent();
+    await page.clock.fastForward(2800);
+    await expect(speech).toHaveText(current!);
+    if (i === 1) {
+      await page.locator("#pause").evaluate((el: HTMLButtonElement) => el.click());
+      await page.clock.fastForward(4000);
+      await expect(speech).toHaveText(current!);
+      await page.locator("#resume").evaluate((el: HTMLButtonElement) => el.click());
+    }
+    await page.clock.fastForward(240);
+    await expect(speech).toHaveAttribute("data-line", "fallRemark");
+    await expect(speech).not.toHaveText(current!);
+    seen.add(await speech.textContent());
+  }
+  expect(seen.size).toBe(4);
 });
 
 for (const kg of ["0", "20394"]) {

@@ -11,7 +11,15 @@
     "Heute nehme ich die Treppe¦ nach Hause.",
     "Gelandet. Jetzt ganz normal gucken.",
     "Mein Herz ist noch¦ ein paar Etagen höher.",
-    "So ein Sturz¦ und nicht mal ein Kratzer?"
+    "So ein Sturz¦ und nicht mal ein Kratzer?",
+    "Selbst die Sohlen sind heil.",
+    "Abklopfen und fertig.",
+    "Ich stehe auf beiden Füßen.",
+    "Nur der Ausweis pendelt noch.",
+    "Nirgendwo tut’s weh.",
+    "Sogar die Landung klang sanft.",
+    "Die Schnürsenkel sind noch zu.",
+    "Das Kleingeld ist auch heil."
   ],
   "mild": [
     "Aua! Ach, nur ein bisschen.",
@@ -23,7 +31,13 @@
     "Nur eine Schramme. Zum Glück.",
     "Ja, es tut weh. Ein kleines bisschen.",
     "Bei „mir geht's gut“¦ kippte mir die Stimme weg.",
-    "Das wird morgen¦ unter der Dusche brennen."
+    "Das wird morgen¦ unter der Dusche brennen.",
+    "Ein Stoß. Gehen geht.",
+    "Der Ärmel reibt an der Stelle.",
+    "Morgen ein kleiner blauer Fleck.",
+    "Nur kurz das Gesicht verzogen.",
+    "Ein Pflaster reicht wohl.",
+    "Lieber nicht anfassen."
   ],
   "moderate": [
     "Uff. Erst mal durchatmen, dann aufstehen.",
@@ -33,7 +47,13 @@
     "Ausatmen. So geht's.",
     "Mal sehen, wo ich mich gestoßen habe.",
     "Moment. Der Boden wackelt¦ für mich immer noch.",
-    "Bitte lass mich heute¦ nicht mehr rennen."
+    "Bitte lass mich heute¦ nicht mehr rennen.",
+    "Den ersten Schritt langsam.",
+    "Der Boden ist jetzt mein Stuhl.",
+    "Erst Luft holen, dann antworten.",
+    "Ich stehe, aber es zieht.",
+    "Heute nehme ich den kurzen Weg.",
+    "Den Ruck spüre ich noch."
   ],
   "severe": [
     "Lass mich bitte noch¦ ein bisschen hier.",
@@ -41,7 +61,12 @@
     "Allein das Aufstehen¦ wird schon anstrengend.",
     "Ich bewege mich später. Jetzt bleibe ich so.",
     "„Alles gut“¦ bringe ich noch nicht raus.",
-    "Sogar Reden kostet Kraft."
+    "Sogar Reden kostet Kraft.",
+    "Bleib kurz bei mir.",
+    "Erzähl es mir später.",
+    "Ich höre dich. Aufstehen kann warten.",
+    "Lass mich etwas ruhen.",
+    "Das Geländer wirkt weit weg."
   ],
   "critical": [
     "Ich höre dich… bleib da.",
@@ -49,7 +74,11 @@
     "Ich bin… hier.",
     "Nur ein Wort… Hilfe.",
     "Meine Augen… sind offen.",
-    "Sorry… lauter geht's nicht."
+    "Sorry… lauter geht's nicht.",
+    "…Halt meine Hand.",
+    "…Schwere Augenlider.",
+    "…Ich hab dich gehört.",
+    "…Sag meinen Namen noch mal."
   ],
   "roof": [
     "Ich hab den Aufzug gerade¦ von oben gesehen.",
@@ -59,7 +88,12 @@
     "Oben gibt's also auch¦ einen Ausgang.",
     "Hinter dem Dach¦ war es plötzlich ganz still.",
     "So war „nach oben“¦ nicht gemeint.",
-    "Wieder Boden. Hochsehen reicht für heute."
+    "Wieder Boden. Hochsehen reicht für heute.",
+    "Ein Loch genau in meiner Größe.",
+    "Zurück, übers Dach.",
+    "Von oben ist die Kabine klein.",
+    "Durch die Decke wieder rein.",
+    "Was kostet wohl das Loch?"
   ],
   "allClear": [
     "Neun. Jetzt darf ich¦ den Knopf loslassen.",
@@ -69,7 +103,13 @@
     "Nächste Etage… ach, das war die letzte.",
     "Ein „bin wieder da!“¦ für alle neun Fahrten.",
     "Morgen nehme ich die Treppe. Aus neun Gründen.",
-    "Bis zum Ende geschafft. Feierabend!"
+    "Bis zum Ende geschafft. Feierabend!",
+    "Neunte Landung geschafft.",
+    "Alle Etagen überstanden.",
+    "Einmal für neun ausgeatmet.",
+    "Die letzte Etage war die schönste.",
+    "Das ist wirklich Endstation.",
+    "Endlich keine Etagen mehr zählen."
   ],
   "noJump": [
     "Was, schon der Boden?!",
@@ -79,7 +119,14 @@
     "Meine Füße sind noch¦ auf dem Boden…!",
     "Ich war doch erst¦ bei „auf die Plätze“?!",
     "Nur noch einen Augenblick…!",
-    "Einmal geblinzelt¦ und schon Erdgeschoss?!"
+    "Einmal geblinzelt¦ und schon Erdgeschoss?!",
+    "Aufprall vor dem Absprung!",
+    "Zu lang gewartet!",
+    "Ich ging erst in die Knie!",
+    "Meine Schuhe blieben unten!",
+    "Jetzt ist es zu spät!",
+    "Ich war noch beim Zählen!",
+    "Ich wollte gerade drücken!"
   ],
   "early": [
     "Da ist ja noch so viel Luft!",
@@ -89,7 +136,14 @@
     "Ich hätte noch kurz¦ warten sollen!",
     "Zu früh! Meine Füße waren schneller!",
     "Die Zahlen laufen noch runter…!",
-    "Wenn ich noch einmal¦ springen könnte!"
+    "Wenn ich noch einmal¦ springen könnte!",
+    "Zwei Schläge zu früh!",
+    "Vor dem Boden abgesprungen!",
+    "Ich war zu voreilig!",
+    "Jetzt erst sehe ich den Boden!",
+    "Ein bisschen länger warten!",
+    "Bei der Zahl war’s zu früh!",
+    "Meine Füße waren schneller als das Signal!"
   ],
   "returnFall": [
     "Moment, ich falle schon wieder?!",
@@ -97,7 +151,13 @@
     "Der Boden ist ja¦ noch weiter weg!",
     "Ganz schön schnell, diese Rückfahrt!",
     "So hoch rauf, nur um den Boden zu treffen?!",
-    "Da kommt der Boden schon wieder!"
+    "Da kommt der Boden schon wieder!",
+    "Viel zu schnell zurück!",
+    "Jetzt sehe ich den Boden von oben!",
+    "Auch der Rückweg ist ein Sturz!",
+    "Da ist mein Loch!",
+    "So weit wieder runter!",
+    "Da soll ich landen?!"
   ],
   "weak": [
     "Höher komme ich nicht?!",
@@ -107,7 +167,14 @@
     "Zu wenig Kraft beim Absprung!",
     "Mit etwas mehr Sprungkraft…!",
     "Bitte noch ein Stück höher!",
-    "Gesprungen bin ich, aber ohne Schwung!"
+    "Gesprungen bin ich, aber ohne Schwung!",
+    "Noch ein bisschen Schub!",
+    "Abgedrückt, kaum abgehoben!",
+    "Die Sohlen sind noch am Boden!",
+    "Die Kraft reicht nicht!",
+    "Kaum Luft unterm Schuh!",
+    "Mehr Schwung, Beine!",
+    "Zu sachte gesprungen!"
   ],
   "strong": [
     "Zu stark, viel zu stark!",
@@ -117,12 +184,25 @@
     "Volle Kraft¦ war wohl übertrieben!",
     "Hoch genug, wirklich!",
     "Ein sanfterer Absprung¦ hätte gereicht…!",
-    "Kann ich die Kraft¦ jetzt noch halbieren?!"
+    "Kann ich die Kraft¦ jetzt noch halbieren?!",
+    "War die Decke so nah?!",
+    "Zu viel Schwung genommen!",
+    "Zu viel Kraft in den Beinen!",
+    "Zu viel Auftrieb übrig!",
+    "So hoch muss ich nicht!",
+    "Sanfter hätte gereicht!",
+    "Hallo, Decke!"
   ],
   "impact": [
     "Oha, durchhalten…!",
     "Bitte, halt durch!",
     "He, dieses Rütteln…!",
-    "Nur einmal Luft holen…!"
+    "Nur einmal Luft holen…!",
+    "Das klingt viel zu nah!",
+    "Der Boden direkt vorm Gesicht!",
+    "Alles hat gewackelt!",
+    "Der Stoß kam durch die Füße!",
+    "Der Boden war schneller!",
+    "Viel zu hart gelandet!"
   ]
 }

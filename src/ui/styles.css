@@ -824,7 +824,6 @@ dialog .section-title .icon { flex: none; }
 .speech-copy { text-wrap: balance; line-break: strict; overflow-wrap: normal; hyphens: none; }
 .speech-phrase { display: inline-block; max-width: 100%; vertical-align: top; }
 .speech-phrase:lang(ko) { word-break: keep-all; }
-#speech[data-line="fallLine"] { font-size: clamp(1.5rem, 6.5vmin, 2.25rem); }
 @media (orientation: landscape) and (max-height: 500px) {
   #speech:is([data-line="fallLine"], [data-line="stoppedLine"]) {
     top: max(4px, env(safe-area-inset-top)); max-width: 52%;
