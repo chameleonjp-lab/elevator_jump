@@ -58,7 +58,6 @@ import {
   previousBest,
   recordLocal,
   gameHistory,
-  recordHistory,
 } from "./storage/settings";
 import {
   recordRunStart,
@@ -155,6 +154,7 @@ let lastTime = 0,
   replayTick = 0,
   replaySpeed = 1,
   replayPlaying = false,
+  finishedRunId: string | undefined,
   best = 0,
   newBest = false,
   receipt = "",
@@ -170,6 +170,8 @@ const save = () => {
   write("settings", settings);
   audio.enabled = settings.sound;
   audio.volume = sceneVolume(screen);
+  if (screen === "attempt")
+    resultSpeech.setVolume(settings.sound ? sceneVolume(screen) : 0);
 };
 audio.enabled = settings.sound;
 audio.volume = sceneVolume(screen);
@@ -293,7 +295,9 @@ function dialog(title: string, content: string) {
 function navigate(next: Screen) {
   const checkpoint = history.state?.elevatorShare;
   if (checkpoint && checkpoint.screen !== next) {
-    if (checkpoint.tabKey) sessionStorage.removeItem(checkpoint.tabKey);
+    if (checkpoint.tabKey) {
+      try { sessionStorage.removeItem(checkpoint.tabKey); } catch { /* Storage may now be disabled. */ }
+    }
     const { elevatorShare, ...state } = history.state;
     history.replaceState(state, "");
   }
@@ -355,6 +359,16 @@ function readExperiment(): Experiment | null {
     return null;
   }
   return e;
+}
+function updateExperiment(next: Experiment) {
+  if (!run || !changeExperiment(run, next)) return false;
+  const draftForce = input("force").value;
+  experiment = next;
+  prepare();
+  input("force").value = draftForce;
+  input("forceRange").value = String(sliderPosition(readKg(draftForce) || 0));
+  updateEffective();
+  return true;
 }
 function showExperiment() {
   const e = screen === "home" ? experiment : run!.experiment;
@@ -907,6 +921,7 @@ function render() {
         ? "<strong>" + t("unscathed") + "</strong>"
         : "") +
       '<div class="actions">' +
+      (recording.frames.length ? btn("watch", "replay") : "") +
       button("history", t("history") + " (" + gameHistory().length + ")", "ghost") +
       (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal")
         ? btn("showTop", "top30", "ghost")
@@ -1208,7 +1223,7 @@ function step() {
     });
     if (!practice) {
       lastFinished = recording;
-      if (r.endReason) recordHistory(r);
+      if (r.endReason) saveFinishedRun(r);
     }
     if (r.retiring) {
       summary();
@@ -1248,8 +1263,7 @@ function summary() {
     shown = recording.frames.at(-1)!;
     camera = 0;
   }
-  newBest = r.mode !== "experiment" && r.score > previousBest(r);
-  best = recordLocal(r);
+  saveFinishedRun(r);
   audio.volume = sceneVolume("summary");
   audio.summaryResult(
     r.endReason,
@@ -1257,10 +1271,16 @@ function summary() {
     newBest,
   );
   navigate("summary");
+}
+function saveFinishedRun(r: Run) {
+  if (!r.endReason || finishedRunId === r.id) return;
+  finishedRunId = r.id;
+  newBest = r.mode !== "experiment" && r.score > previousBest(r);
+  best = recordLocal(r);
   if (r.mode !== "experiment")
     void submitRunResult(r)
       .then((res) => {
-        if (r !== run || screen !== "summary") return;
+        if (r !== run) return;
         receipt =
           res.status === "ineligible" || res.status === "unavailable"
             ? ""
@@ -1368,6 +1388,7 @@ function tick(now: number) {
 }
 function freeze() {
   paused = true;
+  resultSpeech.stop();
   stopFallVoice();
   activePointer = null;
   audio.stop();
@@ -1530,15 +1551,8 @@ document.addEventListener("click", (e) => {
   }
   if (el.dataset.condition && screen === "prepare" && run?.mode === "experiment") {
     const field = el.dataset.condition === "expFloor" ? "floor" : "count";
-    const draftForce = input("force").value;
     openConditionPicker(el as HTMLButtonElement, t, value => {
-      const next = { ...run!.experiment, [field]: value };
-      if (!changeExperiment(run!, next)) return;
-      experiment = next;
-      prepare();
-      input("force").value = draftForce;
-      input("forceRange").value = String(sliderPosition(readKg(draftForce) || 0));
-      updateEffective();
+      updateExperiment({ ...run!.experiment, [field]: value });
     });
     return;
   }
@@ -1575,7 +1589,7 @@ document.addEventListener("click", (e) => {
           // Associate this snapshot with this exact history entry, so a fresh
           // visit to the game never resumes an older result or starts a run.
           const saved = {
-            version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt,
+            version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt, finishedRunId,
             motionTick: recording.frames[0]?.motionTick ?? 0,
             power: recording.power, fallLine: recording.fallLine,
           };
@@ -1587,11 +1601,30 @@ document.addEventListener("click", (e) => {
             try {
               sessionStorage.setItem(tabKey, JSON.stringify(saved));
               history.replaceState({ ...history.state, elevatorShare: { screen, tabKey } }, "");
-            } catch { /* The same-tab composer also works with storage disabled. */ }
+            } catch {
+              dialog(t("share"), `<p>${esc(t("shareFail"))}</p><textarea id="shareText" readonly aria-label="${esc(t("share"))}">${esc(url.searchParams.get("text"))}</textarea>
+                ${btn("copyShare", "copy")}<a class="button" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(t("share"))}</a>`);
+              modal.querySelector("textarea")!.select();
+              break;
+            }
           }
         }
         window.location.assign(url.href);
       }
+      break;
+    }
+    case "copyShare": {
+      const field = get<HTMLTextAreaElement>("shareText")!;
+      field.select();
+      const copied = () => { el.textContent = t("copied"); };
+      const copySelection = () => {
+        field.focus();
+        field.select();
+        if (document.execCommand("copy")) copied();
+      };
+      if (navigator.clipboard)
+        void navigator.clipboard.writeText(field.value).then(copied, copySelection);
+      else copySelection();
       break;
     }
     case "guide":
@@ -1684,12 +1717,7 @@ document.addEventListener("click", (e) => {
       const e = readExperiment();
       if (!e) break;
       if (screen === "prepare" && run) {
-        if (!changeExperiment(run, e)) {
-          get("expError")!.textContent = t("invalid");
-          break;
-        }
-        experiment = e;
-        prepare();
+        if (!updateExperiment(e)) get("expError")!.textContent = t("invalid");
       } else {
         experiment = e;
         close();
@@ -1950,12 +1978,20 @@ document.addEventListener("keydown", (e) => {
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
-    (e.target as Element).closest("dialog, [data-condition]") ||
+    (e.target as Element).closest("dialog") ||
     modal.open ||
     paused
   )
     return;
   const target = e.target as HTMLElement;
+  if (e.key === "Escape" && screen !== "home" && screen !== "summary") {
+    e.preventDefault();
+    pauseGame();
+    return;
+  }
+  const jumpOnKeyDown = screen === "live" && target.id === "jump" && e.code === "Space";
+  if (!jumpOnKeyDown && (e.key === "Enter" || e.code === "Space") &&
+      target.closest("button,a[href],summary")) return;
   const seekShortcut = screen === "replay" && target.id === "seek" &&
     (e.code === "Space" || e.key === "ArrowLeft" || e.key === "ArrowRight");
   const field = target.closest("input,textarea,select,[contenteditable=true]");
@@ -1980,9 +2016,7 @@ document.addEventListener("keydown", (e) => {
     shown = recording.at(replayTick);
     input("seek").value = String(replayTick);
     draw();
-  } else if (e.key === "Escape" && !["home", "summary"].includes(screen))
-    pauseGame();
-  else if (e.key === "Enter" && screen === "prepare") drop();
+  } else if (e.key === "Enter" && screen === "prepare") drop();
   else if (e.key === "Enter" && ["summary", "attempt"].includes(screen))
     get(screen === "summary" ? "again" : "advance")?.click();
   else if (
@@ -1990,14 +2024,7 @@ document.addEventListener("keydown", (e) => {
     ["summary", "attempt"].includes(screen) &&
     recording.frames.length
   ) {
-    if (screen === "summary") {
-      replayOrigin = "summary";
-      replayTick = 0;
-      replaySpeed = 1;
-      replayPlaying = true;
-      shown = recording.at(0);
-      navigate("replay");
-    } else get("watch")?.click();
+    get("watch")?.click();
   } else return;
   e.preventDefault();
 });
@@ -2113,6 +2140,8 @@ function restoreSharedResult() {
   best = saved.best;
   newBest = saved.newBest;
   receipt = saved.receipt;
+  // Older summaries were saved before display and must only be read on return.
+  finishedRunId = saved.screen === "summary" ? restored.id : saved.finishedRunId;
   shown = recording.frames.at(-1) ?? preview(currentStage(), restored.entry);
   navigate(saved.screen);
   if (saved.screen === "attempt") showResultLine(false);

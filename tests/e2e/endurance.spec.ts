@@ -1,5 +1,5 @@
 import { chooseCondition } from "./experiment";
-import { jumpAtRelease } from "./jump";
+import { jumpAtReleaseAndSkip } from "./jump";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({page}) => {
   await page.addInitScript(() => {
@@ -27,14 +27,12 @@ test(
     await page.locator("#saveExperiment").click();
     await page.locator("#force").fill("2243");
     for (let i = 0; i < 10; i++) {
-      await jumpAtRelease(page);
-      await page.locator("#skip").click();
+      await jumpAtReleaseAndSkip(page);
       if (i === 0) {
         for (let extra = 0; extra < 3; extra++) {
           await expect(page.locator(".trial-title")).toContainText("失敗");
           await page.locator("#advance").click();
-          await jumpAtRelease(page);
-          await page.locator("#skip").click();
+          await jumpAtReleaseAndSkip(page);
         }
       }
       await page.locator("#endExperiment").click();

@@ -21,8 +21,12 @@ test("desktop mouse pause and resume keep Space assigned to the jump", async ({
   await page.locator("#pause").click();
   await page.locator("#resume").click();
   await expect(page.locator("#jump")).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(page.locator("#skip")).toBeVisible();
+  await page.keyboard.down("Space");
+  try {
+    expect(await page.locator("#skip").isVisible()).toBe(true);
+  } finally {
+    await page.keyboard.up("Space");
+  }
   await page.locator("#skip").evaluate((el: HTMLButtonElement) => el.click());
   for (let i = 0; i < 100 && !(await page.locator("#advance").count()); i++)
     await page.clock.fastForward(32);

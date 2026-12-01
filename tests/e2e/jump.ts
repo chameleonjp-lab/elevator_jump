@@ -2,12 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 // Press on the first frame that actually presents the enabled jump control.
 // Keeping this in the browser lets a six-floor fall run at its normal speed.
-export async function jumpAtRelease(page: Page) {
+export async function jumpAtReleaseAndSkip(page: Page) {
   const drop = page.locator("#drop");
   await expect(drop).toBeEnabled();
-  await drop.evaluate(
+  const phase = await drop.evaluate(
     (button: HTMLButtonElement) =>
-      new Promise<void>((resolve, reject) => {
+      new Promise<string | null>((resolve, reject) => {
         const ui = document.querySelector("#ui")!;
         const press = () => {
           const jump = ui.querySelector<HTMLButtonElement>(
@@ -17,7 +17,15 @@ export async function jumpAtRelease(page: Page) {
           observer.disconnect();
           clearTimeout(timeout);
           jump.click();
-          resolve();
+          const phase = ui.querySelector("#phase")?.textContent ?? null;
+          const skip = ui.querySelector<HTMLButtonElement>("#skip");
+          if (!skip || skip.disabled || skip.hidden) {
+            reject(Error("The skip action was unavailable after the jump"));
+            return;
+          }
+          // A short flight can settle during the next automation round trip.
+          skip.click();
+          resolve(phase);
         };
         const observer = new MutationObserver(press);
         const timeout = window.setTimeout(() => {
@@ -34,5 +42,5 @@ export async function jumpAtRelease(page: Page) {
         press();
       }),
   );
-  await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
+  expect(phase).toBe("衝突を追跡中");
 }

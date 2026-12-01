@@ -19,7 +19,7 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await chooseCondition(page, "expCount", String(count));
   await page.locator("#saveExperiment").click();
   await page.locator("#force").fill(kg);
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await page.clock.pauseAt(new Date(+time + 600_000));
   await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
   await page.clock.runFor(16); // first painted live frame
 }
@@ -239,7 +239,7 @@ for (const [seed, occupants, factor, atGround] of [
     await expect(stat("落下速度 · 1人乗りより速い")).toHaveText(factor);
     await expect(page.locator(".stats")).toContainText("15 F");
     await expect(page.locator("#drop")).toBeEnabled();
-    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    await page.clock.pauseAt(new Date(+time + 600_000));
     await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
     await page.clock.runFor(16);
     await page.clock.fastForward(1010);
@@ -275,7 +275,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await page.locator("[data-mode=hard]").click();
   await page.locator("#startHard").click();
   await page.locator("#force").fill("1947");
-  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await page.clock.pauseAt(new Date(+time + 600_000));
   const press = (id: string) =>
     page.locator(id).evaluate((el: HTMLButtonElement) => el.click());
   const drop = async () => {
