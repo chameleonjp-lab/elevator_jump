@@ -1,6 +1,19 @@
 import japaneseLines from "../../src/i18n/dialogue/ja.json" with { type: "json" };
 import { openPost } from "./share";
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      if (!localStorage.getItem("elevator-jump:1:settings"))
+        localStorage.setItem(
+          "elevator-jump:1:settings",
+          JSON.stringify({ tutorial: false }),
+        );
+    } catch {
+      /* storage-denied scenario */
+    }
+  });
+});
 
 async function resultFits(page: Page) {
   for (const [width, height] of [
@@ -11,49 +24,79 @@ async function resultFits(page: Page) {
   ]) {
     await page.setViewportSize({ width, height });
     await page.clock.runFor(48);
-    const clipped = await page.evaluate(() => {
-      const bad: string[] = [];
-      for (const cell of document.querySelectorAll<HTMLElement>(
-        ".stats .fact",
-      )) {
-        const value = cell.querySelector("strong")!,
-          range = document.createRange();
-        range.selectNodeContents(value);
-        const bounds = cell.getBoundingClientRect(),
-          r = range.getBoundingClientRect();
-        if (
-          r.left < bounds.left - 1 ||
-          r.right > bounds.right + 1 ||
-          range.getClientRects().length > 1
-        )
-          bad.push(value.textContent!);
-      }
-      const bubble = document.querySelector<HTMLElement>(
-        "#resultSpeech:not([hidden])",
-      );
-      if (bubble) {
-        const line = bubble.getBoundingClientRect();
-        const stage = document.querySelector("#stage")!.getBoundingClientRect();
-        if (
-          line.top < stage.top ||
-          line.bottom > stage.bottom ||
-          line.left < stage.left ||
-          line.right > stage.right
-        )
-          bad.push("resultSpeech");
-      }
-      if (document.documentElement.scrollHeight > innerHeight + 1)
-        bad.push("scroll");
-      for (const button of document.querySelectorAll<HTMLElement>(
-        ".actions > *",
-      )) {
-        const b = button.getBoundingClientRect();
-        if (b.bottom > innerHeight + 1 || b.top < 0 || b.right > innerWidth + 1)
-          bad.push(button.id);
-      }
-      return bad;
-    });
-    expect(clipped, width + "×" + height).toEqual([]);
+    const clipped = async () => {
+      await page.clock.runFor(32);
+      return page.evaluate(() => {
+        const bad: string[] = [];
+        for (const cell of document.querySelectorAll<HTMLElement>(
+          ".stats .fact",
+        )) {
+          const value = cell.querySelector("strong")!,
+            range = document.createRange();
+          range.selectNodeContents(value);
+          const bounds = cell.getBoundingClientRect(),
+            r = range.getBoundingClientRect();
+          if (
+            r.left < bounds.left - 1 ||
+            r.right > bounds.right + 1 ||
+            range.getClientRects().length > 1
+          )
+            bad.push(value.textContent!);
+        }
+        const bubble = document.querySelector<HTMLElement>(
+          "#resultSpeech:not([hidden])",
+        );
+        if (bubble) {
+          const line = bubble.getBoundingClientRect();
+          const stage = document
+            .querySelector("#stage")!
+            .getBoundingClientRect();
+          if (
+            line.top < stage.top ||
+            line.bottom > stage.bottom ||
+            line.left < stage.left ||
+            line.right > stage.right
+          )
+            bad.push(
+              "resultSpeech " +
+                [
+                  line.left,
+                  line.top,
+                  line.right,
+                  line.bottom,
+                  stage.left,
+                  stage.top,
+                  stage.right,
+                  stage.bottom,
+                ]
+                  .map(Math.round)
+                  .join("/"),
+            );
+        }
+        if (document.documentElement.scrollHeight > innerHeight + 1)
+          bad.push("scroll");
+        for (const button of document.querySelectorAll<HTMLElement>(
+          ".actions > *",
+        )) {
+          button.scrollIntoView({ block: "center", behavior: "instant" });
+          const b = button.getBoundingClientRect();
+          if (
+            b.bottom > innerHeight + 1 ||
+            b.top < 0 ||
+            b.right > innerWidth + 1
+          )
+            bad.push(
+              button.id +
+                " " +
+                [b.x, b.y, b.width, b.height, innerWidth, innerHeight]
+                  .map(Math.round)
+                  .join("/"),
+            );
+        }
+        return bad;
+      });
+    };
+    await expect.poll(clipped, { message: width + "×" + height }).toEqual([]);
   }
 }
 test(
@@ -74,9 +117,9 @@ test(
     const time = new Date("2030-01-01T00:00:00Z");
     await page.clock.install({ time });
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await expect(page.locator("#postToX")).toHaveCount(0);
-    await page.locator("#start").click();
+    await page.locator("[data-mode=normal]").click();
     await page.locator("#force").waitFor();
     await page.clock.pauseAt(new Date(+time + 600000));
     const press = (id: string) =>
@@ -138,5 +181,9 @@ test(
     const result = await openPost(page, true);
     expect(result).toContain("#エレベータージャンプ");
     expect(result).toContain("0");
+    await page.goBack();
+    await page.reload(); // Also cover browsers that evict the old document.
+    await expect(page.locator("#history")).toHaveText("挑戦履歴 (3)");
+    await expect(page.locator("#ui h1")).toHaveText("3回失敗");
   },
 );

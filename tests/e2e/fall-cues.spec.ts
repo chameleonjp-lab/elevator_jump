@@ -1,18 +1,21 @@
 import { chooseCondition } from "./experiment";
 import { test, expect, type Page } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.goto("./");
-  await expect(page.locator("#start")).toHaveText("ゲームを開始");
+  await expect(page.locator("[data-mode=normal]")).toBeVisible();
   await page.locator("#settings").click();
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=experiment]").click();
-  await page.locator("#editExperiment").click();
   await chooseCondition(page, "expFloor", floor + " F");
   await chooseCondition(page, "expCount", String(count));
   await page.locator("#saveExperiment").click();
-  await page.locator("#start").click();
   await page.locator("#force").fill(kg);
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
@@ -135,14 +138,15 @@ for (const kg of ["0", "20394.32"]) {
         "color",
         "rgb(255, 115, 123)",
       );
-      const app = page.locator("#app");
-      const transform = await app.evaluate(
+      await expect(page.locator("#app")).toHaveCSS("transform", "none");
+      const view = page.locator("#view");
+      const transform = await view.evaluate(
         (el) => getComputedStyle(el).transform,
       );
       if (reduceMotion) expect(transform).toBe("none");
       else expect(transform).not.toBe("none");
       await page.clock.fastForward(600);
-      await expect(app).toHaveCSS("transform", "none");
+      await expect(view).toHaveCSS("transform", "none");
     },
   );
 }
@@ -151,7 +155,7 @@ test("adjusts the selected force by 10 and 300 kg in either direction and clamps
   page,
 }) => {
   await page.goto("./");
-  await page.locator("#start").click();
+  await page.locator("[data-mode=normal]").click();
   await page.locator("#force").fill("350");
   for (const [delta, result] of [
     [300, 650],
@@ -204,7 +208,7 @@ for (const skip of [false, true]) {
         await page.clock.fastForward(skip ? 32 : 750);
       await expect(page.locator(".trial-title")).toContainText("生還");
       await expect(page.locator(".trial-title")).toContainText("250 pt");
-      await expect(page.locator(".stats")).toContainText("今回の怪我 (−250 pt)");
+      await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−250 pt)");
     },
   );
 }
@@ -227,12 +231,12 @@ for (const [seed, occupants, factor, atGround] of [
       };
     }, seed);
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await page.locator("#settings").click();
     await page.locator("#quality").selectOption("low");
     await page.locator("#dismiss").click();
     await page.locator("[data-mode=hard]").click();
-    await page.locator("#start").click();
+  await page.locator("#startHard").click();
     const stat = (label: string) =>
       page
         .locator(".stats .fact")
@@ -275,7 +279,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=hard]").click();
-  await page.locator("#start").click();
+  await page.locator("#startHard").click();
   await page.locator("#force").fill("1810.00");
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
@@ -296,7 +300,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
     await page.clock.fastForward(32);
   await expect(page.locator(".trial-title")).toContainText("760 pt");
-  await expect(page.locator(".stats")).toContainText("今回の怪我 (−40 pt)");
+  await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−40 pt)");
   await press("#advance");
   await expect(page.getByText("無傷", { exact: true })).toBeVisible();
   await expect(page.locator(".stats")).toContainText("35 F");

@@ -1,6 +1,11 @@
 import { chooseCondition } from "./experiment";
 import { jumpAtRelease } from "./jump";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 test(
   "ten consecutive sessions, then a three-passenger 103F maximum-force flight",
@@ -12,16 +17,14 @@ test(
       if (req.url().endsWith(".glb")) modelRequests.push(req.url());
     });
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await page.locator("#settings").click();
     await page.locator("#quality").selectOption("low");
     await page.locator("#dismiss").click();
     await page.locator("[data-mode=experiment]").click();
-    await page.locator("#editExperiment").click();
     await expect(page.locator("#seed,#expLimit,#unlimited")).toHaveCount(0);
     await chooseCondition(page, "expFloor", "6 F");
     await page.locator("#saveExperiment").click();
-    await page.locator("#start").click();
     await page.locator("#force").fill("2243.38");
     for (let i = 0; i < 10; i++) {
       await jumpAtRelease(page);

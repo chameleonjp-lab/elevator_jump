@@ -1,6 +1,7 @@
 import type { CabinPowerPlan } from "../game/cabin-power";
 import type { FallMood } from "../game/fall-dialogue";
-import type { createSimulation } from "../physics/session";
+import type { RecordRow } from "../game/types";
+import { createSimulation } from "../physics/session";
 export type Simulation = ReturnType<typeof createSimulation>;
 export type Frame = ReturnType<Simulation["frame"]>;
 export class Recording {
@@ -41,4 +42,39 @@ export class Recording {
     }
     return events;
   }
+}
+
+// History entries have limited space. The recorded inputs reproduce the replay
+// when the browser discards the game document while the X composer is open.
+export function restoreRecording(
+  row: RecordRow | undefined,
+  initialMotionTick: number,
+  power: Recording["power"],
+  line: Recording["fallLine"],
+) {
+  const recording = new Recording(power, line);
+  if (!row) return recording;
+  const { trial, outcome } = row;
+  const sim = createSimulation({
+    floor: trial.stage.floor,
+    hardOccupants: trial.stage.hardOccupants,
+    passengers: trial.stage.passengers,
+    injury: trial.entry,
+    forceN: trial.forceN,
+    motionOffset: initialMotionTick,
+  });
+  try {
+    recording.sample(sim);
+    while (!sim.closed && sim.tick < outcome.endTick) {
+      if (sim.tick === outcome.jumpTick) {
+        sim.jump();
+        recording.sample(sim, true);
+      }
+      const terminal = sim.step();
+      recording.sample(sim, Boolean(terminal));
+    }
+  } finally {
+    sim.dispose();
+  }
+  return recording;
 }

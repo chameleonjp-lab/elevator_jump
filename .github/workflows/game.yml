@@ -82,6 +82,16 @@ jobs:
           else
             npm run test:e2e -- --project="$ENGINE" --grep-invert '@repeated-play'
           fi
+      - name: Check desktop zoom and all result languages
+        if: matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        run: node tests/assets/ui-layout.mjs
+      - name: Keep measured layout results
+        if: always() && matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-language-layout
+          path: test-results/desktop-locales.json
+          if-no-files-found: ignore
       - name: Keep traces from this browser and suite
         if: failure()
         uses: actions/upload-artifact@v4
@@ -108,12 +118,16 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: elevator-jump-game
@@ -124,3 +138,43 @@ jobs:
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the files served by the public game URL
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { readFile, readdir } from "node:fs/promises";
+          const base = new URL(process.env.PAGE_URL.replace(/\/?$/, "/"));
+          const files = ["index.html", ...(await readdir("dist/assets")).filter(name => /\.(js|css)$/.test(name)).map(name => "assets/" + name)];
+          for (let attempt = 1; attempt <= 8; attempt++) {
+            try {
+              await Promise.all(files.map(async file => {
+                const url = new URL(file === "index.html" ? "./" : file, base);
+                url.searchParams.set("verify", process.env.GITHUB_SHA);
+                const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                if (!response.ok || !Buffer.from(await response.arrayBuffer()).equals(await readFile("dist/" + file))) {
+                  throw Error("Public file differs from the verified build: " + file);
+                }
+              }));
+              console.log("Public HTML, scripts and styles match the verified build.");
+              break;
+            } catch (error) {
+              if (attempt === 8) throw error;
+              console.log(error.message);
+              await new Promise(resolve => setTimeout(resolve, 10000));
+            }
+          }
+          JS
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Open the deployed game and start practice in WebKit
+        env:
+          PAGES_SMOKE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npm run test:e2e -- --project=webkit published-game.spec.ts

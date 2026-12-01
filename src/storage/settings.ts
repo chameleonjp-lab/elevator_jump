@@ -17,6 +17,11 @@ export function write(key: string, value: unknown) {
     return false;
   }
 }
+export function firstPracticeStatus() {
+  // Older versions saved completed normal games before the tutorial existed.
+  const playedNormal = read<{ mode?: string } | null>("last:normal", null)?.mode === "normal";
+  return read<"available" | "used" | "declined">("firstPractice", playedNormal ? "used" : "available");
+}
 export function loadSettings() {
   const saved = read<Record<string, unknown>>("settings", {});
   return {
@@ -25,6 +30,7 @@ export function loadSettings() {
       typeof saved.lang === "string" ? saved.lang : null,
       navigator.languages,
     ),
+    tutorial: typeof saved.tutorial === "boolean" ? saved.tutorial : firstPracticeStatus() === "available",
     sound: saved.sound !== false,
     volume:
       typeof saved.volume === "number" && saved.volume >= 0 && saved.volume <= 1
@@ -39,16 +45,19 @@ export function loadSettings() {
         : 4500,
   };
 }
-export function recordLocal(run: Run) {
+export function previousBest(run: Run) {
   const key =
     "best:" + RULESET + ":" + PHYSICS + ":" + run.mode + ":" + run.name;
   const previous = read<number>(key, 0);
-  const best = Math.max(
-    run.score,
+  return (
     Number.isInteger(previous) && previous >= 0 && previous <= maxScore(run.mode)
       ? previous
-      : 0,
+      : 0
   );
+}
+export function recordLocal(run: Run) {
+  const key = "best:" + RULESET + ":" + PHYSICS + ":" + run.mode + ":" + run.name;
+  const best = Math.max(run.score, previousBest(run));
   if (run.mode !== "experiment") write(key, best);
   write("last:" + run.mode, {
     version: RULESET,

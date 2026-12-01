@@ -1,14 +1,21 @@
 import { expect, test } from "@playwright/test";
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    try { if(!localStorage.getItem("elevator-jump:1:settings")) localStorage.setItem("elevator-jump:1:settings",JSON.stringify({tutorial:false})); } catch { /* storage-denied scenario */ }
+  });
+});
 
 test("rapid touches adjust kg but cannot turn one jump into a skip", async ({
   page,
   browserName,
 }) => {
   await page.goto("./");
+  await page.locator("#settings").click();
   await page.locator("#name").fill("タッチ");
   await expect(page.locator("#name")).toHaveValue("タッチ");
   await page.locator("#name").fill("");
-  await page.locator("#start").tap();
+  await page.locator("#dismiss").click();
+  await page.locator("[data-mode=normal]").tap();
   const add = page.locator('[data-delta="10"]');
   await page.locator("#force").fill("1000");
   for (let i = 0; i < 3; i++) await add.tap();
@@ -185,7 +192,6 @@ test("swiping an experiment choice changes the centered value without dismissing
 }) => {
   await page.goto("./");
   await page.locator("[data-mode=experiment]").tap();
-  await page.locator("#editExperiment").tap();
   const carry = page.locator("#carry");
   await carry.tap();
   const wheel = page.getByRole("listbox");
