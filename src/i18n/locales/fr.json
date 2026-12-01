@@ -167,12 +167,15 @@
   "jumpLine": "J’y vais !",
   "altitude": "Altitude",
   "timingCue": "Sautez !",
-  "pinkGuide": "Le rose indique un saut qui permet de survivre avec la force de référence.",
+  "pinkGuide": "Quand le bouton devient rose, tu peux survivre avec la force choisie.",
   "increaseLarge": "Augmentez beaucoup",
   "increase": "Augmentez",
   "increaseLittle": "Augmentez un peu",
   "holdForce": "Gardez ce réglage",
   "decreaseLittle": "Réduisez un peu",
   "decrease": "Réduisez",
-  "decreaseLarge": "Réduisez beaucoup"
+  "decreaseLarge": "Réduisez beaucoup",
+  "rangeHint": "Plage conseillée",
+  "injuredForce": "Force après blessure",
+  "fasterSolo": "plus vite qu’en solo"
 }

@@ -7,6 +7,7 @@ import {
   getReference,
   healthyInjury,
 } from "../../src/physics/session";
+import { effectiveRatio } from "../../src/physics/session";
 import { survivesAt } from "../../src/physics/timing";
 
 it("draws eight cumulative increments of 20–25 floors after a fixed 15F start", () => {
@@ -61,7 +62,7 @@ it("uses the actual load for the timing cue, trial grade and strength", () => {
   expect(ref.forceN).toBeGreaterThan(getReference(stage.floor, r.entry).forceN);
   const trial = beginAttempt(r, ref.forceN);
   expect(trial.reference).toEqual(ref);
-  expect(survivesAt({ ...stage, injury: r.entry }, ref.tick)).toBe(true);
+  expect(survivesAt({ ...stage, effectiveForceN: ref.forceN * effectiveRatio(r.entry), injury: r.entry }, ref.tick)).toBe(true);
 });
 
 it("sometimes gives a passenger the measured jump time and strength adjusted to their own mass", () => {
@@ -120,7 +121,7 @@ it("keeps a playable window at 215F for each load and all four leg-strength leve
       expect(ref.survivalReachable).toBe(true);
       for (const tick of [ref.tick, ref.tick - 1])
         expect(
-          survivesAt({ floor, passengers, hardOccupants, injury }, tick),
+          survivesAt({ floor, passengers, hardOccupants, injury, effectiveForceN: ref.forceN * effectiveRatio(injury) }, tick),
         ).toBe(true);
     }
   }

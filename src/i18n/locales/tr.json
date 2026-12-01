@@ -167,12 +167,15 @@
   "jumpLine": "Haydi!",
   "altitude": "Yerden yükseklik",
   "timingCue": "Şimdi zıpla!",
-  "pinkGuide": "Pembe düğme, referans kuvvetle zıpladığında hayatta kalabileceğin anı gösterir.",
+  "pinkGuide": "Düğme pembe olduğunda seçtiğin güçle hayatta kalabilirsin.",
   "increaseLarge": "Çok artır",
   "increase": "Artır",
   "increaseLittle": "Biraz artır",
   "holdForce": "Böyle bırak",
   "decreaseLittle": "Biraz azalt",
   "decrease": "Azalt",
-  "decreaseLarge": "Çok azalt"
+  "decreaseLarge": "Çok azalt",
+  "rangeHint": "Önerilen aralık",
+  "injuredForce": "Yaralanma sonrası güç",
+  "fasterSolo": "tek kişiden hızlı"
 }

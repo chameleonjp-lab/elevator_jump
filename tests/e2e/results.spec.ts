@@ -1,6 +1,5 @@
 import japaneseLines from "../../src/i18n/dialogue/ja.json" with { type: "json" };
 import { openPost } from "./share";
-import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 
 async function resultFits(page: Page) {
@@ -11,6 +10,7 @@ async function resultFits(page: Page) {
     [852, 320],
   ]) {
     await page.setViewportSize({ width, height });
+    await page.clock.runFor(48);
     const clipped = await page.evaluate(() => {
       const bad: string[] = [];
       for (const cell of document.querySelectorAll<HTMLElement>(
@@ -57,20 +57,48 @@ async function resultFits(page: Page) {
   }
 }
 test(
-  "five-digit kg values fit and three failures end normal play; home and result open prefilled posts",
+  "five-digit kg values fit and three failures end normal play; attempt and summary open prefilled posts",
   { tag: "@repeated-play" },
   async ({ page }, info) => {
     test.setTimeout(80000);
+    await page.addInitScript(() => {
+      const key = "elevator-jump:1:settings";
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          ...JSON.parse(localStorage.getItem(key) || "{}"),
+          quality: "low",
+        }),
+      );
+    });
+    const time = new Date("2030-01-01T00:00:00Z");
+    await page.clock.install({ time });
     await page.goto("./");
     await expect(page.locator("#start")).toHaveText("ゲームを開始");
-    const home = await openPost(page);
+    await expect(page.locator("#postToX")).toHaveCount(0);
     await page.locator("#start").click();
+    await page.locator("#force").waitFor();
+    await page.clock.pauseAt(new Date(+time + 600000));
+    const press = (id: string) =>
+      page.locator(id).evaluate((el: HTMLButtonElement) => el.click());
     const heard = new Set<string>();
     const bubble = page.locator("#resultSpeech");
     for (let i = 1; i <= 3; i++) {
       await page.locator("#force").fill("20394.32");
-      await jumpAtRelease(page);
-      await page.locator("#skip").click();
+      await press("#drop");
+      await page.clock.runFor(32);
+      await page.clock.fastForward(1100);
+      await expect(page.locator("#jump")).toBeEnabled();
+      await page.keyboard.press("Space");
+      await expect(page.locator("#skip")).toBeEnabled();
+      await press("#skip");
+      for (
+        let frame = 0;
+        frame < 160 && !(await page.locator("#advance").count());
+        frame++
+      )
+        await page.clock.fastForward(32);
+      await page.clock.runFor(32);
       await expect(page.locator(".trial-title")).toContainText("失敗");
       await expect(bubble).toBeVisible();
       await expect(bubble).toHaveAttribute("data-shape", "burst");
@@ -108,7 +136,7 @@ test(
     await page.setViewportSize({ width: 402, height: 700 });
     await page.screenshot({ path: info.outputPath("result.png") });
     const result = await openPost(page, true);
-    expect(result).not.toBe(home);
+    expect(result).toContain("#エレベータージャンプ");
     expect(result).toContain("0");
   },
 );

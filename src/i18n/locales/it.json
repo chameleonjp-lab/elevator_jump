@@ -167,12 +167,15 @@
   "jumpLine": "Si salta!",
   "altitude": "Dal suolo",
   "timingCue": "Salta ora!",
-  "pinkGuide": "Il rosa indica quando puoi sopravvivere saltando con la forza di riferimento.",
+  "pinkGuide": "Quando il pulsante diventa rosa, puoi sopravvivere con la forza scelta.",
   "increaseLarge": "Aumenta molto",
   "increase": "Aumenta",
   "increaseLittle": "Aumenta di poco",
   "holdForce": "Mantieni questa forza",
   "decreaseLittle": "Riduci di poco",
   "decrease": "Riduci",
-  "decreaseLarge": "Riduci molto"
+  "decreaseLarge": "Riduci molto",
+  "rangeHint": "Intervallo consigliato",
+  "injuredForce": "Forza dopo l’infortunio",
+  "fasterSolo": "più veloce che da soli"
 }

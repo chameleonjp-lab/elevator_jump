@@ -167,12 +167,15 @@
   "jumpLine": "Lá vou eu!",
   "altitude": "Altura do solo",
   "timingCue": "Pule agora!",
-  "pinkGuide": "Rosa indica que é possível sobreviver pulando com a força de referência.",
+  "pinkGuide": "Quando o botão fica rosa, dá para sobreviver com a força escolhida.",
   "increaseLarge": "Aumente bastante",
   "increase": "Aumente",
   "increaseLittle": "Aumente um pouco",
   "holdForce": "Mantenha esta força",
   "decreaseLittle": "Reduza um pouco",
   "decrease": "Reduza",
-  "decreaseLarge": "Reduza bastante"
+  "decreaseLarge": "Reduza bastante",
+  "rangeHint": "Faixa sugerida",
+  "injuredForce": "Força após a lesão",
+  "fasterSolo": "mais rápido que sozinho"
 }

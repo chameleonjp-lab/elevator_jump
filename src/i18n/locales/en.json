@@ -167,12 +167,15 @@
   "jumpLine": "Here goes!",
   "altitude": "Above ground",
   "timingCue": "Jump now!",
-  "pinkGuide": "Pink marks a jump that survives at the reference strength.",
+  "pinkGuide": "When the button turns pink, you can survive a jump with your chosen strength.",
   "increaseLarge": "Increase a lot",
   "increase": "Increase",
   "increaseLittle": "Increase a little",
   "holdForce": "Keep this setting",
   "decreaseLittle": "Decrease a little",
   "decrease": "Decrease",
-  "decreaseLarge": "Decrease a lot"
+  "decreaseLarge": "Decrease a lot",
+  "rangeHint": "Suggested range",
+  "injuredForce": "Strength after injury",
+  "fasterSolo": "faster than riding alone"
 }

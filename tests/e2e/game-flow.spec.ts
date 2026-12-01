@@ -38,7 +38,7 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await page.locator("#start").click();
   await expect(page.locator("#force")).toHaveValue("458.87");
   await page.locator("#force").fill("1223.66");
-  await expect(page.locator("#effective")).toContainText("1,223.66 kg");
+  await expect(page.locator("#effective")).toBeHidden();
   await jumpAtRelease(page);
   await page.locator("#skip").click();
   await expect(page.locator("#watch")).toBeVisible();
@@ -89,8 +89,13 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await page.locator("#resume").click();
   await inside("#floor");
   await inside("#pause");
-  await page.locator("#pause").focus();
+  await expect(page.locator("#jump")).toBeEnabled();
+  await page.locator("#pause").click();
+  await page.locator("#resume").click();
+  await expect(page.locator("#jump")).toBeFocused();
   await page.keyboard.press("Space");
+  await expect(page.locator("#skip")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.locator("#resume")).toBeVisible();
   await page.locator("#retire").click();
   await page.locator("#doRetire").click();

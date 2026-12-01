@@ -167,12 +167,15 @@
   "jumpLine": "영차!",
   "altitude": "지상까지",
   "timingCue": "지금 점프!",
-  "pinkGuide": "버튼이 분홍색일 때 기준 다리 힘으로 뛰면 살아남을 수 있어요.",
+  "pinkGuide": "버튼이 분홍색이면 설정한 힘으로 생환할 수 있습니다.",
   "increaseLarge": "크게 올리세요",
   "increase": "올리세요",
   "increaseLittle": "조금 더 올리세요",
   "holdForce": "그대로 유지하세요",
   "decreaseLittle": "아주 조금 줄이세요",
   "decrease": "줄이세요",
-  "decreaseLarge": "크게 줄이세요"
+  "decreaseLarge": "크게 줄이세요",
+  "rangeHint": "권장 범위",
+  "injuredForce": "부상으로 줄어든 힘",
+  "fasterSolo": "혼자일 때보다 빠름"
 }

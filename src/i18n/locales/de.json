@@ -167,12 +167,15 @@
   "jumpLine": "Los geht’s!",
   "altitude": "Über Grund",
   "timingCue": "Jetzt springen!",
-  "pinkGuide": "Rosa zeigt, wann ein Sprung mit der Referenzkraft das Überleben ermöglicht.",
+  "pinkGuide": "Wird die Taste pink, kannst du mit deiner eingestellten Kraft überleben.",
   "increaseLarge": "Stark erhöhen",
   "increase": "Erhöhen",
   "increaseLittle": "Leicht erhöhen",
   "holdForce": "So lassen",
   "decreaseLittle": "Leicht senken",
   "decrease": "Senken",
-  "decreaseLarge": "Stark senken"
+  "decreaseLarge": "Stark senken",
+  "rangeHint": "Richtbereich",
+  "injuredForce": "Kraft nach Verletzung",
+  "fasterSolo": "schneller als allein"
 }

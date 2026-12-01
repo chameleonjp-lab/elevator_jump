@@ -7,6 +7,7 @@ import {
   getReference,
   healthyInjury,
 } from "../../src/physics/session";
+import { effectiveRatio } from "../../src/physics/session";
 import { survivesAt } from "../../src/physics/timing";
 
 describe("the displayed fall and the measured jump use one clock", () => {
@@ -66,11 +67,19 @@ describe("the displayed fall and the measured jump use one clock", () => {
       for (let i = 0; i < tick; i++) sim.step();
       const accepted = sim.jump() === "accepted";
       while (!sim.closed) sim.step();
-      expect(survivesAt(input, tick)).toBe(
+      expect(survivesAt({ ...input, effectiveForceN: ref.forceN * effectiveRatio(injury) }, tick)).toBe(
         accepted && sim.outcome?.alive === true,
       );
     }
-    expect(survivesAt(input, stopTick(floor,count))).toBe(false);
+    expect(survivesAt({ ...input, effectiveForceN: ref.forceN * effectiveRatio(injury) }, stopTick(floor,count))).toBe(false);
+  });
+
+  it("never advertises the calibrated jump when the chosen strength cannot survive it", () => {
+    const injury = healthyInjury();
+    const reference = getReference(6, injury, 1);
+    const input = { floor:6, injury, passengers:[] };
+    expect(survivesAt({...input,effectiveForceN:0},reference.tick)).toBe(false);
+    expect(survivesAt({...input,effectiveForceN:reference.forceN},reference.tick)).toBe(true);
   });
 
   it("tracks the player through the broken roof, apex and reentry until contact", () => {

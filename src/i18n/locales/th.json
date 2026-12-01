@@ -167,12 +167,15 @@
   "jumpLine": "ฮึบ!",
   "altitude": "สูงจากพื้น",
   "timingCue": "กระโดดเลย!",
-  "pinkGuide": "ปุ่มสีชมพูบอกจังหวะที่กระโดดด้วยแรงขาอ้างอิงแล้วรอดได้",
+  "pinkGuide": "เมื่อปุ่มเป็นสีชมพู คุณจะรอดได้ด้วยแรงที่ตั้งไว้",
   "increaseLarge": "เพิ่มอีกมาก",
   "increase": "เพิ่มแรง",
   "increaseLittle": "เพิ่มอีกนิด",
   "holdForce": "ใช้แรงเท่าเดิม",
   "decreaseLittle": "ลดลงนิดเดียว",
   "decrease": "ลดแรง",
-  "decreaseLarge": "ลดลงมาก"
+  "decreaseLarge": "ลดลงมาก",
+  "rangeHint": "ช่วงแรงที่แนะนำ",
+  "injuredForce": "แรงหลังบาดเจ็บ",
+  "fasterSolo": "เร็วกว่าตอนอยู่คนเดียว"
 }
