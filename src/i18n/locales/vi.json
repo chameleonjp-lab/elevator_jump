@@ -167,12 +167,15 @@
   "jumpLine": "Nhảy nào!",
   "altitude": "Cách mặt đất",
   "timingCue": "Nhảy ngay!",
-  "pinkGuide": "Nút màu hồng báo thời điểm có thể sống sót nếu nhảy với sức chân tham chiếu.",
+  "pinkGuide": "Khi nút chuyển hồng, bạn có thể sống sót với lực đã chọn.",
   "increaseLarge": "Tăng nhiều",
   "increase": "Tăng thêm",
   "increaseLittle": "Tăng một chút",
   "holdForce": "Giữ nguyên",
   "decreaseLittle": "Giảm một chút",
   "decrease": "Giảm bớt",
-  "decreaseLarge": "Giảm nhiều"
+  "decreaseLarge": "Giảm nhiều",
+  "rangeHint": "Khoảng lực gợi ý",
+  "injuredForce": "Lực sau chấn thương",
+  "fasterSolo": "nhanh hơn khi đi một mình"
 }

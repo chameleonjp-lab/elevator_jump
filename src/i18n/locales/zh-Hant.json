@@ -167,12 +167,15 @@
   "jumpLine": "嘿呀！",
   "altitude": "距地面",
   "timingCue": "現在跳！",
-  "pinkGuide": "按鈕變粉紅時，以參考腿力起跳可以生還。",
+  "pinkGuide": "按鈕變粉紅色時，以目前設定的力道起跳可以生還。",
   "increaseLarge": "大幅增加",
   "increase": "增加腿力",
   "increaseLittle": "再增加一點",
   "holdForce": "維持目前腿力",
   "decreaseLittle": "稍微減小",
   "decrease": "減小腿力",
-  "decreaseLarge": "大幅減小"
+  "decreaseLarge": "大幅減小",
+  "rangeHint": "建議範圍",
+  "injuredForce": "受傷後降低的力道",
+  "fasterSolo": "比單人更快"
 }

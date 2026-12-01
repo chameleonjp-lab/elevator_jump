@@ -17,3 +17,12 @@ export function adjustmentKg(selected: number, reference: number) {
     Number(Math.max(0.01, Math.round(half / unit) * unit).toFixed(2))
   );
 }
+
+// Shift the logarithmic origin so zero remains selectable.
+const scaleKg = 100;
+const extent = Math.log1p(maxForceKg / scaleKg);
+export const guideTolerance = 0.25;
+export const sliderPosition = (kg: number) =>
+  100 * Math.log1p(Math.min(maxForceKg, Math.max(0, kg)) / scaleKg) / extent;
+export const sliderKg = (position: number) =>
+  Number((scaleKg * Math.expm1(position * extent / 100)).toFixed(2));

@@ -167,12 +167,15 @@
   "jumpLine": "Hop!",
   "altitude": "Dari tanah",
   "timingCue": "Lompat sekarang!",
-  "pinkGuide": "Tombol merah muda menandai waktu untuk selamat jika melompat dengan kekuatan acuan.",
+  "pinkGuide": "Saat tombol berwarna merah muda, kamu bisa selamat dengan kekuatan pilihanmu.",
   "increaseLarge": "Naikkan banyak",
   "increase": "Naikkan",
   "increaseLittle": "Naikkan sedikit",
   "holdForce": "Pertahankan",
   "decreaseLittle": "Kurangi sedikit",
   "decrease": "Kurangi",
-  "decreaseLarge": "Kurangi banyak"
+  "decreaseLarge": "Kurangi banyak",
+  "rangeHint": "Kisaran saran",
+  "injuredForce": "Kekuatan setelah cedera",
+  "fasterSolo": "lebih cepat dari sendirian"
 }

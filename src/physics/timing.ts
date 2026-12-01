@@ -1,13 +1,13 @@
-import { createSimulation, getReference, type AttemptInput } from "./session";
+import { createSimulation, effectiveRatio, getReference, type AttemptInput } from "./session";
 
 import { occupantCount } from "./clock";
 
 export type TimingInput = Pick<
   AttemptInput,
   "floor" | "passengers" | "injury" | "hardOccupants"
->;
+> & { effectiveForceN: number };
 
-// The cue answers whether timing alone works at the calibrated strength.
+// The simulator applies injury during takeoff. Convert back once at its boundary.
 // Use the same passengers, incoming injuries, collisions and settlement as play.
 export function survivesAt(input: TimingInput, tick: number) {
   const reference = getReference(
@@ -16,7 +16,7 @@ export function survivesAt(input: TimingInput, tick: number) {
     occupantCount(input),
   );
   const sim = createSimulation(
-    { ...input, forceN: reference.forceN },
+    { ...input, forceN: Math.round(input.effectiveForceN / effectiveRatio(input.injury)) },
     reference,
   );
   sim.advanceAttached(tick);

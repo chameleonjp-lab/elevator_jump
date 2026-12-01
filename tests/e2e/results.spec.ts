@@ -63,7 +63,7 @@ test(
     test.setTimeout(80000);
     await page.goto("./");
     await expect(page.locator("#start")).toHaveText("ゲームを開始");
-    const home = await openPost(page);
+    await expect(page.locator("#postToX")).toHaveCount(0);
     await page.locator("#start").click();
     const heard = new Set<string>();
     const bubble = page.locator("#resultSpeech");
@@ -108,7 +108,7 @@ test(
     await page.setViewportSize({ width: 402, height: 700 });
     await page.screenshot({ path: info.outputPath("result.png") });
     const result = await openPost(page, true);
-    expect(result).not.toBe(home);
+    expect(result).toContain("#エレベータージャンプ");
     expect(result).toContain("0");
   },
 );

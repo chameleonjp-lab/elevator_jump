@@ -1,5 +1,5 @@
 import { stopTick, occupantCount } from "../physics/clock";
-import { survivesAt, type TimingInput } from "../physics/timing";
+import { type TimingInput } from "../physics/timing";
 
 export function timingGuide(input: TimingInput) {
   const ticks = new Int8Array(stopTick(input.floor, occupantCount(input))).fill(-1);
@@ -12,12 +12,11 @@ export function timingGuide(input: TimingInput) {
     worker.onmessage = ({ data }) => ticks.set(data.values, data.first);
     worker.postMessage(input);
   } catch {
-    /* The current frame can still be measured locally. */
+    /* Unknown frames stay unlit if workers are unavailable. */
   }
   return {
     at(tick: number) {
       if (tick < 0 || tick >= ticks.length) return false;
-      if (ticks[tick] < 0) ticks[tick] = Number(survivesAt(input, tick));
       return ticks[tick] === 1;
     },
     dispose() {

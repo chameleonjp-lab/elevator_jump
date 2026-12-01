@@ -167,12 +167,15 @@
   "jumpLine": "そりゃっ！",
   "altitude": "地上まで",
   "timingCue": "今ジャンプ！",
-  "pinkGuide": "ボタンがピンクなら、基準の脚力で生還できるタイミングです。",
+  "pinkGuide": "ボタンがピンクなら、いま設定した脚力で生還できるタイミングです。",
   "increaseLarge": "大きく増やそう",
   "increase": "増やそう",
   "increaseLittle": "あと少し増やそう",
   "holdForce": "このままでOK",
   "decreaseLittle": "ほんの少し減らそう",
   "decrease": "減らそう",
-  "decreaseLarge": "大きく減らそう"
+  "decreaseLarge": "大きく減らそう",
+  "rangeHint": "脚力の目安",
+  "injuredForce": "怪我で下がった脚力",
+  "fasterSolo": "1人乗りより速い"
 }

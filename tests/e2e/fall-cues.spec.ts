@@ -102,7 +102,7 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
 
 for (const kg of ["0", "20394.32"]) {
   test(
-    "pink timing is available with " + kg + " kg",
+     "unreachable strength stays unlit with " + kg + " kg",
     async ({ page }, info) => {
       const reduceMotion = kg === "20394.32";
       await page.emulateMedia({
@@ -125,8 +125,8 @@ for (const kg of ["0", "20394.32"]) {
         "rgb(255, 216, 74)",
       );
       await expect(jump).toBeEnabled();
-      await expect(jump).toHaveClass(/survival-time/);
-      await expect(page.locator("#phase")).toHaveText("今ジャンプ！");
+      await expect(jump).not.toHaveClass(/survival-time/);
+      await expect(page.locator("#phase")).toHaveText("落下中");
       await page.screenshot({ path: info.outputPath("pink.png") });
       await page.clock.fastForward(100);
       await expect(jump).toBeHidden();
@@ -238,7 +238,7 @@ for (const [seed, occupants, factor, atGround] of [
         .locator(".stats .fact")
         .filter({ has: page.getByText(label, { exact: true }) })
         .locator("strong");
-    await expect(stat("落下速度")).toHaveText(factor);
+    await expect(stat("落下速度 · 1人乗りより速い")).toHaveText(factor);
     await expect(page.locator(".stats")).toContainText("15 F");
     await expect(page.locator("#drop")).toBeEnabled();
     const time = new Date("2030-01-01T00:00:00Z");
