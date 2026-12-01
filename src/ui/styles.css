@@ -1071,3 +1071,6 @@ dialog:has(.rule-carousel) { overflow-y:auto; }
   dialog:has(#quality) .section-title { grid-column:1/-1; }
 }
 body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
+
+.rule-scores { width:100%; border-collapse:collapse; margin:.75em 0; }
+.rule-scores :is(th,td) { padding:4px; border-bottom:1px solid var(--rule); text-align:start; font-size:.92em; }

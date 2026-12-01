@@ -593,23 +593,15 @@ function gauge(value: number | null, left: string, right: string) {
 function replayMarkers() {
   const frames = recording.frames;
   const jump = frames.at(-1)?.jumpTick;
+  // Use the subject's contact clock. A passenger hit or the cabin brake can
+  // occur while the subject is still climbing through the shaft.
   const collision = frames.find(
-    (f) =>
-      f.events.some((e) =>
-        [
-          "floor",
-          "ceiling",
-          "return",
-          "passenger",
-          "wall",
-          "debris",
-          "brake",
-        ].includes(e),
-      ) && f.tick >= (jump ?? 0),
+    (f) => f.tick - f.people[0].impactAge >= (jump ?? 0),
   );
+  const impact = collision && collision.tick - collision.people[0].impactAge;
   return [
     { key: "jump", tick: jump },
-    { key: "impact", tick: collision?.tick },
+    { key: "impact", tick: impact },
   ].filter((v): v is { key: string; tick: number } => v.tick != null);
 }
 function render() {
@@ -1031,8 +1023,10 @@ function showRules() {
     ruleCards(t) +
       `<details><summary>${esc(t("detailsRules"))}</summary><p>${esc(t("instructions"))}</p>
     ${(["normal", "hard", "experiment"] as const).map((m) => `<p><b>${esc(t(m))}</b> · ${esc(t(m + "Note"))}</p>`).join("")}
-    <dl class="score-guide">${STATES.map((state, i) => `<dt>${esc(t(state))}</dt><dd>${clearPoints(mode) - injuryDeduction(mode, i)} pt</dd>`).join("")}</dl>
-    <p>${esc(t("deduction"))} −${FAILURE_PENALTY} pt</p><p>${esc(t("fiction"))}</p></details>
+    <table class="rule-scores"><thead><tr><th>${esc(t("injuries"))}</th><th>${esc(t("normal"))}</th><th>${esc(t("hard"))}</th></tr></thead>
+    <tbody>${STATES.map((state, i) => `<tr><th>${esc(t(state))}</th>${(["normal", "hard"] as const).map((m) => `<td>${clearPoints(m) - injuryDeduction(m, i)} pt</td>`).join("")}</tr>`).join("")}
+    <tr><th>${esc(t("deduction"))}</th><td>−${FAILURE_PENALTY} pt</td><td>−${FAILURE_PENALTY} pt</td></tr></tbody></table>
+    <p>${esc(t("fiction"))}</p></details>
     ${btn("repeatTutorial", "againTutorial")}<output id="guideStatus" aria-live="polite"></output>`,
   );
   const list = modal.querySelector<HTMLElement>(".rule-carousel")!;
