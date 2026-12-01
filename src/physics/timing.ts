@@ -1,4 +1,9 @@
-import { createSimulation, effectiveRatio, getReference, type AttemptInput } from "./session";
+import {
+  createSimulation,
+  effectiveRatio,
+  getReference,
+  type AttemptInput,
+} from "./session";
 
 import { occupantCount } from "./clock";
 
@@ -16,7 +21,10 @@ export function survivesAt(input: TimingInput, tick: number) {
     occupantCount(input),
   );
   const sim = createSimulation(
-    { ...input, forceN: Math.round(input.effectiveForceN / effectiveRatio(input.injury)) },
+    {
+      ...input,
+      forceN: Math.round(input.effectiveForceN / effectiveRatio(input.injury)),
+    },
     reference,
   );
   try {
@@ -25,5 +33,7 @@ export function survivesAt(input: TimingInput, tick: number) {
     if (sim.tick !== tick || sim.jump() !== "accepted") return false;
     while (sim.alive && !sim.closed) sim.step();
     return sim.outcome?.alive === true;
-  } finally { sim.dispose(); }
+  } finally {
+    sim.dispose();
+  }
 }

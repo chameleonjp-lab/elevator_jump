@@ -965,3 +965,12 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar { right:auto; width:38%; gap:3px; font-size:.75rem; padding:3px 14px; }
   #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar button { padding:.2rem; font-size:.75rem; }
 }
+
+#app[data-screen=home]:not(.gameplay):not(.playback) { display:block; grid-template:none; }
+#app[data-screen=home] #ui { align-self:stretch; }
+@media (orientation:landscape) and (max-height:520px) {
+  #app .sheet.home { padding:8px 18px; }
+  #app .home-content { padding:4px 0; gap:4px; }
+  .home-nav button,.home-content > button { min-height:30px; }
+  .mode-cards button { padding:4px 8px; }
+}

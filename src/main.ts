@@ -1,10 +1,22 @@
 import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
-import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
+import {
+  normalPower,
+  planCabinPower,
+  readCabinPower,
+} from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
 import { HZ, fallSpeedFactor, occupantCount } from "./physics/clock";
-import { guideTolerance, sliderPosition, sliderKg, adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
+import {
+  guideTolerance,
+  sliderPosition,
+  sliderKg,
+  adjustmentKg,
+  forceKg,
+  forceNewtons,
+  maxForceKg,
+} from "./ui/force";
 import type { createScene } from "./render/scene";
 import {
   createSimulation,
@@ -148,7 +160,10 @@ shown = preview();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function shownPower() {
   return readCabinPower(
-    recording.power, shown.tick, shown.floor, reducedMotion.matches,
+    recording.power,
+    shown.tick,
+    shown.floor,
+    reducedMotion.matches,
   );
 }
 function draw() {
@@ -165,7 +180,13 @@ function draw() {
     app.style.removeProperty("transform");
   }
   if (scene)
-    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower);
+    scene.draw(
+      shown,
+      settings.quality,
+      camera,
+      flying,
+      flying ? shownPower() : normalPower,
+    );
   if (screen === "replay") updateFlightDisplay();
 }
 function close() {
@@ -246,14 +267,17 @@ function showExperiment() {
   const e = screen === "home" ? experiment : run!.experiment;
   dialog(
     t("experimentSettings"),
-    experimentFields(e, t) + btn("saveExperiment", screen === "home" ? "start" : "change", "primary"),
+    experimentFields(e, t) +
+      btn("saveExperiment", screen === "home" ? "start" : "change", "primary"),
   );
 }
 function showSettings() {
   dialog(
     t("settings"),
-    (screen === "home" ? `<label>${esc(t("optionalName"))}<input id="name" maxlength="40" autocomplete="off" value="${esc(settings.name)}"></label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>` : "") +
-    '<label class="inline"><input type="checkbox" id="sound" ' +
+    (screen === "home"
+      ? `<label>${esc(t("optionalName"))}<input id="name" maxlength="40" autocomplete="off" value="${esc(settings.name)}"></label><p class="note">${esc(t(detailUrl("normal") ? "publicNote" : "localOnly"))}</p>`
+      : "") +
+      '<label class="inline"><input type="checkbox" id="sound" ' +
       (settings.sound ? "checked" : "") +
       ">" +
       t("sound") +
@@ -486,12 +510,22 @@ function render() {
   document.title = t("title");
   get("gameBar")?.remove();
   if (screen === "home") {
-    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language","🌏language")}${button("settings","⚙ " + t("settings"),"ghost")}</nav>
+    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language", "🌏language")}${button("settings", "⚙ " + t("settings"), "ghost")}</nav>
       <div class="home-content"><header><h1>${esc(t("title"))}</h1><p class="sub">${esc(t("tagline"))}</p></header>
-      ${pendingStart ? `<p role="status">${esc(t("loading"))}…</p>` : `<div class="mode-cards">${(["normal","hard","experiment"] as const).map(m =>
-        `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m+"Card"))}</span></button>`).join("")}</div>
-        ${btn("guide","guide","ghost")}${detailUrl("normal") ? btn("ranking","ranking") : ""}`}
-      ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover","reload")}` : ""}</div></section>`;
+      ${
+        pendingStart
+          ? `<p role="status">${esc(t("loading"))}…</p>`
+          : `<div class="mode-cards">${(
+              ["normal", "hard", "experiment"] as const
+            )
+              .map(
+                (m) =>
+                  `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m + "Card"))}</span></button>`,
+              )
+              .join("")}</div>
+        ${btn("guide", "guide", "ghost")}${detailUrl("normal") ? btn("ranking", "ranking") : ""}`
+      }
+      ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
     return;
   }
   if (!run) return;
@@ -501,20 +535,39 @@ function render() {
   if (screen !== "summary") {
     const played = screen === "attempt" || screen === "replay";
     const index = played && row ? row.trial.stage.index : stage.index;
-    const stageLabel = r.mode === "experiment" ? t("experiment") + " · " + t("attempt") + " " + (r.history.length + (played ? 0 : 1))
-      : t("stage") + " " + (index + 1) + "/9";
+    const stageLabel =
+      r.mode === "experiment"
+        ? t("experiment") +
+          " · " +
+          t("attempt") +
+          " " +
+          (r.history.length + (played ? 0 : 1))
+        : t("stage") + " " + (index + 1) + "/9";
     const left = Math.max(0, 3 - r.failures);
-    app.insertAdjacentHTML("afterbegin", `<header id="gameBar"><strong>${esc(stageLabel)}</strong>
-      ${r.mode === "experiment" ? "" : `<span class="hearts" role="img" aria-label="${esc(t("chances"))} ${left}">${"♥".repeat(left)}${"♡".repeat(3-left)}</span>`}
-      ${btn("pause","pause","ghost")}</header>`);
+    app.insertAdjacentHTML(
+      "afterbegin",
+      `<header id="gameBar"><strong>${esc(stageLabel)}</strong>
+      ${r.mode === "experiment" ? "" : `<span class="hearts" role="img" aria-label="${esc(t("chances"))} ${left}">${"♥".repeat(left)}${"♡".repeat(3 - left)}</span>`}
+      ${btn("pause", "pause", "ghost")}</header>`,
+    );
   }
   if (screen === "prepare") {
-    const refKg = forceKg(getReference(stage.floor, r.entry, occupantCount(stage)).forceN);
+    const refKg = forceKg(
+      getReference(stage.floor, r.entry, occupantCount(stage)).forceN,
+    );
     ui.innerHTML =
       '<section class="sheet"><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
-      (occupantCount(stage) > 1 ? fact(t("fallSpeed") + " · " + t("fasterSolo"), "×" + fallSpeedFactor(occupantCount(stage)).toLocaleString(settings.lang)) : "") +
+      (occupantCount(stage) > 1
+        ? fact(
+            t("fallSpeed") + " · " + t("fasterSolo"),
+            "×" +
+              fallSpeedFactor(occupantCount(stage)).toLocaleString(
+                settings.lang,
+              ),
+          )
+        : "") +
       "</div>" +
       '<div class="row"><span class="note">' +
       t("body") +
@@ -565,7 +618,8 @@ function render() {
       (r.mode === "experiment"
         ? '<p class="note">' +
           t(
-            getReference(stage.floor, r.entry, occupantCount(stage)).survivalReachable
+            getReference(stage.floor, r.entry, occupantCount(stage))
+              .survivalReachable
               ? "candidate"
               : "noCandidate",
           ) +
@@ -668,14 +722,18 @@ function render() {
         t(o.alive ? STATES[injuryGrade] : "dead"),
       ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
-      (row.trial.forceN !== row.trial.effectiveForceN ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN)) : "") +
+      (row.trial.forceN !== row.trial.effectiveForceN
+        ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN))
+        : "") +
       "</div>" +
       damageView(t, o.injuryAfter, o.alive) +
       (o.escapedRoof ? "<strong>" + t("breach") + "</strong>" : "") +
       '<dl class="result-notes"><dt>' +
       esc(t("timing")) +
       "</dt><dd>" +
-      grade + " · " + esc(t(row.timingHint)) +
+      grade +
+      " · " +
+      esc(t(row.timingHint)) +
       "</dd><dt>" +
       esc(t("force")) +
       '</dt><dd class="force-advice">' +
@@ -708,8 +766,11 @@ function render() {
     const exp = r.mode === "experiment",
       lastRow = currentRow(),
       inj = lastRow?.outcome.injuryAfter ?? r.entry;
-    const injuryLoss = r.history.reduce((sum, row) =>
-      sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0), 0);
+    const injuryLoss = r.history.reduce(
+      (sum, row) =>
+        sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0),
+      0,
+    );
     ui.innerHTML =
       '<section class="sheet"><div class="kicker">' +
       esc(t(exp ? "experimentHistory" : "summary")) +
@@ -725,7 +786,9 @@ function render() {
       btn("again", "again", "primary") +
       btn("home", "home") +
       btn("postToX", "share", "post-to-x") +
-      (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal") ? btn("ranking", "ranking") : "") +
+      (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal")
+        ? btn("ranking", "ranking")
+        : "") +
       '</div><div class="stats">' +
       fact(t("cleared"), r.clears + (exp ? "" : " / 9")) +
       fact(t("failures"), r.failures) +
@@ -738,8 +801,13 @@ function render() {
       (exp
         ? ""
         : '<div class="note">' +
-          esc(t("injuryDeduction")) + " " + (-injuryLoss) + " pt · " +
-          esc(t("deduction")) + " " + (-r.failures * FAILURE_PENALTY) +
+          esc(t("injuryDeduction")) +
+          " " +
+          -injuryLoss +
+          " pt · " +
+          esc(t("deduction")) +
+          " " +
+          -r.failures * FAILURE_PENALTY +
           " pt</div>") +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
@@ -750,10 +818,14 @@ function render() {
         : "") +
       '<div class="actions">' +
       button("history", t("history") + " (" + r.history.length + ")", "ghost") +
-      (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal") ? btn("showTop", "top30", "ghost") : "") +
+      (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal")
+        ? btn("showTop", "top30", "ghost")
+        : "") +
       "</div>" +
       (exp ? "" : '<p id="receipt" class="note">' + esc(receipt) + "</p>") +
-      (exp || !detailUrl(r.mode === "hard" ? "hard" : "normal") ? "" : '<p class="note" id="rankPreview" aria-live="polite"></p>') +
+      (exp || !detailUrl(r.mode === "hard" ? "hard" : "normal")
+        ? ""
+        : '<p class="note" id="rankPreview" aria-live="polite"></p>') +
       "</section>";
     if (!exp) updateRankPreview(r.mode === "hard" ? "hard" : "normal");
   }
@@ -762,9 +834,16 @@ function updateEffective() {
   const field = get<HTMLInputElement>("force");
   if (!field || !run) return;
   const n = field.valueAsNumber;
-  input("forceRange").setAttribute("aria-valuetext", Number.isFinite(n) ? n + " kg" : "—");
-  get("effective")!.textContent = Number.isFinite(n) && effectiveRatio(run.entry) < 1
-    ? t("injuredForce") + " · " + formatForce(forceNewtons(n) * effectiveRatio(run.entry)) : "";
+  input("forceRange").setAttribute(
+    "aria-valuetext",
+    Number.isFinite(n) ? n + " kg" : "—",
+  );
+  get("effective")!.textContent =
+    Number.isFinite(n) && effectiveRatio(run.entry) < 1
+      ? t("injuredForce") +
+        " · " +
+        formatForce(forceNewtons(n) * effectiveRatio(run.entry))
+      : "";
 }
 function start() {
   if (!scene) {
@@ -828,7 +907,10 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording(planCabinPower(run.seed, trial.stage, run.mode), pickFall());
+  recording = new Recording(
+    planCabinPower(run.seed, trial.stage, run.mode),
+    pickFall(),
+  );
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -858,7 +940,10 @@ function updateHud() {
   }
   document
     .querySelector(".floor-display")
-    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ);
+    ?.classList.toggle(
+      "falling",
+      introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ,
+    );
   updateFlightDisplay();
   skip.hidden = !done;
   skip.disabled = skipping;
@@ -873,7 +958,10 @@ function updateHud() {
   );
   get("phase")!.hidden = introSeconds > 0;
   const floor = get("floor")!;
-  floor.parentElement!.classList.toggle("power-cut", !shownPower().floorVisible);
+  floor.parentElement!.classList.toggle(
+    "power-cut",
+    !shownPower().floorVisible,
+  );
   floor.textContent = shown.floor + " F";
   floor.parentElement!.dataset.floor = String(shown.floor);
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
@@ -969,7 +1057,7 @@ function summary() {
       .then((res) => {
         if (r !== run || screen !== "summary") return;
         receipt =
-          res.status === "ineligible"
+          res.status === "ineligible" || res.status === "unavailable"
             ? ""
             : t(res.status === "pending_retry" ? "pending" : res.status);
         const el = get("receipt");
@@ -1065,7 +1153,9 @@ function pauseGame() {
     t("pause"),
     '<div class="stack">' +
       btn("resume", "resume", "primary") +
-      btn("settings", "settings") + btn("guide", "guide") + btn("menuRetire", "home", "danger") +
+      btn("settings", "settings") +
+      btn("guide", "guide") +
+      btn("menuRetire", "home", "danger") +
       "</div>",
   );
 }
@@ -1076,10 +1166,12 @@ function resume() {
   lastTime = performance.now();
   audio.unlock();
   audio.play("resume");
-  if (screen === "live") get(simulation?.inputClosed ? "skip" : "jump")?.focus({ preventScroll: true });
+  if (screen === "live")
+    get(simulation?.inputClosed ? "skip" : "jump")?.focus({
+      preventScroll: true,
+    });
 }
 function askRetire() {
-
   if (screen === "live") {
     paused = true;
     stopFallVoice();
@@ -1105,7 +1197,9 @@ function picture() {
       ? run.mode === "experiment"
         ? t("attempts") + " " + run.history.length
         : t("score") + " " + run.score
-      : shownPower().floorVisible ? shown.floor + " F" : "",
+      : shownPower().floorVisible
+        ? shown.floor + " F"
+        : "",
   );
   if (content)
     dialog(
@@ -1124,7 +1218,8 @@ function picture() {
 modal.addEventListener("cancel", (e) => {
   if (paused) {
     e.preventDefault();
-    if (get("resume")) resume(); else pauseGame();
+    if (get("resume")) resume();
+    else pauseGame();
   }
 });
 document.addEventListener("pointerdown", () => audio.unlock(), {
@@ -1174,7 +1269,8 @@ document.addEventListener("click", (e) => {
     );
   if (el.dataset.mode && screen === "home") {
     mode = el.dataset.mode as Mode;
-    if (mode === "experiment") showExperiment(); else start();
+    if (mode === "experiment") showExperiment();
+    else start();
     return;
   }
   if (el.dataset.lang) {
@@ -1203,7 +1299,10 @@ document.addEventListener("click", (e) => {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
       const attempt = screen === "attempt" ? currentRow() : undefined;
-      url.searchParams.set("text", shareText(t, result?.mode ?? mode, result, attempt));
+      url.searchParams.set(
+        "text",
+        shareText(t, result?.mode ?? mode, result, attempt),
+      );
       // noopener returns null even on success. Detach the blank page before navigating.
       const tab = window.open("about:blank", "_blank");
       if (tab) {
@@ -1220,12 +1319,26 @@ document.addEventListener("click", (e) => {
           " " +
           esc(t("pinkGuide")) +
           '</p><div class="guide-points"><p>' +
-          esc(t("survived")) + " · " + esc(t("score")) +
+          esc(t("survived")) +
+          " · " +
+          esc(t("score")) +
           '</p><dl class="score-guide">' +
-          STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
-            (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
-          '</dl>' +
-          (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
+          STATES.map(
+            (state, grade) =>
+              "<dt>" +
+              esc(t(state)) +
+              "</dt><dd>" +
+              (clearPoints(mode) - injuryDeduction(mode, grade)) +
+              " pt</dd>",
+          ).join("") +
+          "</dl>" +
+          (mode === "experiment"
+            ? ""
+            : "<p>" +
+              esc(t("deduction")) +
+              " −" +
+              FAILURE_PENALTY +
+              " pt</p>") +
           '</div><p class="note">' +
           esc(t("fiction")) +
           "</p>",
@@ -1513,8 +1626,12 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("popstate", () => {
   if (!run || screen === "home") return;
-  if (screen === "summary") { get("home")?.click(); return; }
-  if (!history.state?.elevatorGame) history.pushState({ elevatorGame:true }, "");
+  if (screen === "summary") {
+    get("home")?.click();
+    return;
+  }
+  if (!history.state?.elevatorGame)
+    history.pushState({ elevatorGame: true }, "");
   pauseGame();
 });
 window.addEventListener("pagehide", () => {
@@ -1572,7 +1689,10 @@ async function load() {
   } finally {
     busy = false;
     if (pendingStart && scene) start();
-    else { pendingStart = false; render(); }
+    else {
+      pendingStart = false;
+      render();
+    }
     if (loadError && screen !== "home")
       dialog(t("renderError"), btn("recover", "reload", "primary"));
   }
