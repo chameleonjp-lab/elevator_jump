@@ -40,7 +40,8 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
   await page.locator("#watch").click();
-  await page.locator("#speed").selectOption("0.1");
+  await page.locator('[data-speed="0.1"]').click();
+  await expect(page.locator('[data-speed="0.1"]')).toHaveAttribute("aria-pressed","true");
   await page.locator("#camera").click();
   await page.locator("#seek").fill("0");
   await page.locator("#back").click();

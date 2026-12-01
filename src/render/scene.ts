@@ -141,7 +141,19 @@ export async function createScene(canvas:HTMLCanvasElement){
   const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false){
+  const personBounds = new T.Box3(), groupBounds = new T.Box3(), signBounds = new T.Box3()
+  const point = new T.Vector3(), center = new T.Vector3()
+  function projected(box:T.Box3) {
+    const rect=canvas.getBoundingClientRect()
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+    for (const x of [box.min.x,box.max.x]) for (const y of [box.min.y,box.max.y]) for (const z of [box.min.z,box.max.z]) {
+      point.set(x,y,z).project(cam)
+      const px=rect.left+(1+point.x)*rect.width/2, py=rect.top+(1-point.y)*rect.height/2
+      left=Math.min(left,px);right=Math.max(right,px);top=Math.min(top,py);bottom=Math.max(bottom,py)
+    }
+    return {left,top,right,bottom}
+  }
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false, result=false){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -228,9 +240,33 @@ export async function createScene(canvas:HTMLCanvasElement){
       const forward = cam.getWorldDirection(chaseTarget);
       cam.position.addScaledVector(forward, -Math.max(.92, 1.1 / Math.max(.3,aspect)));
     }
+    if (result) {
+      groupBounds.makeEmpty()
+      active.forEach(({hull},i)=>{
+        hull.update()
+        const bounds=new T.Box3()
+        for(const v of hull.all){
+          const r=v.radius*hull.scale()
+          bounds.expandByPoint(point.copy(v.center).addScalar(r))
+          bounds.expandByPoint(point.copy(v.center).addScalar(-r))
+        }
+        if(i===0) personBounds.copy(bounds)
+        groupBounds.union(bounds)
+      })
+      groupBounds.getCenter(center)
+      const radius=groupBounds.getSize(point).length()/2
+      cam.fov=40
+      const halfFov=Math.atan(Math.tan(T.MathUtils.degToRad(20))*Math.min(1,aspect))
+      const distance=Math.max(3.3,1.13*radius/Math.sin(halfFov))
+      cam.position.set(.32,.59,1).normalize().multiplyScalar(distance).add(center)
+      cam.lookAt(center);cam.far=Math.max(100,distance+radius+8)
+    } else cam.far=100
     if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
     else { cam.clearViewOffset(); cam.aspect = w/h; }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
+  }, anchors(){
+    signBounds.setFromObject(display.mesh)
+    return { sign:projected(signBounds), body:personBounds.isEmpty()?null:projected(personBounds) }
   },metrics(){
     return {width:canvas.width,height:canvas.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
   },dispose(){

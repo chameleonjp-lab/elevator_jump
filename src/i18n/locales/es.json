@@ -180,5 +180,12 @@
   "fasterSolo": "más rápido que a solas",
   "normalCard": "Supera nueve etapas en solitario.",
   "hardCard": "Empieza en el piso 15 con pasajeros.",
-  "experimentCard": "Elige el piso y los pasajeros."
+  "experimentCard": "Elige el piso y los pasajeros.",
+  "applyAdvice": "Aplicar consejo",
+  "previous": "Intento anterior",
+  "highlight": "Ver momento clave",
+  "viewWide": "General",
+  "viewSide": "Lateral",
+  "viewClose": "Primer plano",
+  "newBest": "Nuevo récord personal"
 }

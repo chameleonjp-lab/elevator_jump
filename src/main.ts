@@ -1,3 +1,4 @@
+import { placeBalloon } from "./ui/balloon-position";
 import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
@@ -32,7 +33,7 @@ import type { Run, Mode, Experiment, Stage } from "./game/types";
 import { GameAudio } from "./audio/events";
 import { Recording, type Simulation, type Frame } from "./replay/record";
 import { locales, chooseLanguage, translate } from "./i18n";
-import { loadSettings, write, recordLocal } from "./storage/settings";
+import { loadSettings, write, previousBest, recordLocal } from "./storage/settings";
 import {
   recordRunStart,
   submitRunResult,
@@ -116,6 +117,7 @@ let lastTime = 0,
   replaySpeed = 1,
   replayPlaying = false,
   best = 0,
+  newBest = false,
   receipt = "",
   activePointer: number | null = null;
 const get = <E extends HTMLElement = HTMLElement>(id: string) =>
@@ -168,8 +170,18 @@ function draw() {
   }
   if (scene)
     scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower,
-      desktop.matches && ["prepare","attempt","summary"].includes(screen) ? Math.max(0, canvas.clientWidth - ui.offsetLeft) : 0, desktop.matches);
+      desktop.matches && ["prepare","attempt","summary"].includes(screen) ? Math.max(0, canvas.clientWidth - ui.offsetLeft) : 0, desktop.matches, screen === "attempt" || screen === "summary");
   if (screen === "replay") updateFlightDisplay();
+  const balloon = get(screen === "attempt" ? "resultSpeech" : "speech");
+  if (scene && balloon && !balloon.hidden) {
+    const area = stageElement.getBoundingClientRect();
+    const bounds = {left:area.left,top:area.top,right:area.right,bottom:area.bottom};
+    if (desktop.matches && screen === "attempt") bounds.right = ui.getBoundingClientRect().left;
+    const anchors = scene.anchors();
+    const obstacles = [anchors.sign, ...Array.from(document.querySelectorAll("#gameBar,.floor-display,.hud-bottom,#altitude:not([hidden])"), el=>el.getBoundingClientRect())];
+    if (screen === "attempt" && anchors.body) obstacles.push(anchors.body);
+    placeBalloon(balloon,bounds,obstacles,screen === "attempt");
+  }
 }
 function close() {
   showPage = undefined;
@@ -310,8 +322,8 @@ function pagedDialog(
   };
   paint(first);
 }
-function showHistory() {
-  const rows = run!.history;
+function showHistory(index?:number) {
+  const rows = run!.history.filter(row => index === undefined || row.trial.stage.index === index);
   pagedDialog(
     t("history"),
     Math.max(1, rows.length),
@@ -483,6 +495,20 @@ function updateFlightDisplay() {
     altitude.querySelector("strong")!.textContent =
       (Math.round(hero.y * 10) / 10).toLocaleString(settings.lang) + " m";
 }
+function forceAdvice(row: NonNullable<ReturnType<typeof currentRow>>) {
+  const delta = adjustmentKg(row.trial.forceN,row.trial.reference.forceN);
+  return t(row.forceHint) + (delta ? " (" + (delta>0 ? "+" : "−") + Math.abs(delta).toLocaleString(settings.lang) + " kg)" : "");
+}
+function gauge(value:number|null, left:string, right:string) {
+  const position = value === null ? null : Math.max(0, Math.min(100, 50 + value*50));
+  return `<div class="advice-gauge" aria-hidden="true"><span>${esc(t(left))}</span><span>${esc(t("near"))}</span><span>${esc(t(right))}</span><i>${position === null ? "" : `<b style="left:${position}%">●</b>`}</i></div>`;
+}
+function replayMarkers() {
+  const frames=recording.frames;
+  const jump=frames.at(-1)?.jumpTick;
+  const collision=frames.find(f=>f.events.some(e=>["floor","ceiling","return","passenger","wall","debris","brake"].includes(e)) && f.tick >= (jump ?? 0));
+  return [{key:"jump",tick:jump},{key:"impact",tick:collision?.tick}].filter((v): v is {key:string;tick:number} => v.tick != null);
+}
 function render() {
   app.dataset.screen = screen;
   document.documentElement.lang = settings.lang;
@@ -571,6 +597,7 @@ function render() {
         )
         .join("") +
       '</div><p class="note" id="effective"></p><p class="error" id="forceError"></p>' +
+      (row ? `<div class="previous"><span>${esc(t("previous"))} · ${esc(t(row.timingHint))} · ${esc(forceAdvice(row))}</span>${btn("applyAdvice","applyAdvice","ghost")}</div>` : "") +
       btn("drop", "drop", "primary", !scene) +
       (r.mode === "experiment"
         ? '<p class="note">' +
@@ -613,31 +640,11 @@ function render() {
       btn("back", "back") +
       "</div>" +
       flightOverlay() +
-      '<div class="hud-bottom"><input id="seek" aria-label="' +
-      esc(t("replay")) +
-      '" type="range" min="0" max="' +
-      last +
-      '" value="' +
-      replayTick +
-      '"><div class="row">' +
+      `<div class="hud-bottom"><div class="timeline"><div class="markers">${replayMarkers().map(m=>`<button data-marker="${m.tick}" style="--point:${100*m.tick/Math.max(1,last)}%">${esc(t(m.key))}</button>`).join("")}</div>
+      <input id="seek" aria-label="${esc(t("replay"))}" type="range" min="0" max="${last}" value="${replayTick}"></div><div class="row">` +
       btn("replayPlay", replayPlaying ? "pause" : "play") +
-      '<select id="speed" aria-label="' +
-      esc(t("replay")) +
-      '">' +
-      [1, 0.5, 0.1]
-        .map(
-          (v) =>
-            "<option " +
-            (v === replaySpeed ? "selected" : "") +
-            ' value="' +
-            v +
-            '">' +
-            v +
-            "×</option>",
-        )
-        .join("") +
-      "</select>" +
-      btn("camera", "camera") +
+      `<div class="speeds">${[1,.5,.1].map(v=>`<button data-speed="${v}" aria-pressed="${v===replaySpeed}">${v}×</button>`).join("")}</div>` +
+      button("camera",t("camera")+" · "+t(["viewWide","viewSide","viewClose"][camera])) +
       btn("picture", "saveImage") +
       "</div></div>";
     updateFlightDisplay();
@@ -645,15 +652,6 @@ function render() {
   }
   if (screen === "attempt" && row) {
     const { outcome: o } = row;
-    const change = adjustmentKg(row.trial.forceN, row.trial.reference.forceN);
-    const forceAdvice =
-      t(row.forceHint) +
-      (change
-        ? " (" +
-          (change > 0 ? "+" : "−") +
-          Math.abs(change).toLocaleString(settings.lang) +
-          " kg)"
-        : "");
     const cause = o.cause === "floor" ? "floorHit" : o.cause;
     const injuryGrade = severity(o.newDamage);
     const penalty = o.alive ? injuryDeduction(r.mode, injuryGrade) : 0;
@@ -672,29 +670,14 @@ function render() {
       t(o.alive ? "survived" : "failed") +
       "</strong><span>" +
       row.score +
-      ' pt</span></div><div class="stats">' +
-      fact(
-        t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""),
-        t(o.alive ? STATES[injuryGrade] : "dead"),
-      ) +
-      fact(t("force"), formatForce(row.trial.forceN)) +
-      (row.trial.forceN !== row.trial.effectiveForceN ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN)) : "") +
-      "</div>" +
-      damageView(t, o.injuryAfter, o.alive) +
-      (o.escapedRoof ? "<strong>" + t("breach") + "</strong>" : "") +
-      '<dl class="result-notes"><dt>' +
-      esc(t("timing")) +
-      "</dt><dd>" +
-      grade + " · " + esc(t(row.timingHint)) +
-      "</dd><dt>" +
-      esc(t("force")) +
-      '</dt><dd class="force-advice">' +
-      esc(forceAdvice) +
-      "</dd><dt>" +
-      esc(t("cause")) +
-      "</dt><dd>" +
-      esc(t(cause)) +
-      '</dd></dl><div class="actions">' +
+      ` pt</span></div><section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
+        ${gauge(o.timingErrorTicks === null ? null : o.timingErrorTicks/48,"early","late")}</dd><dt>${esc(t("force"))}</dt>
+        <dd class="force-advice">${esc(forceAdvice(row))}${gauge(row.trial.forceN/Math.max(1,row.trial.reference.forceN)-1,"weak","strong")}</dd></dl></section>` +
+      '<div class="stats">' + fact(t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""), t(o.alive ? STATES[injuryGrade] : "dead")) + "</div>" +
+      damageView(t,o.injuryAfter,o.alive) +
+      `<details class="numbers"><summary>${esc(t("records"))}</summary><div class="stats">${fact(t("force"),formatForce(row.trial.forceN))}
+      ${row.trial.effectiveForceN !== row.trial.forceN ? fact(t("injuredForce"),formatForce(row.trial.effectiveForceN)) : ""}</div>
+      ${o.escapedRoof ? "<strong>"+esc(t("breach"))+"</strong>" : ""}<dl class="result-notes"><dt>${esc(t("cause"))}</dt><dd>${esc(t(cause))}</dd></dl></details><div class="actions">` +
       btn(
         "advance",
         r.endReason
@@ -708,6 +691,7 @@ function render() {
       ) +
       btn("watch", "replay") +
       btn("postToX", "share", "post-to-x") +
+      btn("highlight","highlight","ghost") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")
         : btn("retire", "retire", "ghost")) +
@@ -751,6 +735,13 @@ function render() {
           esc(t("injuryDeduction")) + " " + (-injuryLoss) + " pt · " +
           esc(t("deduction")) + " " + (-r.failures * FAILURE_PENALTY) +
           " pt</div>") +
+      (newBest ? `<strong class="new-best">${esc(t("newBest"))}</strong>` : "") +
+      (exp ? "" : `<div class="stage-grid">${r.stages.map(st=>{
+        const rows=r.history.filter(a=>a.trial.stage.index===st.index);
+        const last=rows.at(-1), injuries=last?.outcome.alive ? severity(last.outcome.newDamage) : 0;
+        const symbols=rows.map(a=>a.outcome.alive ? "✓" : "×").join("") || "—";
+        return `<button data-stage="${st.index}" ${last?"":"disabled"} data-status="${last?.outcome.alive ? "clear" : "other"}" aria-label="${esc(t("stage")+" "+(st.index+1)+" · "+symbols+" · "+t(STATES[injuries]))}"><b>${st.index+1}</b><span>${symbols}${injuries?" +"+injuries:""}</span></button>`;
+      }).join("")}</div>`) +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
       !exp &&
@@ -972,6 +963,7 @@ function summary() {
   if (!run) return;
   const r = run;
   audio.play("finish");
+  newBest = r.mode !== "experiment" && r.score > previousBest(r);
   best = recordLocal(r);
   navigate("summary");
   if (r.mode !== "experiment")
@@ -1208,7 +1200,19 @@ document.addEventListener("click", (e) => {
     updateEffective();
     return;
   }
+  if (el.dataset.marker !== undefined) {
+    replayTick=Math.max(0,Number(el.dataset.marker)-HZ*.65); replayPlaying=true; lastTime=performance.now();
+    shown=recording.at(replayTick); render(); draw(); return;
+  }
+  if (el.dataset.speed) { replaySpeed=Number(el.dataset.speed); render(); return; }
+  if (el.dataset.stage !== undefined) { showHistory(Number(el.dataset.stage)); return; }
   switch (el.id) {
+    case "applyAdvice": {
+      const row=currentRow();
+      if (!row) break;
+      const kg=Number(Math.min(maxForceKg,Math.max(0,forceKg(row.trial.forceN)+adjustmentKg(row.trial.forceN,row.trial.reference.forceN))).toFixed(2));
+      input("force").value=String(kg); input("forceRange").value=String(sliderPosition(kg)); updateEffective(); break;
+    }
     case "postToX": {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
@@ -1372,13 +1376,14 @@ document.addEventListener("click", (e) => {
       if (run?.endReason) summary();
       else prepare();
       break;
+    case "highlight":
     case "watch":
       if (!recording.frames.length) break;
       replayOrigin = screen === "summary" ? "summary" : "attempt";
-      replayTick = 0;
+      replayTick = el.id === "highlight" ? Math.max(0,(replayMarkers()[0]?.tick ?? 0)-HZ*.65) : 0;
       replaySpeed = 1;
       replayPlaying = true;
-      shown = recording.at(0);
+      shown = recording.at(replayTick);
       navigate("replay");
       break;
     case "back":
@@ -1390,7 +1395,7 @@ document.addEventListener("click", (e) => {
       break;
     case "camera":
       camera = (camera + 1) % 3;
-      draw();
+      render(); draw();
       break;
     case "replayPlay":
       if (replayTick >= (recording.frames.at(-1)?.tick ?? 0)) replayTick = 0;

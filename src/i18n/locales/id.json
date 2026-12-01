@@ -180,5 +180,12 @@
   "fasterSolo": "lebih cepat dari sendirian",
   "normalCard": "Hadapi sembilan tahap sendirian.",
   "hardCard": "Mulai dari lantai 15 bersama penumpang.",
-  "experimentCard": "Pilih lantai dan penumpang."
+  "experimentCard": "Pilih lantai dan penumpang.",
+  "applyAdvice": "Terapkan saran",
+  "previous": "Percobaan lalu",
+  "highlight": "Putar momen utama",
+  "viewWide": "Keseluruhan",
+  "viewSide": "Samping",
+  "viewClose": "Jarak dekat",
+  "newBest": "Rekor pribadi baru"
 }

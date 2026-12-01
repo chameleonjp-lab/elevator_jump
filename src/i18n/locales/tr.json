@@ -180,5 +180,12 @@
   "fasterSolo": "tek kişiden hızlı",
   "normalCard": "Dokuz etabı tek başına geç.",
   "hardCard": "Yolcularla 15. kattan başla.",
-  "experimentCard": "Katı ve yolcuları seç."
+  "experimentCard": "Katı ve yolcuları seç.",
+  "applyAdvice": "Öneriyi uygula",
+  "previous": "Son deneme",
+  "highlight": "Önemli anı izle",
+  "viewWide": "Genel görünüm",
+  "viewSide": "Yandan",
+  "viewClose": "Yakın plan",
+  "newBest": "Yeni kişisel rekor"
 }
