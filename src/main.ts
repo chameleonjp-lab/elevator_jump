@@ -145,6 +145,8 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   return frame;
 }
 shown = preview();
+const desktop = window.matchMedia("(min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine)");
+let replayOrigin: "attempt" | "summary" = "attempt";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function shownPower() {
   return readCabinPower(
@@ -165,7 +167,8 @@ function draw() {
     app.style.removeProperty("transform");
   }
   if (scene)
-    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower);
+    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower,
+      desktop.matches && ["prepare","attempt","summary"].includes(screen) ? Math.max(0, canvas.clientWidth - ui.offsetLeft) : 0, desktop.matches);
   if (screen === "replay") updateFlightDisplay();
 }
 function close() {
@@ -485,6 +488,13 @@ function render() {
   document.documentElement.lang = settings.lang;
   document.title = t("title");
   get("gameBar")?.remove();
+  get("shortcuts")?.remove();
+  const keys: Partial<Record<Screen, string[][]>> = {
+    prepare:[["Enter","drop"]], live:[["Space","jump"],["Esc","pause"]],
+    replay:[["Space","play"],["← →","replay"]], attempt:[["Enter","next"],["R","replay"]],
+    summary:recording.frames.length ? [["Enter","again"],["R","replay"]] : [["Enter","again"]]
+  };
+  if (keys[screen]) app.insertAdjacentHTML("beforeend", `<aside id="shortcuts">${keys[screen]!.map(([key,label]) => `<span><kbd>${key}</kbd> ${esc(t(label))}</span>`).join("")}</aside>`);
   if (screen === "home") {
     ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language","🌏language")}${button("settings","⚙ " + t("settings"),"ghost")}</nav>
       <div class="home-content"><header><h1>${esc(t("title"))}</h1><p class="sub">${esc(t("tagline"))}</p></header>
@@ -588,7 +598,7 @@ function render() {
       '<div class="hud-bottom"><span class="hud-hint" id="phase">' +
       t("inFlight") +
       "</span>" +
-      btn("jump", "jump", "primary") +
+      `<button type="button" id="jump" class="primary">${esc(t("jump"))} <kbd>Space</kbd></button>` +
       btn("skip", "skip", "primary") +
       "</div>";
     updateHud();
@@ -1363,6 +1373,8 @@ document.addEventListener("click", (e) => {
       else prepare();
       break;
     case "watch":
+      if (!recording.frames.length) break;
+      replayOrigin = screen === "summary" ? "summary" : "attempt";
       replayTick = 0;
       replaySpeed = 1;
       replayPlaying = true;
@@ -1372,8 +1384,9 @@ document.addEventListener("click", (e) => {
     case "back":
       replayPlaying = false;
       shown = recording.frames.at(-1)!;
-      navigate("attempt");
-      showResultLine(false);
+      camera = 0;
+      navigate(replayOrigin);
+      if (replayOrigin === "attempt") showResultLine(false);
       break;
     case "camera":
       camera = (camera + 1) % 3;
@@ -1464,7 +1477,7 @@ document.addEventListener("change", (e) => {
   }
 });
 ui.addEventListener("pointerdown", (e) => {
-  const action = (e.target as HTMLElement).id;
+  const action = (e.target as HTMLElement).closest("button")?.id;
   if (
     (action !== "jump" && action !== "skip") ||
     !e.isPrimary ||
@@ -1484,23 +1497,27 @@ for (const event of ["pointercancel", "pointerup"])
     if ((e as PointerEvent).pointerId === activePointer) activePointer = null;
   });
 document.addEventListener("keydown", (e) => {
-  if (
-    e.isComposing ||
-    e.repeat ||
-    modal.open ||
-    screen !== "live" ||
-    (e.target as HTMLElement).closest(
-      "input,textarea,select,[contenteditable=true]",
-    )
-  )
-    return;
-  if (e.code === "Space") {
-    e.preventDefault();
-    jump();
-  } else if (e.code === "Escape") {
-    e.preventDefault();
-    pauseGame();
-  }
+  if (e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || modal.open || paused) return;
+  const target = e.target as HTMLElement;
+  const field = target.closest("input,textarea,select,[contenteditable=true]");
+  if (field && !(screen === "prepare" && target.id === "force" && e.key === "Enter")) return;
+  if (screen === "live" && e.code === "Space") jump();
+  else if (screen === "replay" && e.code === "Space") get("replayPlay")?.click();
+  else if (screen === "replay" && ["ArrowLeft","ArrowRight"].includes(e.key)) {
+    replayTick = Math.max(0, Math.min(recording.frames.at(-1)!.tick, replayTick + (e.key === "ArrowLeft" ? -HZ : HZ)));
+    shown = recording.at(replayTick);
+    input("seek").value = String(replayTick);
+    draw();
+  } else if (e.key === "Escape" && !["home","summary"].includes(screen)) pauseGame();
+  else if (e.key === "Enter" && screen === "prepare" && !target.closest("button")) drop();
+  else if (e.key === "Enter" && ["summary","attempt"].includes(screen) && !target.closest("button")) get(screen === "summary" ? "again" : "advance")?.click();
+  else if (e.key.toLowerCase() === "r" && ["summary","attempt"].includes(screen) && recording.frames.length) {
+    if (screen === "summary") {
+      replayOrigin = "summary"; replayTick = 0; replaySpeed = 1; replayPlaying = true;
+      shown = recording.at(0); navigate("replay");
+    } else get("watch")?.click();
+  } else return;
+  e.preventDefault();
 });
 document.addEventListener("visibilitychange", () => {
   activePointer = null;

@@ -141,7 +141,7 @@ export async function createScene(canvas:HTMLCanvasElement){
   const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -184,7 +184,7 @@ export async function createScene(canvas:HTMLCanvasElement){
       cabinRig.position.set(shake*(.032*Math.sin(time*29)+.014*Math.sin(time*53)),shake*.022*Math.sin(time*44),0)
       cabinRig.rotation.z=shake*.011*Math.sin(time*23)/(1+Math.max(0,alt))
     }
-    const aspect=cam.aspect
+    const aspect=(w-panelWidth)/h
     if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
@@ -223,6 +223,13 @@ export async function createScene(canvas:HTMLCanvasElement){
         cam.fov=T.MathUtils.lerp(cam.fov,42,follow)
       }
     }
+    // Account for the cabin depth as well as its height at wide aspect ratios.
+    if (desktop && camera === 0 && !hero?.trackingFlight) {
+      const forward = cam.getWorldDirection(chaseTarget);
+      cam.position.addScaledVector(forward, -Math.max(.92, 1.1 / Math.max(.3,aspect)));
+    }
+    if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
+    else { cam.clearViewOffset(); cam.aspect = w/h; }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   },metrics(){
     return {width:canvas.width,height:canvas.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
