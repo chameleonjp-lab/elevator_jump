@@ -117,17 +117,15 @@ jobs:
     if: github.event_name == 'push'
     needs: verify
     runs-on: ubuntu-24.04
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: elevator-jump-game
@@ -138,16 +136,33 @@ jobs:
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-public:
+    name: Verify the deployed files and start practice
+    needs: deploy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: elevator-jump-game
+          path: dist/
       - name: Verify the files served by the public game URL
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         shell: bash
         run: |
           set -euo pipefail
           node --input-type=module <<'JS'
           import { readFile, readdir } from "node:fs/promises";
           const base = new URL(process.env.PAGE_URL.replace(/\/?$/, "/"));
-          const files = ["index.html", ...(await readdir("dist/assets")).filter(name => /\.(js|css)$/.test(name)).map(name => "assets/" + name)];
+          const scripts = (await readdir("dist/assets")).filter(name => /\.(js|css)$/.test(name));
+          const models = (await readdir("dist/models")).filter(name => name.endsWith(".glb"));
+          const files = ["index.html", ...scripts.map(name => "assets/" + name), ...models.map(name => "models/" + name)];
           for (let attempt = 1; attempt <= 8; attempt++) {
             try {
               await Promise.all(files.map(async file => {
@@ -158,7 +173,7 @@ jobs:
                   throw Error("Public file differs from the verified build: " + file);
                 }
               }));
-              console.log("Public HTML, scripts and styles match the verified build.");
+              console.log("Public HTML, scripts, styles and 3D models match the verified build.");
               break;
             } catch (error) {
               if (attempt === 8) throw error;
@@ -176,5 +191,13 @@ jobs:
       - run: npx playwright install --with-deps webkit
       - name: Open the deployed game and start practice in WebKit
         env:
-          PAGES_SMOKE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGES_SMOKE_URL: ${{ needs.deploy.outputs.page_url }}
         run: npm run test:e2e -- --project=webkit published-game.spec.ts
+
+      - name: Save the public URL test trace on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-browser-trace
+          path: test-results/
+          if-no-files-found: ignore

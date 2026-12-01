@@ -60,7 +60,8 @@ test("practice is isolated, Back pauses, and enabling guidance again never gives
   await expect(page.locator("#gameBar")).not.toContainText("練習");
 });
 
-test("Back during guidance resumes the same step and practice survives a same-tab share", async ({page}) => {
+test("Back during guidance resumes the same step and practice survives a same-tab share", async ({ page }) => {
+  const clock = new Date("2030-01-01T00:00:00Z");
   await page.goto("./");
   await page.locator("[data-mode=normal]").click();
   await expect(page.locator("#lessonNext")).toBeVisible();
@@ -68,16 +69,41 @@ test("Back during guidance resumes the same step and practice survives a same-ta
   await page.locator("#resume").click();
   await expect(page.locator("#lessonText")).toContainText("脚力");
   await page.locator("#lessonNext").click();
+  await expect(page.locator("#lessonText")).toHaveText("落下を開始");
   await page.locator("#lessonNext").click();
-  await page.locator("#drop").click();
+  // Advance the warning on the game clock. Shader compilation on a busy runner
+  // can otherwise trigger the intentional five-second background pause.
+  await page.clock.install({ time: clock });
+  await page.clock.pauseAt(new Date(+clock + 600000));
+  // Observe the real worker before advancing virtual time through its pink window.
+  await page.evaluate(() => {
+    window.Worker = class extends Worker {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener("message", ({ data }) => {
+          if (Array.isArray(data?.values) && data.values.includes(1))
+            document.documentElement.dataset.survivalWindowReady = "true";
+        });
+      }
+    };
+  });
+  await page.locator("#drop").press("Enter");
+  await page.clock.runFor(32);
+  await page.clock.fastForward(1100);
   await expect(page.locator("#lessonText")).toContainText("階数");
   const before = await page.locator("#floor").innerText();
-  await page.waitForTimeout(450);
+  await page.clock.fastForward(3500);
   await expect(page.locator("#floor")).toHaveText(before);
-  await page.locator("#lessonNext").click();
+  await expect(page.locator("#lessonText")).toContainText("階数");
+  await expect(page.locator("html")).toHaveAttribute("data-survival-window-ready", "true");
+  await page.keyboard.press("Enter");
+  await page.clock.fastForward(3500);
   await expect(page.locator("#lessonText")).toContainText("ピンク");
-  await page.locator("#lessonNext").click();
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 24 && !(await page.locator("#advance").count()); i++)
+    await page.clock.fastForward(500);
   await expect(page.locator("#lessonText")).toContainText("脚力");
+  await page.clock.resume();
   await page.locator("#lessonNext").click();
   await expect(page.locator(".trial-title")).toContainText("0 pt");
   expect(await openPost(page, true)).toContain("練習 · 失敗 · 0 pt");
