@@ -180,5 +180,17 @@
   "fasterSolo": "เร็วกว่าตอนอยู่คนเดียว",
   "normalCard": "ลุยเก้าด่านคนเดียว",
   "hardCard": "เริ่มที่ชั้น 15 พร้อมผู้โดยสาร",
-  "experimentCard": "เลือกชั้นและผู้โดยสาร"
+  "experimentCard": "เลือกชั้นและผู้โดยสาร",
+  "applyAdvice": "ใช้ค่าที่แนะนำ",
+  "previous": "ครั้งก่อน",
+  "highlight": "ดูจังหวะสำคัญ",
+  "viewWide": "ภาพรวม",
+  "viewSide": "มุมข้าง",
+  "viewClose": "ระยะใกล้",
+  "newBest": "สถิติส่วนตัวใหม่",
+  "earlySide": "เร็ว",
+  "lateSide": "ช้า",
+  "weakSide": "เบา",
+  "strongSide": "แรง",
+  "centerSide": "พอดี"
 }

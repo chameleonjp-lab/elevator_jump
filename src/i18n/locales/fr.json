@@ -180,5 +180,17 @@
   "fasterSolo": "plus vite qu’en solo",
   "normalCard": "Affronte neuf étapes en solo.",
   "hardCard": "Pars du 15ᵉ étage avec des passagers.",
-  "experimentCard": "Choisis l’étage et les passagers."
+  "experimentCard": "Choisis l’étage et les passagers.",
+  "applyAdvice": "Appliquer le conseil",
+  "previous": "Dernier essai",
+  "highlight": "Voir le moment clé",
+  "viewWide": "Vue générale",
+  "viewSide": "Vue de côté",
+  "viewClose": "Gros plan",
+  "newBest": "Nouveau record personnel",
+  "earlySide": "Tôt",
+  "lateSide": "Tard",
+  "weakSide": "Faible",
+  "strongSide": "Forte",
+  "centerSide": "Juste"
 }

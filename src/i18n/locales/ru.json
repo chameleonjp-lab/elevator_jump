@@ -180,5 +180,17 @@
   "fasterSolo": "быстрее, чем в одиночку",
   "normalCard": "Пройди девять этапов в одиночку.",
   "hardCard": "Начни с 15-го этажа с пассажирами.",
-  "experimentCard": "Выбери этаж и пассажиров."
+  "experimentCard": "Выбери этаж и пассажиров.",
+  "applyAdvice": "Применить совет",
+  "previous": "Прошлая попытка",
+  "highlight": "Ключевой момент",
+  "viewWide": "Общий план",
+  "viewSide": "Вид сбоку",
+  "viewClose": "Крупный план",
+  "newBest": "Новый личный рекорд",
+  "earlySide": "Рано",
+  "lateSide": "Поздно",
+  "weakSide": "Слабо",
+  "strongSide": "Сильно",
+  "centerSide": "В цель"
 }

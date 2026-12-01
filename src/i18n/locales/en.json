@@ -180,5 +180,17 @@
   "fasterSolo": "faster than riding alone",
   "normalCard": "Face nine stages alone.",
   "hardCard": "Start on floor 15 with passengers.",
-  "experimentCard": "Choose your floor and passengers."
+  "experimentCard": "Choose your floor and passengers.",
+  "applyAdvice": "Apply advice",
+  "previous": "Last attempt",
+  "highlight": "Play highlight",
+  "viewWide": "Overview",
+  "viewSide": "Side view",
+  "viewClose": "Close-up",
+  "newBest": "New personal best",
+  "earlySide": "Early",
+  "lateSide": "Late",
+  "weakSide": "Weak",
+  "strongSide": "Strong",
+  "centerSide": "On target"
 }

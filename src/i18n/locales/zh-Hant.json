@@ -180,5 +180,17 @@
   "fasterSolo": "比單人更快",
   "normalCard": "獨自挑戰九個關卡。",
   "hardCard": "與乘客從15樓開始。",
-  "experimentCard": "自選樓層和乘客。"
+  "experimentCard": "自選樓層和乘客。",
+  "applyAdvice": "套用建議",
+  "previous": "上次",
+  "highlight": "播放精彩片段",
+  "viewWide": "全景",
+  "viewSide": "側面",
+  "viewClose": "特寫",
+  "newBest": "刷新個人最佳",
+  "earlySide": "早",
+  "lateSide": "晚",
+  "weakSide": "弱",
+  "strongSide": "強",
+  "centerSide": "適中"
 }

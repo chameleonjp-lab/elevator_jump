@@ -180,5 +180,17 @@
   "fasterSolo": "mais rápido que sozinho",
   "normalCard": "Encare nove fases sozinho.",
   "hardCard": "Comece no 15º andar com passageiros.",
-  "experimentCard": "Escolha o andar e os passageiros."
+  "experimentCard": "Escolha o andar e os passageiros.",
+  "applyAdvice": "Aplicar sugestão",
+  "previous": "Última tentativa",
+  "highlight": "Ver o destaque",
+  "viewWide": "Visão geral",
+  "viewSide": "Vista lateral",
+  "viewClose": "De perto",
+  "newBest": "Novo recorde pessoal",
+  "earlySide": "Cedo",
+  "lateSide": "Tarde",
+  "weakSide": "Fraca",
+  "strongSide": "Forte",
+  "centerSide": "Ideal"
 }

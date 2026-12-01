@@ -180,5 +180,17 @@
   "fasterSolo": "più veloce che da soli",
   "normalCard": "Affronta nove livelli in solitaria.",
   "hardCard": "Parti dal 15º piano con passeggeri.",
-  "experimentCard": "Scegli il piano e i passeggeri."
+  "experimentCard": "Scegli il piano e i passeggeri.",
+  "applyAdvice": "Applica consiglio",
+  "previous": "Ultimo tentativo",
+  "highlight": "Guarda il momento chiave",
+  "viewWide": "Panoramica",
+  "viewSide": "Vista laterale",
+  "viewClose": "Primo piano",
+  "newBest": "Nuovo record personale",
+  "earlySide": "Presto",
+  "lateSide": "Tardi",
+  "weakSide": "Debole",
+  "strongSide": "Forte",
+  "centerSide": "Giusto"
 }

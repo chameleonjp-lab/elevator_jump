@@ -180,5 +180,17 @@
   "fasterSolo": "schneller als allein",
   "normalCard": "Meistere neun Etappen allein.",
   "hardCard": "Beginne mit Fahrgästen im 15. Stock.",
-  "experimentCard": "Wähle Stockwerk und Fahrgäste."
+  "experimentCard": "Wähle Stockwerk und Fahrgäste.",
+  "applyAdvice": "Vorschlag übernehmen",
+  "previous": "Letzter Versuch",
+  "highlight": "Höhepunkt abspielen",
+  "viewWide": "Übersicht",
+  "viewSide": "Seitenansicht",
+  "viewClose": "Nahaufnahme",
+  "newBest": "Neuer Bestwert",
+  "earlySide": "Früh",
+  "lateSide": "Spät",
+  "weakSide": "Schwach",
+  "strongSide": "Stark",
+  "centerSide": "Passend"
 }

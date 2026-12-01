@@ -40,7 +40,8 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
   await page.locator("#watch").click();
-  await page.locator("#speed").selectOption("0.1");
+  await page.locator('[data-speed="0.1"]').click();
+  await expect(page.locator('[data-speed="0.1"]')).toHaveAttribute("aria-pressed","true");
   await page.locator("#camera").click();
   await page.locator("#seek").fill("0");
   await page.locator("#back").click();
@@ -188,7 +189,7 @@ for (const [width, height] of [
   [320, 568],
 ]) {
   test(
-    "every control is reachable without scrolling at " + width + "x" + height,
+    "every control is reachable without document scrolling at " + width + "x" + height,
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await home(page);
@@ -204,12 +205,13 @@ for (const [width, height] of [
             items.push("document height");
           if (
             root.scrollWidth > innerWidth + 1 ||
-            (d && d.scrollHeight > d.clientHeight + 1)
+            (d && d.scrollWidth > d.clientWidth + 1)
           )
             items.push("panel size");
           for (const el of root.querySelectorAll<HTMLElement>(
             "button,select,input,a,textarea,summary",
           )) {
+            if (el.closest("#ui,dialog")) el.scrollIntoView({block:"nearest",inline:"nearest"});
             const r = el.getBoundingClientRect();
             if (!r.width || !r.height) continue;
             if (

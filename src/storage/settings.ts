@@ -39,16 +39,19 @@ export function loadSettings() {
         : 4500,
   };
 }
-export function recordLocal(run: Run) {
+export function previousBest(run: Run) {
   const key =
     "best:" + RULESET + ":" + PHYSICS + ":" + run.mode + ":" + run.name;
   const previous = read<number>(key, 0);
-  const best = Math.max(
-    run.score,
+  return (
     Number.isInteger(previous) && previous >= 0 && previous <= maxScore(run.mode)
       ? previous
-      : 0,
+      : 0
   );
+}
+export function recordLocal(run: Run) {
+  const key = "best:" + RULESET + ":" + PHYSICS + ":" + run.mode + ":" + run.name;
+  const best = Math.max(run.score, previousBest(run));
   if (run.mode !== "experiment") write(key, best);
   write("last:" + run.mode, {
     version: RULESET,

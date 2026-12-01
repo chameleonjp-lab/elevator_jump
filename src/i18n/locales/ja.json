@@ -180,5 +180,17 @@
   "fasterSolo": "1人乗りより速い",
   "normalCard": "ひとりで9ステージに挑戦。",
   "hardCard": "乗客と15階から挑戦。",
-  "experimentCard": "階数や乗客を自由に設定。"
+  "experimentCard": "階数や乗客を自由に設定。",
+  "applyAdvice": "おすすめを反映",
+  "previous": "前回",
+  "highlight": "見どころだけ再生",
+  "viewWide": "全体",
+  "viewSide": "斜めから",
+  "viewClose": "本人に寄る",
+  "newBest": "自己ベスト更新",
+  "earlySide": "早い",
+  "lateSide": "遅い",
+  "weakSide": "弱い",
+  "strongSide": "強い",
+  "centerSide": "ちょうど"
 }
