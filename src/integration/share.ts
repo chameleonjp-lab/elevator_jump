@@ -1,8 +1,11 @@
-import type { Run } from "../game/types";
+import type { RecordRow, Run } from "../game/types";
 import type { T } from "../ui/template";
-export function shareText(t: T, mode: string, run?: Run) {
+export function shareText(t: T, mode: string, run?: Run, attempt?: RecordRow) {
   const lines = [t("title") + "｜" + t(mode)];
-  if (run) {
+  if (attempt) {
+    lines.push(t("entryFloor") + " " + attempt.trial.stage.floor + "F",
+      t(attempt.outcome.alive ? "survived" : "failed") + " · " + attempt.score + " pt");
+  } else if (run) {
     const row = run.history.at(-1);
     lines.push(
       run.mode === "experiment"

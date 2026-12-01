@@ -1,5 +1,5 @@
 import { chooseLanguage } from "../i18n";
-import { MAX_SCORE, PHYSICS, RULESET } from "../game/run";
+import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
 const prefix = "elevator-jump:1:";
 export function read<T>(key: string, fallback: T): T {
@@ -45,7 +45,7 @@ export function recordLocal(run: Run) {
   const previous = read<number>(key, 0);
   const best = Math.max(
     run.score,
-    Number.isInteger(previous) && previous >= 0 && previous <= MAX_SCORE
+    Number.isInteger(previous) && previous >= 0 && previous <= maxScore(run.mode)
       ? previous
       : 0,
   );

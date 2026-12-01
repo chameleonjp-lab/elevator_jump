@@ -6,7 +6,7 @@
   "share_text": "エレベータージャンプ",
   "canonical_url": null,
   "release_date": null,
-  "client_version": "ej-3/lift-3",
+  "client_version": "ej-5/lift-4",
   "submission_mode": "shared",
   "enabled": false,
   "lab": { "representative_slug": null, "project_url": "https://mlpnjgezrnhdxsxolyzj.supabase.co" },
@@ -28,7 +28,7 @@
       "top_ranking_type": "best", "score_order": "desc", "score_unit": "点",
       "score_scale": 1, "score_decimals": 0,
       "score_label": "スコア", "first_score_label": "初回スコア", "best_score_label": "自己ベスト",
-      "score_min": 0, "score_max": 4500, "ranked_results": ["clear", "game_over", "retire"]
+      "score_min": 0, "score_max": 7200, "ranked_results": ["clear", "game_over", "retire"]
     }
   ]
 }

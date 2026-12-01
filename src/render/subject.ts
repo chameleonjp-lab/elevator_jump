@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GEOMETRY } from "../physics/elevator";
-import { landingGeometry, type Landing } from "../physics/landing";
+import type { Joint, LandingPose } from "../physics/landing";
 import { riderHull } from "./rider-contact";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
@@ -24,7 +24,7 @@ export interface PersonFrame {
   returnAge?: number;
   longFlight?: boolean;
   relativeSpeed?: number;
-  landingMotion?: Pick<Landing, "shin" | "thigh" | "trunk" | "forearm"> | null;
+  landingMotion?: LandingPose | null;
   load?: number;
   impactAge?: number;
   previousPose?: string;
@@ -162,47 +162,33 @@ export function createSubject(template: T.Object3D, index: number) {
     });
   }
 
-  function drawLanding(p: PersonFrame, cabinY: number) {
-    const angles = p.landingMotion!;
-    const g = landingGeometry(angles),
-      scale = p.heightM / 1.75;
-    const floor = p.y - cabinY;
-    root.position.set(p.x, floor, p.z);
-    root.scale.setScalar(scale);
-    root.rotation.set(0, 0, 0);
+  function drawLanding(p: PersonFrame) {
+    const pose = p.landingMotion!;
+    const point = (name: Joint) => vec(pose[name].x, pose[name].y, pose[name].z);
+    const pelvis = point("hipL").lerp(point("hipR"), .5);
+    const upper = point("shoulderL").lerp(point("shoulderR"), .5);
+    const across = point("hipL").sub(point("hipR")).normalize();
+    const forward = across.clone().cross(upper.sub(pelvis)).normalize();
+    const upright = forward.clone().cross(across);
+    root.scale.setScalar(p.heightM / 1.75);
+    root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(across, upright, forward));
+    root.rotateX(-Math.atan2(.027, .456)); // Shoulder offset in the suit's bind pose.
+    root.position.copy(pelvis);
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
-    hips.position.y += g.hipY - 0.902;
-    hips.position.z += g.hipZ;
-    hips.rotateX(angles.trunk);
     root.updateWorldMatrix(true, true);
-    // The thigh attachment is slightly behind the pelvis pivot on this skin.
-    // Keep that joint on the solved chain even as the torso rotates forward.
-    const attachment = root.worldToLocal(pos(bone("Thigh_l")));
-    hips.position.y += g.hipY - attachment.y;
-    hips.position.z += g.hipZ - attachment.z;
+    const centre = pos(bone("Thigh_l")).lerp(pos(bone("Thigh_r")), .5);
+    root.position.add(pelvis.clone().sub(centre));
     root.updateWorldMatrix(true, true);
-    const target = (x: number, y: number, z: number) =>
-      root.localToWorld(vec(x, y, z));
-    for (const [index, side] of ["l", "r"].entries()) {
-      const sign = index === 0 ? 1 : -1;
-      const b = (n: string) => bone(n + "_" + side);
-      aim(b("Thigh"), vec(0, -Math.cos(angles.thigh), Math.sin(angles.thigh)));
-      aim(b("Shin"), vec(0, -Math.cos(angles.shin), -Math.sin(angles.shin)));
-      const foot = b("Foot");
-      foot.quaternion.copy(
-        foot
-          .parent!.getWorldQuaternion(new T.Quaternion())
-          .invert()
-          .multiply(soles[index].neutral),
-      );
-      const shoulder = pos(b("UpperArm"));
-      const elbow = target(sign * 0.235, g.elbowY, g.elbowZ);
-      const palm = target(sign * 0.26, g.palmY, g.palmZ);
-      // Aim the upper arm first; both segments then preserve their skinned lengths.
-      aim(b("UpperArm"), elbow.clone().sub(shoulder));
-      aim(b("Forearm"), palm.clone().sub(pos(b("Forearm"))));
-      aim(b("Hand"), vec(0, -0.08, 1));
+    aim(bone("Neck"), point("head").sub(pos(bone("Neck"))));
+    for (const [side, suffix] of [["l","L"], ["r","R"]] as const) {
+      const steer = (part: string, end: Joint) => {
+        const joint = bone(part + "_" + side);
+        aim(joint, point(end).sub(pos(joint)));
+      };
+      steer("Thigh", `knee${suffix}`); steer("Shin", `foot${suffix}`); steer("Foot", `toe${suffix}`);
+      steer("UpperArm", `elbow${suffix}`); steer("Forearm", `hand${suffix}`);
+      aim(bone("Hand_" + side), point(`hand${suffix}`).sub(point(`elbow${suffix}`)));
     }
     for (const mesh of faces)
       for (const [name, i] of Object.entries(mesh.morphTargetDictionary!))
@@ -211,7 +197,7 @@ export function createSubject(template: T.Object3D, index: number) {
 
   function draw(p: PersonFrame, cabinY: number, tick: number) {
     if (p.landingMotion) {
-      drawLanding(p, cabinY);
+      drawLanding(p);
       return;
     }
     const scale = p.heightM / 1.75,
@@ -253,7 +239,7 @@ export function createSubject(template: T.Object3D, index: number) {
       live * Math.sin(seconds * (4.1 + index * 0.32) + index * 2.2);
     const response =
       live * Math.sin(seconds * (6.3 - index * 0.34) + index * 1.7);
-    const sway = (1 - settle - down) * balance;
+    const sway = (1 - settle - down) * balance * (1 - 0.65 * reachBack);
     const tuck = air * (1 - smoothstep(Math.abs(p.verticalSpeed ?? 12), 0, 19));
     const fallingFast = air * smoothstep(-(p.verticalSpeed ?? 0), 1, 23);
     const shock = (p.impactAge ?? 1000) / 120;
@@ -275,15 +261,16 @@ export function createSubject(template: T.Object3D, index: number) {
     const sweep = lifting
       ? smoothstep(age, 0, 23) * (1 - smoothstep(age, 24, 40))
       : 0;
+    // The fixed-height rail needs a shallow stance. Include the takeoff dip in
+    // that stance so a fully prepared rider does not sink below the handholds.
+    const kneeDrop = 0.72 * (1 - Math.cos(knee));
+    const freeDrop = (1 - air) * (kneeDrop + 0.055 * brace + 0.22 * recoil)
+      + load * 0.34;
+    // The player starts higher to leave room for the preload. Passengers just brace.
+    const railDrop = (index === 0 ? 0.24 : 0.335) + (p.heightM - 1.75) * 0.65
+      + 0.095 * load + 0.45 * kneeDrop;
     const crouch = clamp(
-      (1 - air) *
-        (0.72 * (1 - Math.cos(knee)) +
-          0.055 * Math.max(brace, reachBack) +
-          0.22 * recoil) +
-        0.035 * back +
-        load * 0.34 +
-        reachBack * (0.29 + Math.max(0, p.heightM - 1.75) * 0.65) +
-        0.033 * Math.abs(sway),
+      lerp(freeDrop, railDrop, reachBack) + 0.035 * back + 0.033 * Math.abs(sway),
       0,
       0.54,
     );
@@ -294,7 +281,7 @@ export function createSubject(template: T.Object3D, index: number) {
         0.12 * pain +
         0.24 * back +
         0.018 * breath +
-        load * 0.46 -
+        load * lerp(0.46, 0.16, reachBack) -
         sweep * 0.08,
       -0.42,
       0.7,
@@ -305,11 +292,11 @@ export function createSubject(template: T.Object3D, index: number) {
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
     hips.position.y -= crouch;
-    hips.position.z -= load * 0.13 + 0.04 * reachBack;
-    hips.position.x -= 0.11 * p.x * reachBack;
+    hips.position.z -= load * lerp(0.13, 0.055, reachBack) + 0.04 * reachBack;
+    hips.position.x -= 0.065 * p.x * reachBack;
     hips.position.x += favor * 0.042 * (1 - air);
     hips.position.x += sway * (0.025 + 0.016 * air);
-    hips.rotateZ(0.048 * favor + sway * 0.053 + 0.07 * p.x * reachBack);
+    hips.rotateZ(0.048 * favor + sway * 0.053 + 0.045 * p.x * reachBack);
     bone("Spine").rotateZ(-0.078 * sway);
     bone("Ribcage").rotateY(0.061 * response * (1 - down));
     bone("Chest").rotateX(tuck * 0.19 - fallingFast * 0.11);
@@ -405,7 +392,8 @@ export function createSubject(template: T.Object3D, index: number) {
       b("Foot").rotateY(s * (0.1 * limp(ankleHurt) + 0.62 * broken(ankleHurt)));
       b("Foot").rotateX(0.42 * broken(ankleHurt) + sweep * 0.38);
 
-      const railX = clamp(p.x + s * 0.325 * scale, -1.0, 1.0);
+      const gripWidth = index === 0 ? 0.34 : 0.285;
+      const railX = clamp(p.x + s * gripWidth, -1.015, 1.015);
       const railY = GEOMETRY.railHeight + (gripping ? 0 : floor);
       const railZ = GEOMETRY.railZ;
       const shoulder = b("Clavicle");
@@ -475,7 +463,7 @@ export function createSubject(template: T.Object3D, index: number) {
         b("Hand"),
         wrist,
         world(s * (0.32 + 0.12 * air), 1.1 - crouch, -0.35).lerp(
-          world(s * 0.15, 0.5 - crouch, -0.08),
+          world(s * 0.16, 0.58 - crouch, -0.33),
           reachBack,
         ),
         2.52,

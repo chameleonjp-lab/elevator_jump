@@ -1,5 +1,5 @@
 import manifest from "../../ranking-manifest.json";
-import { MAX_SCORE, PHYSICS, RULESET } from "../game/run";
+import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
 
 type RankedMode = "normal" | "hard";
@@ -59,6 +59,7 @@ function configuration(mode: RankedMode) {
   const key = import.meta.env.VITE_LAB_PUBLISHABLE_KEY;
   const modes = manifest.ranking_entries as readonly {
     mode_id: string;
+    client_version?: string;
     game_slug: string | null;
     detail_url: string | null;
   }[];
@@ -68,7 +69,7 @@ function configuration(mode: RankedMode) {
   const hard = modes.find((entry) => entry.mode_id === "hard");
   if (
     !manifest.enabled ||
-    manifest.client_version !== version ||
+    (row?.client_version ?? manifest.client_version) !== version ||
     !normal?.game_slug ||
     !hard?.game_slug ||
     normal.game_slug === hard.game_slug ||
@@ -159,7 +160,7 @@ function validStoredEvent(value: unknown): value is Event {
       (Object.values(outcomes).includes(event.end) &&
         Number.isInteger(event.score) &&
         event.score >= 0 &&
-        event.score <= MAX_SCORE &&
+        event.score <= maxScore(event.mode) &&
         Number.isInteger(event.clears) &&
         event.clears >= 0 &&
         event.clears <= 9))
@@ -376,7 +377,7 @@ export async function fetchTop30(mode: RankedMode): Promise<Ranking> {
       typeof row.display_name !== "string" ||
       !Number.isInteger(row.best_score) ||
       row.best_score < 0 ||
-      row.best_score > MAX_SCORE
+      row.best_score > maxScore(mode)
     ) {
       return { status: "pending_retry", entries: [] };
     }

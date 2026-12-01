@@ -1,8 +1,9 @@
+import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
 import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
-import { HZ, fallSpeedFactor } from "./physics/clock";
+import { HZ, fallSpeedFactor, occupantCount } from "./physics/clock";
 import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
@@ -13,13 +14,14 @@ import {
   severity,
 } from "./physics/session";
 import {
-  CLEAR_POINTS,
+  clearPoints,
+  injuryDeduction,
+  FAILURE_PENALTY,
   createRun,
   beginAttempt,
   applyOutcome,
   changeExperiment,
   DEFAULT_EXPERIMENT,
-  MIN_FLOOR,
   randomSeed,
   retire,
   scoreTitle,
@@ -220,62 +222,13 @@ function options(keys: string[], selected: string) {
     )
     .join("");
 }
-function experimentFields(e: Experiment) {
-  const num = (
-    id: string,
-    key: string,
-    val: number,
-    min: number,
-    max: number,
-  ) =>
-    "<label>" +
-    esc(t(key)) +
-    " (" +
-    min +
-    "–" +
-    max +
-    ')<input type="number" inputmode="numeric" id="' +
-    id +
-    '" min="' +
-    min +
-    '" max="' +
-    max +
-    '" step="1" value="' +
-    val +
-    '"></label>';
-  return (
-    '<div class="experiment-form"><div class="grid2">' +
-    num("expFloor", "entryFloor", e.floor, MIN_FLOOR, 300) +
-    num("expCount", "occupants", e.count, 1, 3) +
-    "</div><label>" +
-    esc(t("initial")) +
-    '<select id="initial">' +
-    ["healthy", "mild", "moderate"]
-      .map(
-        (k, i) =>
-          '<option value="' +
-          i +
-          '" ' +
-          (i === e.initial ? "selected" : "") +
-          ">" +
-          t(k) +
-          "</option>",
-      )
-      .join("") +
-    '</select></label><label class="inline"><input id="carry" type="checkbox" ' +
-    (e.carry ? "checked" : "") +
-    ">" +
-    esc(t("carry")) +
-    "</label>" +
-    '<p class="error" id="expError" role="alert"></p></div>'
-  );
-}
 function readExperiment(): Experiment | null {
+  const value = (id: string) => Number(get<HTMLButtonElement>(id)!.value);
   const e = {
-    floor: input("expFloor").valueAsNumber,
-    count: input("expCount").valueAsNumber,
-    carry: input("carry").checked,
-    initial: Number(input("initial").value),
+    floor: value("expFloor"),
+    count: value("expCount"),
+    carry: value("carry") === 1,
+    initial: value("initial"),
   };
   if (!validExperiment(e)) {
     audio.play("invalid");
@@ -288,7 +241,7 @@ function showExperiment() {
   const e = screen === "home" ? experiment : run!.experiment;
   dialog(
     t("experimentSettings"),
-    experimentFields(e) + btn("saveExperiment", "change", "primary"),
+    experimentFields(e, t) + btn("saveExperiment", "change", "primary"),
   );
 }
 function showSettings() {
@@ -540,7 +493,7 @@ function render() {
   if (screen === "home") {
     stageElement.insertAdjacentHTML(
       "beforeend",
-      button("language", "◎  language", "language"),
+      button("language", "🌏language", "language"),
     );
     ui.innerHTML =
       '<section class="sheet home"><header class="hero-title"><h1>' +
@@ -588,7 +541,7 @@ function render() {
       ) +
       (loadError ? '<p role="alert">' + t("renderError") + "</p>" : "") +
       '<div class="actions">' +
-      shareLink() +
+      btn("postToX", "share", "post-to-x") +
       btn("settings", "settings", "ghost") +
       (mode === "experiment" ? "" : btn("ranking", "ranking", "ghost")) +
       "</div>" +
@@ -613,9 +566,7 @@ function render() {
       '</div><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
-      (stage.hardOccupants
-        ? fact(t("fallSpeed"), "×" + fallSpeedFactor(stage.hardOccupants).toLocaleString(settings.lang))
-        : "") +
+      fact(t("fallSpeed"), "×" + fallSpeedFactor(occupantCount(stage)).toLocaleString(settings.lang)) +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
         r.mode === "experiment" ? "∞" : 3 - r.failures,
@@ -675,7 +626,7 @@ function render() {
       (r.mode === "experiment"
         ? '<p class="note">' +
           t(
-            getReference(stage.floor, r.entry).survivalReachable
+            getReference(stage.floor, r.entry, occupantCount(stage)).survivalReachable
               ? "candidate"
               : "noCandidate",
           ) +
@@ -756,6 +707,8 @@ function render() {
           " kg)"
         : "");
     const cause = o.cause === "floor" ? "floorHit" : o.cause;
+    const injuryGrade = severity(o.newDamage);
+    const penalty = o.alive ? injuryDeduction(r.mode, injuryGrade) : 0;
     const grade = ["MISS", "BAD", "GOOD", "GREAT", "PERFECT"][
       row.timingPoints / 100
     ];
@@ -774,8 +727,8 @@ function render() {
       ' pt</span></div><div class="stats">' +
       fact(t("timing"), grade) +
       fact(
-        t("newInjury"),
-        t(o.alive ? STATES[severity(o.newDamage)] : "dead"),
+        t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""),
+        t(o.alive ? STATES[injuryGrade] : "dead"),
       ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
       fact(t("effective"), formatForce(row.trial.effectiveForceN)) +
@@ -806,6 +759,7 @@ function render() {
               : "retry",
         "primary",
       ) +
+      btn("postToX", "share", "post-to-x") +
       btn("watch", "replay") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")
@@ -817,6 +771,8 @@ function render() {
     const exp = r.mode === "experiment",
       lastRow = currentRow(),
       inj = lastRow?.outcome.injuryAfter ?? r.entry;
+    const injuryLoss = r.history.reduce((sum, row) =>
+      sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0), 0);
     ui.innerHTML =
       '<section class="sheet"><div class="kicker">' +
       esc(t(exp ? "experimentHistory" : "summary")) +
@@ -827,10 +783,10 @@ function render() {
       '</h1><div class="trial-title"><strong>' +
       (exp ? r.history.length : r.score) +
       "</strong><span>" +
-      esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score))) +
+      esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score, r.mode))) +
       '</span></div><div class="actions">' +
       btn("again", "again", "primary") +
-      shareLink(r) +
+      btn("postToX", "share", "post-to-x") +
       btn("home", "home") +
       (exp ? "" : btn("ranking", "ranking")) +
       '</div><div class="stats">' +
@@ -845,9 +801,8 @@ function render() {
       (exp
         ? ""
         : '<div class="note">' +
-          esc(t("deduction")) +
-          " · −" +
-          r.failures * 500 +
+          esc(t("injuryDeduction")) + " " + (-injuryLoss) + " pt · " +
+          esc(t("deduction")) + " " + (-r.failures * FAILURE_PENALTY) +
           " pt</div>") +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
@@ -935,7 +890,7 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording(planCabinPower(run.seed, trial.stage), pickFall());
+  recording = new Recording(planCabinPower(run.seed, trial.stage, run.mode), pickFall());
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -965,7 +920,7 @@ function updateHud() {
   }
   document
     .querySelector(".floor-display")
-    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0);
+    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ);
   updateFlightDisplay();
   skip.hidden = !done;
   skip.disabled = skipping;
@@ -1235,17 +1190,6 @@ function picture() {
         "</a>",
     );
 }
-function shareLink(result?: Run) {
-  const url = new URL("https://x.com/intent/tweet");
-  url.searchParams.set("text", shareText(t, result?.mode ?? mode, result));
-  return (
-    '<a id="share" class="button share" href="' +
-    esc(url.href) +
-    '" target="_blank" rel="noopener noreferrer">' +
-    esc(t("share")) +
-    "</a>"
-  );
-}
 modal.addEventListener("cancel", (e) => {
   if (paused && screen === "live") {
     e.preventDefault();
@@ -1324,6 +1268,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (el.id) {
+    case "postToX": {
+      const url = new URL("https://x.com/intent/tweet");
+      const result = screen === "home" ? undefined : run;
+      const attempt = screen === "attempt" ? currentRow() : undefined;
+      url.searchParams.set("text", shareText(t, result?.mode ?? mode, result, attempt));
+      window.location.assign(url.href);
+      break;
+    }
     case "guide":
       dialog(
         t("guide"),
@@ -1331,12 +1283,14 @@ document.addEventListener("click", (e) => {
           esc(t("instructions")) +
           " " +
           esc(t("pinkGuide")) +
-          "</p><p>" +
-          esc(t("survived")) +
-          " +" +
-          CLEAR_POINTS +
-          " pt" +
-          '</p><p class="note">' +
+          '</p><div class="guide-points"><p>' +
+          esc(t("survived")) + " · " + esc(t("score")) +
+          '</p><dl class="score-guide">' +
+          STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
+            (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
+          '</dl>' +
+          (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
+          '</div><p class="note">' +
           esc(t("fiction")) +
           "</p>",
       );
@@ -1391,6 +1345,12 @@ document.addEventListener("click", (e) => {
       break;
     case "settings":
       showSettings();
+      break;
+    case "expFloor":
+    case "expCount":
+    case "initial":
+    case "carry":
+      openConditionPicker(el as HTMLButtonElement, t);
       break;
     case "editExperiment":
       showExperiment();

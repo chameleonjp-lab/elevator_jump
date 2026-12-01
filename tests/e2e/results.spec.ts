@@ -1,5 +1,5 @@
 import japaneseLines from "../../src/i18n/dialogue/ja.json" with { type: "json" };
-import { publishedGameUrl } from "./share";
+import { openPost } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 
@@ -63,26 +63,7 @@ test(
     test.setTimeout(80000);
     await page.goto("./");
     await expect(page.locator("#start")).toHaveText("ゲームを開始");
-    await page
-      .context()
-      .route("https://x.com/**", (route) =>
-        route.fulfill({ body: "Composer test" }),
-      );
-    const publicUrl = await publishedGameUrl(page);
-    async function compose() {
-      const next = page.waitForEvent("popup");
-      await page.locator("#share").click();
-      const x = await next;
-      await x.waitForLoadState();
-      const url = new URL(x.url());
-      await x.close();
-      expect(url.origin + url.pathname).toBe("https://x.com/intent/tweet");
-      const text = url.searchParams.get("text")!;
-      expect(text).toContain("#エレベータージャンプ");
-      expect(text.split("\n").at(-1)).toBe(publicUrl);
-      return text;
-    }
-    const home = await compose();
+    const home = await openPost(page);
     await page.locator("#start").click();
     const heard = new Set<string>();
     const bubble = page.locator("#resultSpeech");
@@ -110,6 +91,7 @@ test(
       expect(heard.has(line)).toBe(false);
       heard.add(line);
       if (i === 1) {
+        expect(await openPost(page)).toContain("失敗 · -500 pt");
         await page.locator("#watch").click();
         await expect(bubble).toBeHidden();
         await page.locator("#back").click();
@@ -125,7 +107,7 @@ test(
     await resultFits(page);
     await page.setViewportSize({ width: 402, height: 700 });
     await page.screenshot({ path: info.outputPath("result.png") });
-    const result = await compose();
+    const result = await openPost(page, true);
     expect(result).not.toBe(home);
     expect(result).toContain("0");
   },

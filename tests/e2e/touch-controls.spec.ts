@@ -179,3 +179,39 @@ test("blocks edge, pinch, long press and second-finger activations on the page a
   await page.keyboard.press("Enter");
   await expect(page.locator("dialog")).not.toBeVisible();
 });
+
+test("swiping an experiment choice changes the centered value without dismissing the sheet", async ({
+  page, browserName,
+}) => {
+  await page.goto("./");
+  await page.locator("[data-mode=experiment]").tap();
+  await page.locator("#editExperiment").tap();
+  const carry = page.locator("#carry");
+  await carry.tap();
+  const wheel = page.getByRole("listbox");
+  await expect(wheel.getByRole("option", { selected: true })).toHaveText("オフ");
+  const box = (await wheel.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height * 0.75;
+  if (browserName === "chromium") {
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (const distance of [15, 35, 65, 90])
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+  } else {
+    // Mobile WebKit automation supports taps but cannot generate a swipe.
+    // Exercise the same scroll-and-confirm path from the scrollable list.
+    await wheel.evaluate(list => list.scrollBy(0, 90));
+  }
+  await expect(wheel.getByRole("option", { selected: true })).toHaveText("オン");
+  await page.locator("#applyCondition").tap();
+  await expect(carry).toHaveText("オン");
+  await page.locator("#saveExperiment").tap();
+  await page.locator("#editExperiment").tap();
+  await expect(carry).toHaveText("オン");
+  await carry.tap();
+  await wheel.press("Home");
+  await page.getByRole("button", { name: "キャンセル" }).tap();
+  await expect(carry).toHaveText("オン");
+});

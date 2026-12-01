@@ -19,7 +19,7 @@ it("uses stable non-overlapping slots and generates only additional passengers",
   expect(new Set(s.frame().people.map((h) => h.x)).size).toBe(3);
 });
 it("closes three simultaneous jumps with detached panels and scores the player only", () => {
-  const ref = getReference(103, healthyInjury());
+  const ref = getReference(103, healthyInjury(), 3);
   const extra = generatePassengers(2, 1, 3, 103).map((p) => ({
     ...p,
     jumpTick: ref.tick,
@@ -31,7 +31,7 @@ it("closes three simultaneous jumps with detached panels and scores the player o
   expect(a.result.ceilingBroken).toBe(true);
 });
 it("detects an actual passenger contact on a reproducible three-body trajectory", () => {
-  const ref = getReference(103, healthyInjury());
+  const ref = getReference(103, healthyInjury(), 3);
   const a = trajectory(
     103,
     ref.forceN,

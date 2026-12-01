@@ -8,17 +8,19 @@ function option(key: string) {
     .find((a) => a.startsWith("--" + key + "="))
     ?.split("=")[1];
 }
-const hardOccupants = process.argv.includes("--hard-three") ? 3 : undefined;
-const firstFloor = hardOccupants ? 15 : 2;
-const floors = (option("floors") ?? (hardOccupants ? "15-215" : "2-300"))
+const hardOccupants = process.argv.includes("--hard-three") ? 3
+  : process.argv.includes("--two") ? 2 : undefined;
+const firstFloor = 2;
+const floors = (option("floors") ?? "2-300")
   .split(",")
   .flatMap((range) => {
     const [a, b] = range.split("-").map(Number);
     return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i);
   });
 const tablePath = new URL(
-  hardOccupants
+  hardOccupants === 3
     ? "../../src/physics/hard-three-table.json"
+    : hardOccupants === 2 ? "../../src/physics/two-table.json"
     : "../../src/physics/table.json",
   import.meta.url,
 );
@@ -92,7 +94,7 @@ for (const floor of floors)
       t--
     )
       width++;
-    if (floor <= 215) {
+    if (floor >= 15 && floor <= 215) {
       officialWidth = Math.min(width, officialWidth);
       if (!o.alive) officialMissing++;
     }

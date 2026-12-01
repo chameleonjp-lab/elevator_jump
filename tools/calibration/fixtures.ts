@@ -30,7 +30,7 @@ writeFileSync(
   JSON.stringify(rows, null, 2) + "\n",
 );
 const npc = generatePassengers(11, 1, 3, 103),
-  ref = getReference(103, healthyInjury());
+  ref = getReference(103, healthyInjury(), 3);
 const a = trajectory(103, ref.forceN, ref.tick, healthyInjury(), npc);
 console.log(
   "NPC sample",

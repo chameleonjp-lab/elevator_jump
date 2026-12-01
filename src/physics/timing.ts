@@ -1,5 +1,7 @@
 import { createSimulation, getReference, type AttemptInput } from "./session";
 
+import { occupantCount } from "./clock";
+
 export type TimingInput = Pick<
   AttemptInput,
   "floor" | "passengers" | "injury" | "hardOccupants"
@@ -11,7 +13,7 @@ export function survivesAt(input: TimingInput, tick: number) {
   const reference = getReference(
     input.floor,
     input.injury,
-    input.hardOccupants,
+    occupantCount(input),
   );
   const sim = createSimulation(
     { ...input, forceN: reference.forceN },

@@ -1,3 +1,4 @@
+import { chooseCondition } from "./experiment";
 import { jumpAtRelease } from "./jump";
 import { test, expect } from "@playwright/test";
 
@@ -18,7 +19,7 @@ test(
     await page.locator("[data-mode=experiment]").click();
     await page.locator("#editExperiment").click();
     await expect(page.locator("#seed,#expLimit,#unlimited")).toHaveCount(0);
-    await page.locator("#expFloor").fill("6");
+    await chooseCondition(page, "expFloor", "6 F");
     await page.locator("#saveExperiment").click();
     await page.locator("#start").click();
     await page.locator("#force").fill("2243.38");
@@ -40,8 +41,8 @@ test(
       await page.locator("#again").click();
     }
     await page.locator("#editExperiment").click();
-    await page.locator("#expFloor").fill("103");
-    await page.locator("#expCount").fill("3");
+    await chooseCondition(page, "expFloor", "103 F");
+    await chooseCondition(page, "expCount", "3");
     await page.locator("#saveExperiment").click();
     await page.locator("#force").fill("20394.32");
     await page.locator("#drop").click();
