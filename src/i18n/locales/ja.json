@@ -52,6 +52,7 @@
   "inFlight": "落下中",
   "resolving": "衝突を追跡中",
   "survived": "生還",
+  "failedFloor": "失敗階層",
   "failed": "失敗",
   "beforeImpact": "衝突直前",
   "attemptResult": "挑戦結果",

@@ -5,10 +5,12 @@ test.beforeEach(async ({page}) => {
   });
 });
 
-test("rapid touches adjust kg but cannot turn one jump into a skip", async ({
+test("rapid touches cannot turn one jump into a skip", async ({
   page,
   browserName,
 }) => {
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
   await page.goto("./");
   await page.locator("#settings").click();
   await page.locator("#name").fill("タッチ");
@@ -16,12 +18,9 @@ test("rapid touches adjust kg but cannot turn one jump into a skip", async ({
   await page.locator("#name").fill("");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=normal]").tap();
-  const add = page.locator('[data-delta="10"]');
-  await page.locator("#force").fill("1000");
-  for (let i = 0; i < 3; i++) await add.tap();
-  await expect(page.locator("#force")).toHaveValue("1030");
-  const time = new Date("2030-01-01T00:00:00Z");
-  await page.clock.install({ time });
+  await page.locator("#force").fill("1030");
+  await page.locator("#force").blur();
+  await expect(page.locator("#force")).toHaveValue("1,030");
   await page.clock.pauseAt(new Date(+time + 60000));
   await page.locator("#drop").tap();
   await page.clock.runFor(16);

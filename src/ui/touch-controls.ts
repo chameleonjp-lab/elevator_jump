@@ -17,7 +17,6 @@ export function installTouchControls() {
     x: number;
     y: number;
     at: number;
-    delta: Element | null;
   } | null = null;
 
   const edge = (x: number, y: number) =>
@@ -46,15 +45,10 @@ export function installTouchControls() {
       pointers.add(event.pointerId);
       const now = performance.now();
       const { clientX: x, clientY: y } = event;
-      const delta =
-        event.target instanceof Element
-          ? event.target.closest("[data-delta]")
-          : null;
       const repeated =
         lastTap &&
         now - lastTap.at < 350 &&
-        Math.hypot(x - lastTap.x, y - lastTap.y) < 32 &&
-        !(delta && delta === lastTap.delta);
+        Math.hypot(x - lastTap.x, y - lastTap.y) < 32;
       blocked ||=
         rejectTouches ||
         !event.isPrimary ||
@@ -63,7 +57,7 @@ export function installTouchControls() {
         Boolean(repeated);
       ignoreClick = blocked;
       started = now;
-      lastTap = { x, y, at: now, delta };
+      lastTap = { x, y, at: now };
       if (blocked) {
         pending = null;
         cancel(event);

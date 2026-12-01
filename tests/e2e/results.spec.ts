@@ -127,7 +127,7 @@ test(
     const heard = new Set<string>();
     const bubble = page.locator("#resultSpeech");
     for (let i = 1; i <= 3; i++) {
-      await page.locator("#force").fill("20394.32");
+      await page.locator("#force").fill("20394");
       await press("#drop");
       await page.clock.runFor(32);
       await page.clock.fastForward(1100);
@@ -162,7 +162,7 @@ test(
       expect(heard.has(line)).toBe(false);
       heard.add(line);
       if (i === 1) {
-        expect(await openPost(page)).toContain("失敗 · -500 pt");
+        expect(await openPost(page)).toContain("失敗 · -300 pt");
         await page.locator("#watch").click();
         await expect(bubble).toBeHidden();
         await page.locator("#back").click();
@@ -181,9 +181,11 @@ test(
     const result = await openPost(page, true);
     expect(result).toContain("#エレベータージャンプ");
     expect(result).toContain("0");
+    expect(result).toMatch(/失敗階層 [0-9]+F/);
+    expect(result).not.toContain("開始階");
     await page.goBack();
     await page.reload(); // Also cover browsers that evict the old document.
-    await expect(page.locator("#history")).toHaveText("挑戦履歴 (3)");
+    await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
     await expect(page.locator("#ui h1")).toHaveText("3回失敗");
   },
 );

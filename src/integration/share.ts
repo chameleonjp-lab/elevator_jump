@@ -3,7 +3,8 @@ import type { T } from "../ui/template";
 export function shareText(t: T, mode: string, run?: Run, attempt?: RecordRow, practice = false) {
   const lines = [t("title") + "｜" + t(mode)];
   if (attempt) {
-    lines.push(t("entryFloor") + " " + attempt.trial.stage.floor + "F",
+    if (!attempt.outcome.alive) lines.push(t("failedFloor") + " " + attempt.trial.stage.floor + "F");
+    lines.push(
       (practice ? t("practice") + " · " : "") + t(attempt.outcome.alive ? "survived" : "failed") + " · " + (practice ? 0 : attempt.score) + " pt");
   } else if (run) {
     const row = run.history.at(-1);
@@ -19,7 +20,7 @@ export function shareText(t: T, mode: string, run?: Run, attempt?: RecordRow, pr
             run.clears +
             "/9",
     );
-    if (row) lines.push(t("entryFloor") + " " + row.trial.stage.floor + "F");
+    if (row && !row.outcome.alive) lines.push(t("failedFloor") + " " + row.trial.stage.floor + "F");
   } else lines.push(t("tagline"));
   lines.push("#エレベータージャンプ");
   const base =

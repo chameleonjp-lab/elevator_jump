@@ -52,6 +52,7 @@
   "inFlight": "Düşüyor",
   "resolving": "Çarpışmalar izleniyor",
   "survived": "Hayatta kaldın",
+  "failedFloor": "Başarısız olunan kat",
   "failed": "Başarısız oldun",
   "beforeImpact": "Çarpmadan hemen önce",
   "attemptResult": "Deneme sonucu",

@@ -52,6 +52,7 @@
   "inFlight": "正在下坠",
   "resolving": "正在记录碰撞",
   "survived": "生还",
+  "failedFloor": "失败楼层",
   "failed": "失败",
   "beforeImpact": "撞击前一刻",
   "attemptResult": "挑战结果",

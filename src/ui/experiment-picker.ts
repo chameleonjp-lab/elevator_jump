@@ -32,8 +32,8 @@ export function experimentFields(e: Experiment, t: T) {
   }).join("") + '<p class="error" id="expError" role="alert"></p></div>';
 }
 
-export function openConditionPicker(trigger: HTMLButtonElement, t: T) {
-  const field = trigger.id as Field;
+export function openConditionPicker(trigger: HTMLButtonElement, t: T, onSelect?: (value: number) => void) {
+  const field = (trigger.dataset.condition ?? trigger.id) as Field;
   const labels = choices(field, t);
   const offset = Number(trigger.dataset.offset);
   const picker = document.createElement("dialog");
@@ -46,7 +46,7 @@ export function openConditionPicker(trigger: HTMLButtonElement, t: T) {
     labels.map((label, i) => '<div role="option" id="choice-' + i + '" data-index="' +
       i + '">' + esc(label) + '</div>').join("") + '</div></div>' +
     button("applyCondition", t("change"), "primary") + "</div>";
-  trigger.closest("dialog")!.append(picker);
+  (trigger.closest("dialog") ?? document.body).append(picker);
   picker.showModal();
   const wheel = picker.querySelector<HTMLElement>(".condition-wheel")!;
   const options = wheel.children;
@@ -64,8 +64,9 @@ export function openConditionPicker(trigger: HTMLButtonElement, t: T) {
   }
   function commit(index: number) {
     trigger.value = String(index + offset);
-    trigger.textContent = labels[index];
+    if (!onSelect) trigger.textContent = labels[index];
     picker.close();
+    onSelect?.(index + offset);
   }
   wheel.scrollTop = (Number(trigger.value) - offset) * rowHeight;
   sync();
@@ -90,5 +91,5 @@ export function openConditionPicker(trigger: HTMLButtonElement, t: T) {
   };
   picker.querySelector<HTMLButtonElement>("#applyCondition")!.onclick = () => commit(sync());
   picker.querySelector<HTMLButtonElement>("[data-cancel]")!.onclick = () => picker.close();
-  picker.onclose = () => { picker.remove(); trigger.focus({ preventScroll: true }); };
+  picker.onclose = () => { picker.remove(); document.getElementById(trigger.id)?.focus({ preventScroll: true }); };
 }

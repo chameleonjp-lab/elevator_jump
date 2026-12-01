@@ -44,7 +44,7 @@ test("practice is isolated, Back pauses, and enabling guidance again never gives
   await page
     .locator("#doRetire")
     .evaluate((el: HTMLButtonElement) => el.click());
-  await expect(page.locator("#history")).toContainText("(0)");
+  await expect(page.locator("#history")).toContainText("(1)");
   await page.locator("#home").evaluate((el: HTMLButtonElement) => el.click());
   await page.locator("#guide").evaluate((el: HTMLButtonElement) => el.click());
   await page
@@ -62,6 +62,7 @@ test("practice is isolated, Back pauses, and enabling guidance again never gives
 
 test("Back during guidance resumes the same step and practice survives a same-tab share", async ({ page }) => {
   const clock = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time: clock });
   await page.goto("./");
   await page.locator("[data-mode=normal]").click();
   await expect(page.locator("#lessonNext")).toBeVisible();
@@ -73,7 +74,6 @@ test("Back during guidance resumes the same step and practice survives a same-ta
   await page.locator("#lessonNext").click();
   // Advance the warning on the game clock. Shader compilation on a busy runner
   // can otherwise trigger the intentional five-second background pause.
-  await page.clock.install({ time: clock });
   await page.clock.pauseAt(new Date(+clock + 600000));
   // Observe the real worker before advancing virtual time through its pink window.
   await page.evaluate(() => {

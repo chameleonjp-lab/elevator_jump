@@ -60,22 +60,22 @@ describe("progression", () => {
     expect([r.endReason, r.history.length, r.score, r.name]).toEqual([
       "allClear",
       11,
-      3500,
+      5700,
       "Amy",
     ]);
   });
-  it("awards 800 per hard stage, including consecutive clears, and deducts 500 per failure", () => {
+  it("awards 700 per hard stage, including consecutive clears, and deducts 300 per failure", () => {
     for (const failures of [0, 1, 2]) {
       const r = createRun("hard", "", 1);
       for (let i = 0; i < failures; i++) finish(r, false);
       for (let i = 1; i <= 9; i++) {
         finish(r, true);
-        expect(r.history.at(-1)?.score).toBe(800);
-        expect(r.score).toBe(Math.max(0, i * 800 - failures * 500));
+        expect(r.history.at(-1)?.score).toBe(700);
+        expect(r.score).toBe(Math.max(0, i * 700 - failures * 300));
       }
       expect(r.endReason).toBe("allClear");
     }
-    expect(scoreTitle(7200, "hard")).toBe("title5");
+    expect(scoreTitle(6300, "hard")).toBe("title5");
   });
   it("heals hard injuries before the next stage and retry, preserving the recorded injury", () => {
     const r = createRun("hard", "", 1);
@@ -83,7 +83,7 @@ describe("progression", () => {
     injury[5] = 70;
     finish(r, true, injury);
     expect(r.history[0].outcome.injuryAfter).toEqual(injury);
-    expect(r.history[0].score).toBe(560);
+    expect(r.history[0].score).toBe(490);
     const a = beginAttempt(r, 100);
     expect(a.effectiveForceN).toBe(100);
     expect(a.entry).toEqual(empty());
@@ -193,18 +193,18 @@ it("accepts 6–300 floors and gives seven directional strength hints", () => {
 it("deducts the injury once and keeps the timing assessment separate", () => {
   const r = createRun("normal", "", 4);
   const { trial, out } = finish(r, true);
-  expect([r.history[0].score, r.score]).toEqual([500, 500]);
+  expect([r.history[0].score, r.score]).toEqual([700, 700]);
   expect(applyOutcome(r, trial.key, out)).toBe(false);
   const second = beginAttempt(r, 200);
   applyOutcome(r, second.key, { ...out, newDamage: 39, timingErrorTicks: -40 });
-  expect([r.history[1].score, r.score]).toEqual([425, 925]);
+  expect([r.history[1].score, r.score]).toEqual([595, 1295]);
   finish(r, false);
-  expect([r.history[2].score, r.score]).toEqual([-500, 425]);
+  expect([r.history[2].score, r.score]).toEqual([-300, 995]);
 });
 
 it.each([
-  [0, 500, 800], [0.001, 475, 760], [14.999, 475, 760], [15, 425, 680],
-  [44.999, 425, 680], [45, 350, 560], [94.999, 350, 560], [95, 250, 400],
+  [0, 700, 700], [0.001, 665, 665], [14.999, 665, 665], [15, 595, 595],
+  [44.999, 595, 595], [45, 490, 490], [94.999, 490, 490], [95, 350, 350],
 ])("scores new damage %s in each ranked mode", (damage, normal, hard) => {
   for (const mode of ["normal", "hard"] as const) {
     const run = createRun(mode, "", 3), injury = empty();
@@ -212,7 +212,7 @@ it.each([
     finish(run, true, injury);
     expect(run.score).toBe(mode === "normal" ? normal : hard);
     finish(run, false, injury);
-    expect(run.history[1].score).toBe(-500);
+    expect(run.history[1].score).toBe(-300);
     expect(run.entry).toEqual(empty());
   }
 });
@@ -226,7 +226,7 @@ it("carries an experimental injury only when selected and scores only the new da
     expect(run.entry).toEqual(carry ? injury : empty());
     const trial = beginAttempt(run, 1000);
     applyOutcome(run, trial.key, { ...run.history[0].outcome, newDamage: 0 });
-    expect(run.history.map(row => row.score)).toEqual([350, 500]);
+    expect(run.history.map(row => row.score)).toEqual([490, 700]);
     expect(run.score).toBe(0);
   }
 });

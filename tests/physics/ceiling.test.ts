@@ -22,7 +22,7 @@ it("does not snap a passenger back onto an intact panel after entering the cabin
     floor,
     forceN: ref.forceN,
     injury: healthyInjury(),
-    passengers: generatePassengers(0, 1, 3, floor),
+    passengers: generatePassengers(3, 1, 3, floor),
   });
   while (!s.closed) {
     if (s.tick === ref.tick) s.jump();

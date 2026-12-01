@@ -94,7 +94,9 @@ for (const floor of floors)
       t--
     )
       width++;
-    if (floor >= 15 && floor <= 215) {
+    // Ranked stages always start healthy. The sandbox can carry an injury
+    // that puts a high-floor jump beyond the force slider.
+    if (floor >= 15 && floor <= 215 && profile === 0) {
       officialWidth = Math.min(width, officialWidth);
       if (!o.alive) officialMissing++;
     }

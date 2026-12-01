@@ -18,6 +18,8 @@ import {
   adjustmentKg,
   forceKg,
   forceNewtons,
+  displayKg,
+  readKg,
   maxForceKg,
 } from "./ui/force";
 import type { createScene } from "./render/scene";
@@ -37,6 +39,7 @@ import {
   applyOutcome,
   changeExperiment,
   DEFAULT_EXPERIMENT,
+  MIN_FLOOR,
   randomSeed,
   retire,
   scoreTitle,
@@ -54,6 +57,8 @@ import {
   write,
   previousBest,
   recordLocal,
+  gameHistory,
+  recordHistory,
 } from "./storage/settings";
 import {
   recordRunStart,
@@ -120,7 +125,6 @@ let screen: Screen = "home",
   experiment = { ...DEFAULT_EXPERIMENT },
   run: Run | undefined;
 let practice: Run | undefined;
-let lastPractice: ReturnType<typeof currentRow>;
 let practiceStatus = firstPracticeStatus();
 let hardSeen = read("hardIntro", false);
 type Lesson = "force" | "drop" | "floors" | "pink" | "advice";
@@ -158,15 +162,17 @@ let lastTime = 0,
 const get = <E extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as E | null;
 const formatForce = (newtons: number) =>
-  forceKg(newtons).toLocaleString(settings.lang) + " kg";
+  displayKg(forceKg(newtons)) + " kg";
 const input = (id: string) => get<HTMLInputElement>(id)!;
+const sceneVolume = (target: Screen) => settings.volume *
+  (target === "home" || target === "attempt" || target === "summary" ? .75 : 1);
 const save = () => {
   write("settings", settings);
   audio.enabled = settings.sound;
-  audio.volume = settings.volume;
+  audio.volume = sceneVolume(screen);
 };
 audio.enabled = settings.sound;
-audio.volume = settings.volume;
+audio.volume = sceneVolume(screen);
 function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   const f = s?.floor ?? 30,
     sim = createSimulation({
@@ -195,8 +201,16 @@ function shownPower() {
     reducedMotion.matches,
   );
 }
+const homeFrame = preview();
+let danceSeconds = 0, lastDanceFrame = 0;
 function draw() {
-  if (screen === "home") return;
+  if (screen === "home") {
+    if (scene) {
+      scene.draw(homeFrame, settings.quality, 0, false, normalPower, 0, false, false, reducedMotion.matches ? .24 : danceSeconds);
+      app.dataset.sceneReady = "true";
+    } else delete app.dataset.sceneReady;
+    return;
+  }
   const flying =
     screen === "replay" || (screen === "live" && introSeconds <= 0);
   const impactAge = (shown.tick - shown.stopTick) / HZ;
@@ -234,8 +248,14 @@ function draw() {
     if (desktop.matches && screen === "attempt")
       bounds.right = ui.getBoundingClientRect().left;
     const anchors = scene.anchors();
+    // Keep the whole balloon above the rider whenever that band can contain it.
+    const aboveHead = anchors.head.top - 5;
+    const barBottom = get("gameBar")?.getBoundingClientRect().bottom ?? bounds.top;
+    if (screen !== "attempt" && aboveHead - barBottom >= balloon.offsetHeight + 8)
+      bounds.bottom = Math.min(bounds.bottom, aboveHead);
     const obstacles = [
       anchors.sign,
+      anchors.head,
       ...Array.from(
         document.querySelectorAll(
           "#gameBar,.floor-display,.hud-bottom,#altitude:not([hidden])",
@@ -287,6 +307,7 @@ function navigate(next: Screen) {
   if (screen === "home" && next === "prepare" && !history.state?.elevatorGame)
     history.pushState({ elevatorGame: true }, "");
   screen = next;
+  audio.volume = sceneVolume(next);
   focusJumpWhenReady = false;
   pausedLesson = undefined;
   paused = false;
@@ -360,7 +381,8 @@ function showSettings() {
       t("quality") +
       '<select id="quality">' +
       options(["low", "standard"], settings.quality) +
-      "</select></label>",
+      "</select></label>" +
+      (screen === "home" ? btn("history", "history", "ghost") : ""),
   );
 }
 // Large histories and rankings are read one page at a time in the same dialog.
@@ -402,51 +424,27 @@ function pagedDialog(
   };
   paint(first);
 }
-function showHistory(index?: number) {
-  const rows = run!.history.filter(
-    (row) => index === undefined || row.trial.stage.index === index,
-  );
-  pagedDialog(
-    t("history"),
-    Math.max(1, rows.length),
-    (i) => {
-      const row = rows[i];
-      if (!row) return "<p>" + esc(t("empty")) + "</p>";
-      const { trial, outcome } = row,
-        condition = trial.experiment;
-      const facts = [
-        fact(t("entryFloor"), trial.stage.floor + " F"),
-        fact(t("score"), row.score + " pt"),
-        fact(t("force"), formatForce(trial.forceN)),
-        ...(trial.effectiveForceN !== trial.forceN
-          ? [fact(t("injuredForce"), formatForce(trial.effectiveForceN))]
-          : []),
-        fact(
-          t("newInjury"),
-          t(outcome.alive ? STATES[severity(outcome.newDamage)] : "dead"),
-        ),
-      ];
-      if (condition)
-        facts.push(
-          fact(t("occupants"), condition.count),
-          fact(
-            t("initial"),
-            t(["healthy", "mild", "moderate"][condition.initial]),
-          ),
-          fact(t("carry"), t(condition.carry ? "on" : "off")),
-        );
-      return (
-        "<strong>#" +
-        (i + 1) +
-        " · " +
-        esc(t(outcome.alive ? "survived" : "failed")) +
-        '</strong><div class="record-facts">' +
-        facts.join("") +
-        "</div>"
-      );
-    },
-    rows.length - 1,
-  );
+function showHistory() {
+  const games = gameHistory();
+  pagedDialog(t("history"), Math.max(1, games.length), i => {
+    const game = games[i];
+    if (!game) return "<p>" + esc(t("empty")) + "</p>";
+    const exp = game.mode === "experiment";
+    const date = new Date(game.started).toLocaleString(settings.lang);
+    return `<strong>${esc(t(game.mode))} · ${esc(t(game.endReason!))}</strong><p class="note">${esc(date)}</p><div class="record-facts">` +
+      (exp ? fact(t("attempts"), game.attempts) : fact(t("score"), game.score + " pt")) +
+      fact(t("cleared"), game.clears + (exp ? "" : " / 9")) + fact(t("failures"), game.failures) + "</div>";
+  });
+}
+
+function shareActions() {
+  const difficulty = mode === "hard" ? "hard" : "normal";
+  const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
+  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
+}
+
+function editableStat(key: "expFloor" | "expCount", label: string, value: number, offset: number, unit = "") {
+  return `<button type="button" class="fact condition-stat" id="inline-${key}" data-condition="${key}" data-offset="${offset}" value="${value}" aria-haspopup="dialog"><small>${esc(t(label))}</small><strong>${value}${unit} <i aria-hidden="true">⌄</i></strong></button>`;
 }
 function rankingStatus(status: string) {
   return t(
@@ -590,7 +588,7 @@ function forceAdvice(row: NonNullable<ReturnType<typeof currentRow>>) {
     (delta
       ? " (" +
         (delta > 0 ? "+" : "−") +
-        Math.abs(delta).toLocaleString(settings.lang) +
+        displayKg(Math.abs(delta)) +
         " kg)"
       : "")
   );
@@ -668,7 +666,7 @@ function render() {
   if (!run) return;
   const r = run,
     stage = currentStage(),
-    row = currentRow() ?? (screen === "prepare" ? lastPractice : undefined);
+    row = currentRow();
   if (screen !== "summary") {
     const played = screen === "attempt" || screen === "replay";
     const index = played && row ? row.trial.stage.index : stage.index;
@@ -694,8 +692,9 @@ function render() {
     );
     ui.innerHTML =
       '<section class="sheet"><div class="stats">' +
-      fact(t("entryFloor"), stage.floor + " F") +
-      fact(t("occupants"), stage.passengers.length + 1) +
+      (r.mode === "experiment"
+        ? editableStat("expFloor", "entryFloor", stage.floor, MIN_FLOOR, " F") + editableStat("expCount", "occupants", occupantCount(stage), 1)
+        : fact(t("entryFloor"), stage.floor + " F") + fact(t("occupants"), occupantCount(stage))) +
       (occupantCount(stage) > 1
         ? fact(
             t("fallSpeed") + " · " + t("fasterSolo"),
@@ -730,30 +729,14 @@ function render() {
         : "") +
       "<label>" +
       t("force") +
-      '<span class="force-row"><input id="force" type="number" inputmode="decimal" min="0" max="' +
-      maxForceKg +
-      '" step="0.01" value="' +
-      forceKg(settings.force) +
+      '<span class="force-row"><input id="force" type="text" inputmode="numeric" autocomplete="off" value="' +
+      displayKg(forceKg(settings.force)) +
       '"><b title="' +
       esc(t("forceUnit")) +
       '">kg</b></span></label>' +
       `<label class="force-scale"><small>${esc(t("rangeHint"))}</small><input id="forceRange" type="range" min="0" max="100" step="0.01"
-        value="${sliderPosition(forceKg(settings.force))}" style="--lo:${sliderPosition(refKg * (1 - guideTolerance))}%;--hi:${sliderPosition(refKg * (1 + guideTolerance))}%"></label><div class="delta">` +
-      [-300, -10, 10, 300]
-        .map(
-          (n) =>
-            '<button data-delta="' +
-            n +
-            '">' +
-            (n > 0 ? "+" : "−") +
-            Math.abs(n) +
-            "</button>",
-        )
-        .join("") +
-      '</div><p class="note" id="effective"></p><p class="error" id="forceError"></p>' +
-      (row
-        ? `<div class="previous"><span>${esc(t("previous"))} · ${esc(t(row.timingHint))} · ${esc(forceAdvice(row))}</span>${btn("applyAdvice", "applyAdvice", "ghost")}</div>`
-        : "") +
+        value="${sliderPosition(forceKg(settings.force))}" style="--lo:${sliderPosition(refKg * (1 - guideTolerance))}%;--hi:${sliderPosition(refKg * (1 + guideTolerance))}%"></label>
+      <p class="note" id="effective"></p><p class="error" id="forceError" role="alert"></p>` +
       btn("drop", "drop", "primary", !scene) +
       (r.mode === "experiment"
         ? '<p class="note">' +
@@ -863,7 +846,7 @@ function render() {
         "primary",
       ) +
       btn("watch", "replay") +
-      btn("postToX", "share", "post-to-x") +
+      shareActions() +
       btn("highlight", "highlight", "ghost") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")
@@ -894,10 +877,7 @@ function render() {
       '</span></div><div class="actions">' +
       btn("again", "again", "primary") +
       btn("home", "home") +
-      btn("postToX", "share", "post-to-x") +
-      (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal")
-        ? btn("ranking", "ranking")
-        : "") +
+      shareActions() +
       '</div><div class="stats">' +
       fact(t("cleared"), r.clears + (exp ? "" : " / 9")) +
       fact(t("failures"), r.failures) +
@@ -918,25 +898,6 @@ function render() {
           " " +
           -r.failures * FAILURE_PENALTY +
           " pt</div>") +
-      (newBest
-        ? `<strong class="new-best">${esc(t("newBest"))}</strong>`
-        : "") +
-      (exp
-        ? ""
-        : `<div class="stage-grid">${r.stages
-            .map((st) => {
-              const rows = r.history.filter(
-                (a) => a.trial.stage.index === st.index,
-              );
-              const last = rows.at(-1),
-                injuries = last?.outcome.alive
-                  ? severity(last.outcome.newDamage)
-                  : 0;
-              const symbols =
-                rows.map((a) => (a.outcome.alive ? "✓" : "×")).join("") || "—";
-              return `<button data-stage="${st.index}" data-injury="${injuries}" ${last ? "" : "disabled"} data-status="${last?.outcome.alive ? "clear" : "other"}" aria-label="${esc(t("stage") + " " + (st.index + 1) + " · " + symbols + " · " + t(last?.outcome.alive ? STATES[injuries] : last ? "dead" : "none"))}"><b>${st.index + 1}</b><span>${symbols}${injuries ? " +" + injuries : ""}</span></button>`;
-            })
-            .join("")}</div>`) +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
       !exp &&
@@ -945,7 +906,7 @@ function render() {
         ? "<strong>" + t("unscathed") + "</strong>"
         : "") +
       '<div class="actions">' +
-      button("history", t("history") + " (" + r.history.length + ")", "ghost") +
+      button("history", t("history") + " (" + gameHistory().length + ")", "ghost") +
       (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal")
         ? btn("showTop", "top30", "ghost")
         : "") +
@@ -961,10 +922,10 @@ function render() {
 function updateEffective() {
   const field = get<HTMLInputElement>("force");
   if (!field || !run) return;
-  const n = field.valueAsNumber;
+  const n = readKg(field.value);
   input("forceRange").setAttribute(
     "aria-valuetext",
-    Number.isFinite(n) ? n + " kg" : "—",
+    Number.isFinite(n) ? displayKg(n) + " kg" : "—",
   );
   get("effective")!.textContent =
     Number.isFinite(n) && effectiveRatio(run.entry) < 1
@@ -1062,7 +1023,6 @@ function start() {
   lastFinished = undefined;
   guided = mode === "normal" && settings.tutorial;
   practice = practiceRun(run, guided, practiceStatus === "available");
-  lastPractice = undefined;
   pendingPink = false;
   pendingFloors = false;
   receipt = "";
@@ -1072,7 +1032,7 @@ function start() {
     const ref = getReference(currentStage().floor, run.entry, 1);
     // A beginner can see an actual pink window on the demonstration attempt.
     const demoKg = Math.round(forceKg(ref.forceN) / 10) * 10;
-    input("force").value = String(demoKg);
+    input("force").value = displayKg(demoKg);
     input("forceRange").value = String(sliderPosition(demoKg));
     updateEffective();
   }
@@ -1094,7 +1054,7 @@ function prepare() {
 }
 function drop() {
   if (!run || run.active || screen !== "prepare" || !scene) return;
-  const kg = input("force").valueAsNumber;
+  const kg = readKg(input("force").value);
   if (
     !Number.isFinite(kg) ||
     !input("force").validity.valid ||
@@ -1245,11 +1205,15 @@ function step() {
       kind: "settled",
       alive: terminal.alive,
     });
-    if (!practice) lastFinished = recording;
+    if (!practice) {
+      lastFinished = recording;
+      if (r.endReason) recordHistory(r);
+    }
     if (r.retiring) {
       summary();
       return;
     }
+    audio.volume = sceneVolume("attempt");
     audio.attemptResult(terminal.alive, currentRow()!.timingPoints);
     resultGroup = dialogueGroup(currentRow()!, r.endReason === "allClear");
     resultLine = pickDialogue(resultGroup, settings.lang);
@@ -1270,7 +1234,7 @@ function showResultLine(autoplay: boolean) {
     spokenText(resultLine),
     currentRow()?.outcome.alive ? "" : t("beforeImpact"),
     settings.lang,
-    settings.sound ? settings.volume : 0,
+    settings.sound ? sceneVolume(screen) : 0,
     autoplay,
   );
   draw();
@@ -1285,6 +1249,7 @@ function summary() {
   }
   newBest = r.mode !== "experiment" && r.score > previousBest(r);
   best = recordLocal(r);
+  audio.volume = sceneVolume("summary");
   audio.summaryResult(
     r.endReason,
     Number(scoreTitle(r.score, r.mode).slice(-1)),
@@ -1311,7 +1276,13 @@ function tick(now: number) {
   audio.updateMusic(silence ? null : quiet ? "game" : "menu");
   if (!document.hidden && !paused) {
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
-    if (screen === "live" && simulation) {
+    if (screen === "home" && scene && !modal.open && !reducedMotion.matches) {
+      danceSeconds += Math.min(dt, .1);
+      if (now - lastDanceFrame >= 1000 / 24) {
+        lastDanceFrame = now;
+        draw();
+      }
+    } else if (screen === "live" && simulation) {
       if (!skipping && dt > 5) {
         pauseGame();
       } else {
@@ -1533,9 +1504,7 @@ document.addEventListener("click", (e) => {
     )
   )
     audio.play(
-      el.dataset.delta
-        ? "adjust"
-        : el.dataset.mode || el.dataset.lang
+      el.dataset.mode || el.dataset.lang
           ? "select"
           : (cues[el.id] ?? "click"),
     );
@@ -1558,17 +1527,18 @@ document.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (el.dataset.delta && screen === "prepare") {
-    const v = Math.max(
-      0,
-      Math.min(
-        maxForceKg,
-        (input("force").valueAsNumber || 0) + Number(el.dataset.delta),
-      ),
-    );
-    input("force").value = String(Number(v.toFixed(2)));
-    input("forceRange").value = String(sliderPosition(v));
-    updateEffective();
+  if (el.dataset.condition && screen === "prepare" && run?.mode === "experiment") {
+    const field = el.dataset.condition === "expFloor" ? "floor" : "count";
+    const draftForce = input("force").value;
+    openConditionPicker(el as HTMLButtonElement, t, value => {
+      const next = { ...run!.experiment, [field]: value };
+      if (!changeExperiment(run!, next)) return;
+      experiment = next;
+      prepare();
+      input("force").value = draftForce;
+      input("forceRange").value = String(sliderPosition(readKg(draftForce) || 0));
+      updateEffective();
+    });
     return;
   }
   if (el.dataset.marker !== undefined) {
@@ -1585,29 +1555,7 @@ document.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (el.dataset.stage !== undefined) {
-    showHistory(Number(el.dataset.stage));
-    return;
-  }
   switch (el.id) {
-    case "applyAdvice": {
-      const row = currentRow() ?? lastPractice;
-      if (!row) break;
-      const kg = Number(
-        Math.min(
-          maxForceKg,
-          Math.max(
-            0,
-            forceKg(row.trial.forceN) +
-              adjustmentKg(row.trial.forceN, row.trial.reference.forceN),
-          ),
-        ).toFixed(2),
-      );
-      input("force").value = String(kg);
-      input("forceRange").value = String(sliderPosition(kg));
-      updateEffective();
-      break;
-    }
     case "postToX": {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
@@ -1823,7 +1771,6 @@ document.addEventListener("click", (e) => {
       break;
     case "advance":
       if (practice) {
-        lastPractice = practice.history.at(-1);
         practice = undefined;
         guided = false;
         prepare();
@@ -1880,6 +1827,13 @@ document.addEventListener("click", (e) => {
       break;
   }
 });
+document.addEventListener("focusout", (e) => {
+  const field = e.target;
+  if (field instanceof HTMLInputElement && field.id === "force") {
+    const kg = readKg(field.value);
+    if (Number.isFinite(kg)) field.value = displayKg(kg);
+  }
+});
 document.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.matches("input:not([type=checkbox]),select")) {
@@ -1895,14 +1849,26 @@ document.addEventListener("input", (e) => {
       break;
     case "forceRange":
       get("forceError")!.textContent = "";
-      input("force").value = String(sliderKg(el.valueAsNumber));
+      input("force").value = displayKg(sliderKg(el.valueAsNumber));
       updateEffective();
       break;
-    case "force":
+    case "force": {
+      // Keep the caret beside the edited digit when grouping changes.
+      if (/^[0-9,]+$/.test(el.value)) {
+        const digits = el.value.replaceAll(",", "");
+        if (digits && digits.length <= 5) {
+          const left = el.value.slice(0, el.selectionStart ?? el.value.length).replaceAll(",", "").length;
+          el.value = displayKg(Number(digits));
+          let pos = 0, seen = 0;
+          while (pos < el.value.length && seen < left) if (el.value[pos++] !== ",") seen++;
+          el.setSelectionRange(pos, pos);
+        }
+      }
       get("forceError")!.textContent = "";
-      input("forceRange").value = String(sliderPosition(el.valueAsNumber || 0));
+      input("forceRange").value = String(sliderPosition(readKg(el.value) || 0));
       updateEffective();
       break;
+    }
     case "seek":
       replayPlaying = false;
       replayTick = el.valueAsNumber;
@@ -1983,6 +1949,7 @@ document.addEventListener("keydown", (e) => {
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
+    (e.target as Element).closest("dialog, [data-condition]") ||
     modal.open ||
     paused
   )
@@ -2043,6 +2010,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("popstate", () => {
   if (!run || screen === "home") return;
+  document.querySelector<HTMLDialogElement>(".condition-picker[open]")?.close();
   if (screen === "summary") {
     get("home")?.click();
     return;
