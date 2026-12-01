@@ -11,7 +11,15 @@
     "Ce soir, je rentre par l'escalier.",
     "Me voilà. Faisons comme si¦ de rien n'était.",
     "Mon cœur est resté¦ quelques étages plus haut.",
-    "Toute cette chute¦ et pas une éraflure ?"
+    "Toute cette chute¦ et pas une éraflure ?",
+    "Même mes semelles vont bien.",
+    "Un petit coup de brosse et voilà.",
+    "Debout sur mes deux pieds.",
+    "Seul mon badge oscille encore.",
+    "Rien ne me fait mal.",
+    "Même le bruit était doux.",
+    "Mes lacets ont tenu.",
+    "Ma monnaie est intacte."
   ],
   "mild": [
     "Aïe ! Oh, juste un peu.",
@@ -23,7 +31,13 @@
     "Juste une éraflure. Tant mieux.",
     "Oui, ça fait mal. Un tout petit peu.",
     "Ma voix a déraillé¦ sur « ça va ».",
-    "Demain, ça va piquer sous la douche."
+    "Demain, ça va piquer sous la douche.",
+    "Un coup. Je peux marcher.",
+    "Ma manche frotte où ça pique.",
+    "Un petit bleu demain.",
+    "Juste une grimace.",
+    "Un pansement suffira.",
+    "Ça va si je n’y touche pas."
   ],
   "moderate": [
     "Ouf… un instant¦ avant de me relever.",
@@ -33,7 +47,13 @@
     "J'expire. Voilà, ça se relâche.",
     "Voyons où j'ai pris des coups.",
     "Attends. J'ai l'impression¦ que le sol tremble encore.",
-    "Évite de me demander¦ de courir aujourd'hui."
+    "Évite de me demander¦ de courir aujourd'hui.",
+    "Le premier pas, doucement.",
+    "Le sol me servira de siège.",
+    "Que je souffle avant de répondre.",
+    "Debout, mais ça lance.",
+    "Pas de détour aujourd’hui.",
+    "Je sens encore la secousse."
   ],
   "severe": [
     "Laisse-moi ici un peu, s'il te plaît.",
@@ -41,7 +61,12 @@
     "Rien que me lever, c'est toute une affaire.",
     "Je bougerai après. Là, je reste comme ça.",
     "Je ne peux pas encore dire¦ que ça va.",
-    "Même parler¦ me demande un effort."
+    "Même parler¦ me demande un effort.",
+    "Reste un peu près de moi.",
+    "Raconte-moi ça plus tard.",
+    "Je t’entends. Bouger attendra.",
+    "Laisse-moi souffler un peu.",
+    "La barre paraît loin."
   ],
   "critical": [
     "Je t'entends… reste là.",
@@ -49,7 +74,11 @@
     "Ici… je suis ici.",
     "Un seul mot… à l'aide.",
     "J'ai les yeux… ouverts.",
-    "Pardon… je parle tout bas."
+    "Pardon… je parle tout bas.",
+    "…Tiens-moi la main.",
+    "…Mes paupières pèsent.",
+    "…J’ai entendu ta voix.",
+    "…Redis mon nom."
   ],
   "roof": [
     "Je viens de voir l'ascenseur¦ d'en haut.",
@@ -59,7 +88,12 @@
     "Alors il y a aussi¦ une sortie en haut.",
     "Quel silence¦ de l'autre côté du toit.",
     "Ce n'est pas ce que j'entendais¦ par « monter ».",
-    "De nouveau au sol. Je ne lève plus les yeux."
+    "De nouveau au sol. Je ne lève plus les yeux.",
+    "Un trou à ma taille.",
+    "Me revoilà, par le toit.",
+    "Petite cabine, vue d’en haut.",
+    "Je suis rentré par le plafond.",
+    "Combien pour reboucher ça ?"
   ],
   "allClear": [
     "Neuf. Je peux enfin lâcher le bouton.",
@@ -69,7 +103,13 @@
     "Étage suivant… ah non, c'est fini.",
     "Un seul « me revoilà »¦ pour les neuf trajets !",
     "Demain, l'escalier. J'ai neuf bonnes raisons.",
-    "Jusqu'au bout ! J'arrête là pour aujourd'hui."
+    "Jusqu'au bout ! J'arrête là pour aujourd'hui.",
+    "Neuvième réception, faite.",
+    "J’ai passé tous les étages.",
+    "J’ai soufflé pour neuf.",
+    "Quel bonheur, ce dernier étage.",
+    "Cette fois, c’est le terminus.",
+    "Fini de compter les étages."
   ],
   "noJump": [
     "Quoi, déjà le sol ?!",
@@ -79,7 +119,14 @@
     "Mes pieds sont encore¦ par terre… !",
     "J'en étais juste¦ à « à vos marques » !",
     "Une seconde de plus… !",
-    "Je cligne des yeux¦ et c'est déjà le rez-de-chaussée ?!"
+    "Je cligne des yeux¦ et c'est déjà le rez-de-chaussée ?!",
+    "Le choc avant le saut !",
+    "J’ai trop attendu !",
+    "Je pliais à peine les genoux !",
+    "Mes pieds n’ont pas décollé !",
+    "Trop tard pour sauter !",
+    "Je comptais encore !",
+    "J’allais appuyer !"
   ],
   "early": [
     "Ah, il reste tout ça à descendre !",
@@ -89,7 +136,14 @@
     "J'aurais dû attendre¦ encore un peu !",
     "Trop tôt ! Mes pieds sont partis¦ tout seuls !",
     "Les chiffres défilent encore… !",
-    "Si je pouvais sauter¦ une seconde fois !"
+    "Si je pouvais sauter¦ une seconde fois !",
+    "Deux temps trop tôt !",
+    "J’ai sauté avant l’arrivée du sol !",
+    "Je me suis précipité !",
+    "Maintenant je vois le sol !",
+    "Il fallait patienter un peu !",
+    "Trop tôt à ce chiffre !",
+    "Mes pieds ont devancé le signal !"
   ],
   "returnFall": [
     "Attends, je retombe ?!",
@@ -97,7 +151,13 @@
     "Le sol est encore¦ plus loin qu'avant !",
     "Il est rapide, le trajet retour !",
     "Si haut, pour finir sur le plancher ?!",
-    "Oh, voilà le sol qui revient !"
+    "Oh, voilà le sol qui revient !",
+    "Je redescends trop vite !",
+    "Voilà le sol vu d’en haut !",
+    "Le retour, c’est une chute aussi !",
+    "Voilà mon trou dans le toit !",
+    "Tout ce chemin à redescendre !",
+    "C’est là que j’atterris ?!"
   ],
   "weak": [
     "Je n'ai décollé que de ça ?!",
@@ -107,7 +167,14 @@
     "Pas assez d'impulsion !",
     "Avec un peu plus de force… !",
     "Un peu plus haut, je t'en prie !",
-    "J'ai sauté, mais sans élan !"
+    "J'ai sauté, mais sans élan !",
+    "Encore un peu de poussée !",
+    "J’ai poussé sans décoller !",
+    "Mes semelles frôlent le sol !",
+    "Pas assez de force !",
+    "Je me soulève à peine !",
+    "Du ressort, mes jambes !",
+    "Saut trop léger !"
   ],
   "strong": [
     "Trop fort, bien trop fort !",
@@ -117,12 +184,25 @@
     "Pas besoin d'y aller à fond !",
     "Ça suffit, là-haut !",
     "J'aurais dû pousser¦ moins fort… !",
-    "On peut encore diviser la force¦ par deux ?!"
+    "On peut encore diviser la force¦ par deux ?!",
+    "Le plafond est si près ?!",
+    "J’ai trop forcé le saut !",
+    "Trop de force dans les jambes !",
+    "Il me reste trop d’élan !",
+    "Pas besoin d’aller si haut !",
+    "J’aurais dû sauter moins fort !",
+    "Bonjour, plafond !"
   ],
   "impact": [
     "Holà, tiens bon… !",
     "Pourvu que ça tienne !",
     "Hé, ces secousses… !",
-    "Laissez-moi au moins respirer… !"
+    "Laissez-moi au moins respirer… !",
+    "Ce bruit est trop près !",
+    "Le sol en pleine figure !",
+    "Tout a tremblé !",
+    "Le choc remonte des pieds !",
+    "Le sol est arrivé avant moi !",
+    "Quelle réception brutale !"
   ]
 }

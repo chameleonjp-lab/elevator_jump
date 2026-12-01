@@ -11,7 +11,15 @@
     "Oggi torno a casa per le scale.",
     "Arrivato. Facciamo finta sia normale.",
     "Il mio cuore è rimasto¦ qualche piano più su.",
-    "Tutta quella caduta¦ e nemmeno un graffio?"
+    "Tutta quella caduta¦ e nemmeno un graffio?",
+    "Perfino le suole sono intatte.",
+    "Una spolverata e via.",
+    "In piedi su entrambi i piedi.",
+    "Dondola solo il tesserino.",
+    "Non trovo punti dolenti.",
+    "Persino il rumore era lieve.",
+    "I lacci sono ancora annodati.",
+    "Salvi anche gli spiccioli."
   ],
   "mild": [
     "Ahi! Ah, solo un po'.",
@@ -23,7 +31,13 @@
     "Solo una sbucciatura. Meno male.",
     "Sì, fa male. Solo un pochino.",
     "Mi si è incrinata la voce¦ sullo «sto bene».",
-    "Domani sotto la doccia brucerà."
+    "Domani sotto la doccia brucerà.",
+    "Una botta. Posso camminare.",
+    "La manica sfrega e brucia.",
+    "Domani avrò un lividino.",
+    "Ho fatto solo una smorfia.",
+    "Basterà un cerotto.",
+    "Meglio non toccare."
   ],
   "moderate": [
     "Uff… un respiro¦ prima di alzarmi.",
@@ -33,7 +47,13 @@
     "Fuori l'aria. Così.",
     "Vediamo dove ho preso i colpi.",
     "Aspetta. Mi pare che il pavimento¦ tremi ancora.",
-    "Oggi non chiedermi di correre."
+    "Oggi non chiedermi di correre.",
+    "Il primo passo piano.",
+    "Per ora il pavimento fa da sedia.",
+    "Fammi respirare prima di rispondere.",
+    "In piedi, ma fa ancora male.",
+    "Oggi prendo la scorciatoia.",
+    "Sento ancora lo scossone."
   ],
   "severe": [
     "Lasciami qui un po', per favore.",
@@ -41,7 +61,12 @@
     "Già solo alzarmi è una fatica.",
     "Mi muovo dopo. Adesso resto così.",
     "Non me la sento ancora¦ di dire che sto bene.",
-    "Faccio fatica persino a parlare."
+    "Faccio fatica persino a parlare.",
+    "Stammi vicino un attimo.",
+    "Me lo racconti dopo.",
+    "Ti sento. Mi muovo più tardi.",
+    "Lasciami riposare un po’.",
+    "La sbarra sembra lontana."
   ],
   "critical": [
     "Ti sento… resta qui.",
@@ -49,7 +74,11 @@
     "Sono… qui.",
     "Una parola… aiuto.",
     "Ho gli occhi… aperti.",
-    "Scusa… non ho voce."
+    "Scusa… non ho voce.",
+    "…Tienimi la mano.",
+    "…Che palpebre pesanti.",
+    "…Ho sentito la tua voce.",
+    "…Chiamami ancora."
   ],
   "roof": [
     "Ho appena visto l'ascensore¦ dall'alto.",
@@ -59,7 +88,12 @@
     "Allora c'è un'uscita¦ anche lassù.",
     "Appena oltre il tetto¦ c'era un gran silenzio.",
     "Non intendevo questo¦ con «salire».",
-    "Di nuovo a terra. Basta guardare in su."
+    "Di nuovo a terra. Basta guardare in su.",
+    "Un buco della mia misura.",
+    "Eccomi, via tetto.",
+    "Vista da sopra è piccola.",
+    "Sono rientrato dal soffitto.",
+    "Quanto costa tappare quel buco?"
   ],
   "allClear": [
     "Nove. Ora posso lasciare il pulsante.",
@@ -69,7 +103,13 @@
     "Prossimo piano… ah, era l'ultimo.",
     "Un «sono a casa!»¦ per tutti e nove i viaggi.",
     "Domani prendo le scale. Ho nove motivi.",
-    "Fino in fondo. Per oggi ho finito!"
+    "Fino in fondo. Per oggi ho finito!",
+    "Nono atterraggio, fatto.",
+    "Ho superato tutti i piani.",
+    "Ho espirato per nove.",
+    "Che gioia l’ultimo piano.",
+    "Questo è davvero il capolinea.",
+    "Basta contare i piani."
   ],
   "noJump": [
     "Come, già il pavimento?!",
@@ -79,7 +119,14 @@
     "Ho ancora i piedi per terra…!",
     "Ero solo al «pronti»?!",
     "Ancora un istante…!",
-    "Sbatto le palpebre¦ e siamo al piano terra?!"
+    "Sbatto le palpebre¦ e siamo al piano terra?!",
+    "È arrivato prima del salto!",
+    "Ho aspettato troppo!",
+    "Stavo solo piegando le ginocchia!",
+    "Le scarpe sono rimaste giù!",
+    "Ormai è tardi per saltare!",
+    "Contavo ancora!",
+    "Stavo per premere!"
   ],
   "early": [
     "Ma manca ancora così tanto!",
@@ -89,7 +136,14 @@
     "Dovevo aspettare ancora un po'!",
     "Troppo presto! Sono partiti prima i piedi!",
     "I numeri scendono ancora…!",
-    "Se solo potessi saltare¦ un'altra volta!"
+    "Se solo potessi saltare¦ un'altra volta!",
+    "Due battiti di anticipo!",
+    "Ho saltato prima dell’arrivo!",
+    "Ho avuto troppa fretta!",
+    "Solo ora vedo il suolo!",
+    "Dovevo aspettare un altro po’!",
+    "Con quel numero era presto!",
+    "I piedi hanno anticipato il segnale!"
   ],
   "returnFall": [
     "Aspetta, sto cadendo di nuovo?!",
@@ -97,7 +151,13 @@
     "Il pavimento¦ è ancora più lontano!",
     "Troppo rapido¦ il viaggio di ritorno!",
     "Tutta questa altezza¦ per finire sul pavimento?!",
-    "Ecco che il pavimento¦ si avvicina di nuovo!"
+    "Ecco che il pavimento¦ si avvicina di nuovo!",
+    "Torno giù troppo veloce!",
+    "Ora vedo il pavimento dall’alto!",
+    "Anche il ritorno è in caduta!",
+    "Ecco il buco che ho fatto!",
+    "Tutta quella salita da rifare in giù!",
+    "Dovrei atterrare lì?!"
   ],
   "weak": [
     "Tutto qui il salto?!",
@@ -107,7 +167,14 @@
     "Ho spinto troppo poco!",
     "Con un po' più di forza…!",
     "Ancora un po' più in alto, ti prego!",
-    "Ho saltato, ma senza slancio!"
+    "Ho saltato, ma senza slancio!",
+    "Ancora un po’ di spinta!",
+    "Ho spinto e mi alzo appena!",
+    "Suole ancora vicine al pavimento!",
+    "Non basta questa forza!",
+    "Mi sono staccato a malapena!",
+    "Più slancio, gambe!",
+    "Salto troppo leggero!"
   ],
   "strong": [
     "Troppo forte, troppo!",
@@ -117,12 +184,25 @@
     "Non serviva mettercela tutta!",
     "Così in alto basta!",
     "Dovevo staccare più piano…!",
-    "Posso dimezzare¦ la spinta adesso?!"
+    "Posso dimezzare¦ la spinta adesso?!",
+    "Il soffitto era così vicino?!",
+    "Ho esagerato col salto!",
+    "Troppa forza nelle gambe!",
+    "Avanza ancora spinta verso l’alto!",
+    "Non mi serve tutta quest’altezza!",
+    "Dovevo saltare più piano!",
+    "Ciao, soffitto!"
   ],
   "impact": [
     "Ehi, resisti…!",
     "Ti prego, reggi!",
     "Aspetta, questo scossone…!",
-    "Fammi almeno prendere fiato…!"
+    "Fammi almeno prendere fiato…!",
+    "Quel rumore è troppo vicino!",
+    "Il pavimento in faccia!",
+    "Ha tremato tutto!",
+    "Il colpo è salito dai piedi!",
+    "Il pavimento mi ha battuto sul tempo!",
+    "Atterraggio troppo duro!"
   ]
 }

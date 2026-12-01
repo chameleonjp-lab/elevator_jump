@@ -14,7 +14,7 @@ const outlines = {
   whisper:
     "M29 7 Q99 1 170 7 Q195 9 195 32 Q196 55 172 58 Q147 62 130 60 L119 71 L116 60 Q69 64 29 58 Q5 55 5 32 Q5 12 29 7 Z",
 } as const;
-type Shape = keyof typeof outlines;
+export type Shape = keyof typeof outlines;
 export const resultShapes: Record<DialogueGroup, Shape> = {
   unhurt: "round",
   mild: "wavering",

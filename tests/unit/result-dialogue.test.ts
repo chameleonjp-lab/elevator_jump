@@ -18,7 +18,7 @@ const catalogs = import.meta.glob<typeof japanese>(
 
 describe("result lines", () => {
   it.each(locales)(
-    "has 100 different lines in $code with matching draw pools",
+    "has 180 distinct lines covering successful and failed results in $code",
     ({ code }) => {
       const catalog = catalogs[`../../src/i18n/dialogue/${code}.json`];
       expect(Object.keys(catalog).sort()).toEqual(Object.keys(japanese).sort());
@@ -28,8 +28,10 @@ describe("result lines", () => {
       const lines = Object.values(catalog)
         .flat()
         .map((line) => line.trim());
-      expect(lines).toHaveLength(100);
-      expect(new Set(lines).size).toBe(100);
+      expect(["unhurt", "mild", "moderate", "severe", "critical", "roof", "allClear"]
+        .flatMap(group => catalog[group as DialogueGroup])).toHaveLength(98);
+      expect(lines).toHaveLength(180);
+      expect(new Set(lines).size).toBe(180);
       expect(lines).not.toContain("");
     },
   );

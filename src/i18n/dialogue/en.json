@@ -11,7 +11,15 @@
     "I'm taking the stairs home.",
     "Landed. Act like that was normal.",
     "My heart's still¦ a few floors up.",
-    "All that, and not even a scratch?"
+    "All that, and not even a scratch?",
+    "Even my soles are fine.",
+    "One brush and I'm tidy.",
+    "Standing on both feet.",
+    "Only my badge is swaying.",
+    "Can't find a sore spot.",
+    "Even that landing sounded soft.",
+    "My laces stayed tied.",
+    "The coins made it too."
   ],
   "mild": [
     "Ow! Oh. Just a little.",
@@ -23,7 +31,13 @@
     "Just a scrape. What a relief.",
     "Yes, it hurts. Only a little.",
     "My voice cracked on “I'm fine.”",
-    "Bath time's¦ going to sting tomorrow."
+    "Bath time's¦ going to sting tomorrow.",
+    "A bump. I can walk.",
+    "My sleeve rubs the sore spot.",
+    "A little bruise tomorrow.",
+    "Just a wince, that's all.",
+    "One plaster should do.",
+    "Fine if I leave it alone."
   ],
   "moderate": [
     "Oof. Give me a breath before I stand.",
@@ -33,7 +47,13 @@
     "Breathe out. There we go.",
     "Let's see where I got hit.",
     "Hang on. The floor still feels shaky.",
-    "Please don't ask me¦ to run today."
+    "Please don't ask me¦ to run today.",
+    "First step nice and slow.",
+    "This floor's my chair for now.",
+    "Let me breathe before I answer.",
+    "Up, but that still stings.",
+    "Taking the short way today.",
+    "I can still feel that jolt."
   ],
   "severe": [
     "Let me stay here a while, please.",
@@ -41,7 +61,12 @@
     "Getting up¦ feels like a whole job.",
     "I'll move later. Let me be still.",
     "I can't quite say I'm okay yet.",
-    "Even talking takes some effort."
+    "Even talking takes some effort.",
+    "Stay close a moment.",
+    "Tell me later.",
+    "I hear you. Moving can wait.",
+    "Let me rest a bit.",
+    "That rail feels far away."
   ],
   "critical": [
     "I hear you… stay close.",
@@ -49,7 +74,11 @@
     "I'm… here.",
     "One word… help.",
     "My eyes… are open.",
-    "Sorry… can't speak up."
+    "Sorry… can't speak up.",
+    "…Hold my hand.",
+    "…Heavy eyelids.",
+    "…I heard your voice.",
+    "…Call my name again."
   ],
   "roof": [
     "I just saw the lift from above.",
@@ -59,7 +88,12 @@
     "So there's an exit up there, too.",
     "It went quiet beyond the roof.",
     "That's not what I meant¦ by “going up.”",
-    "Back on the floor. Done looking up."
+    "Back on the floor. Done looking up.",
+    "A me-sized hole up there.",
+    "Back, via the roof.",
+    "Small lift from up there.",
+    "Came home through the ceiling.",
+    "What will that hole cost?"
   ],
   "allClear": [
     "Nine. I can leave the button¦ alone now.",
@@ -69,7 +103,13 @@
     "Next floor… oh. That was the last.",
     "One “I'm home!”¦ for all nine trips.",
     "Taking the stairs tomorrow. Nine reasons why.",
-    "Made it to the end. That's me done!"
+    "Made it to the end. That's me done!",
+    "Ninth landing, done.",
+    "Made it past every floor.",
+    "Nine breaths out at once.",
+    "That last floor felt best.",
+    "This really is the last stop.",
+    "I can stop counting floors."
   ],
   "noJump": [
     "What, the floor already?!",
@@ -79,7 +119,14 @@
     "My feet are still on the floor…!",
     "I only got as far as “ready”?!",
     "Just one more instant…!",
-    "I blink¦ and we're at ground level?!"
+    "I blink¦ and we're at ground level?!",
+    "It hit before takeoff!",
+    "I waited too long!",
+    "I'd only bent my knees!",
+    "My shoes never left!",
+    "Too late to jump now!",
+    "I counted right into the floor!",
+    "I meant to press it!"
   ],
   "early": [
     "Oh, there's still so far to fall!",
@@ -89,7 +136,14 @@
     "Should've waited¦ a little longer!",
     "Too soon! My feet went first!",
     "The numbers¦ are still going down!",
-    "If only I could jump once more!"
+    "If only I could jump once more!",
+    "Two beats too soon!",
+    "Jumped before the floor came!",
+    "I got ahead of myself!",
+    "Now I see the floor!",
+    "I should have waited a little!",
+    "Too early on that number!",
+    "My feet beat the cue!"
   ],
   "returnFall": [
     "Wait, I'm falling again?!",
@@ -97,7 +151,13 @@
     "The floor's even¦ farther away now!",
     "Bit fast for the return trip!",
     "All that height, just to meet the floor?!",
-    "Whoa, here comes the floor again!"
+    "Whoa, here comes the floor again!",
+    "Coming back too fast!",
+    "Now I see the floor from above!",
+    "The return trip's a fall too!",
+    "There's the hole I made!",
+    "All that way up, now down!",
+    "That's my landing spot?!"
   ],
   "weak": [
     "That's all the height I got?!",
@@ -107,7 +167,14 @@
     "My push was too weak!",
     "If I had a bit more spring…!",
     "Just a little higher, please!",
-    "I jumped, but there's no oomph!"
+    "I jumped, but there's no oomph!",
+    "Just a little more push!",
+    "Pushed off, barely lifted!",
+    "Soles still near the floor!",
+    "That won't get me there!",
+    "Barely off the ground!",
+    "A bit more kick, legs!",
+    "Too light a jump!"
   ],
   "strong": [
     "Too strong, way too strong!",
@@ -117,12 +184,25 @@
     "Didn't need¦ my full strength there!",
     "That's high enough already!",
     "Should've kept¦ that push lighter…!",
-    "Can I halve the power now?!"
+    "Can I halve the power now?!",
+    "Was the ceiling this close?!",
+    "I put too much into that!",
+    "My legs pushed too hard!",
+    "Too much lift left over!",
+    "I don't need that height!",
+    "Should've jumped softer!",
+    "Hello there, ceiling!"
   ],
   "impact": [
     "Whoa, brace…!",
     "Please, hold together!",
     "Hey, that shaking…!",
-    "Let me draw one breath…!"
+    "Let me draw one breath…!",
+    "That sound's too close!",
+    "Floor, right in my face!",
+    "That shook everything!",
+    "The jolt came through my feet!",
+    "The floor beat me to it!",
+    "Too hard a landing!"
   ]
 }

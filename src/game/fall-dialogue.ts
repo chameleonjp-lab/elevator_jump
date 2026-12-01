@@ -1,8 +1,10 @@
 import type { Language } from "../i18n";
+import { HZ } from "../physics/clock";
 
 export const fallMoods = ["alarm", "uneasy", "focus", "aside"] as const;
 export type FallMood = (typeof fallMoods)[number];
-export type FallCatalog = Record<FallMood, string[]>;
+export type FallCue = { tick: number; mood: FallMood | "opening"; index: number };
+export type FallCatalog = Record<FallCue["mood"], string[]>;
 const catalogs = import.meta.glob<FallCatalog>("../i18n/fall/*.json", {
   import: "default",
 });
@@ -11,20 +13,33 @@ export function loadFallCatalog(lang: Language) {
   return catalogs[`../i18n/fall/${lang}.json`]();
 }
 
-// Shuffle all 200 together. The first line of a fresh deck cannot repeat the last one.
-export function createFallPicker() {
+function shuffledDraw(size: number) {
   let deck: number[] = [];
   let last = -1;
   return () => {
     if (!deck.length) {
-      deck = Array.from({ length: 200 }, (_, i) => i);
-      for (let end = deck.length - 1; end > 0; end--) {
+      deck = Array.from({ length: size }, (_, i) => i);
+      for (let end = size - 1; end > 0; end--) {
         const other = Math.floor(Math.random() * (end + 1));
         [deck[end], deck[other]] = [deck[other], deck[end]];
       }
-      if (deck.at(-1) === last) [deck[0], deck[199]] = [deck[199], deck[0]];
+      if (deck[size - 1] === last) [deck[0], deck[size - 1]] = [last, deck[0]];
     }
     last = deck.pop()!;
-    return { mood: fallMoods[Math.floor(last / 50)], index: last % 50 };
+    return last;
+  };
+}
+
+export function createFallPicker() {
+  const perMood = 60;
+  const opening = shuffledDraw(40);
+  const remark = shuffledDraw(perMood * fallMoods.length);
+  return (stopTick: number): FallCue[] => {
+    const cues: FallCue[] = [{ tick: 0, mood: "opening", index: opening() }];
+    for (let tick = 3 * HZ; tick < stopTick; tick += 3 * HZ) {
+      const id = remark();
+      cues.push({ tick, mood: fallMoods[Math.floor(id / perMood)], index: id % perMood });
+    }
+    return cues;
   };
 }

@@ -21,7 +21,7 @@ export async function openPost(page: Page, blocked = false) {
     });
   const gameUrl = page.url();
   const target = blocked ? Promise.resolve(page) : page.waitForEvent("popup");
-  await page.getByRole("button", { name: "X シェア", exact: true }).click();
+  await page.getByRole("button", { name: "Xにシェア", exact: true }).click();
   const composer = await target;
   await composer.waitForURL(intent + "**");
   const text = new URL(composer.url()).searchParams.get("text")!;

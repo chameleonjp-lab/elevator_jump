@@ -18,6 +18,7 @@ const languages = {
   th: "タイ語",
 };
 const groups = {
+  opening: "落下開始",
   alarm: "驚き",
   uneasy: "不安",
   focus: "集中",
@@ -36,7 +37,11 @@ const groups = {
   strong: "脚力が強すぎた",
   impact: "そのほかの衝突",
 };
-const sections = { fall: "落下中の200種類", dialogue: "結果の100種類" };
+const sections = [
+  ["fall", "落下開始", ["opening"]],
+  ["fall", "落下中", ["alarm", "uneasy", "focus", "aside"]],
+  ["dialogue", "着地結果"],
+];
 const load = (family, lang) =>
   JSON.parse(
     readFileSync(new URL(`src/i18n/${family}/${lang}.json`, root), "utf8"),
@@ -50,16 +55,18 @@ for (const [lang, name] of Object.entries(languages)) {
     "[他の言語と吹き出しの形](README.md)",
     "",
   ];
-  for (const [family, title] of Object.entries(sections)) {
-    page.push(`## ${title}`, "");
+  for (const [family, title, selection] of sections) {
     const ja = load(family, "ja"),
       other = load(family, lang);
+    const keys = selection ?? Object.keys(ja);
+    const count = keys.reduce((sum, group) => sum + ja[group].length, 0);
+    page.push(`## ${title}の${count}種類`, "");
     let n = 0;
-    for (const [group, lines] of Object.entries(ja)) {
+    for (const group of keys) {
+      const lines = ja[group];
       if (lines.length !== other[group].length) throw Error(`${lang}/${group}`);
       page.push(
-        `### ${groups[group]}`,
-        "",
+        ...(keys.length > 1 ? [`### ${groups[group]}`, ""] : []),
         `| 番号 | 日本語 | ${name} |`,
         "|---:|---|---|",
       );

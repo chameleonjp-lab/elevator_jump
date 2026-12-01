@@ -73,6 +73,7 @@ import {
   type FallCatalog,
 } from "./game/fall-dialogue";
 import {
+  type Shape,
   fallShapes,
   resultShapes,
   paintBalloon,
@@ -173,6 +174,15 @@ const save = () => {
   if (screen === "attempt")
     resultSpeech.setVolume(settings.sound ? sceneVolume(screen) : 0);
 };
+function saveName(field: HTMLInputElement, composing = false) {
+  settings.name = Array.from(field.value).slice(0, 20).join("");
+  if (!composing && field.value !== settings.name) field.value = settings.name;
+  for (const id of ["name", "homeName"]) {
+    const other = get<HTMLInputElement>(id);
+    if (other && other !== field) other.value = settings.name;
+  }
+  save();
+}
 audio.enabled = settings.sound;
 audio.volume = sceneVolume(screen);
 function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
@@ -481,10 +491,10 @@ function showHistory() {
   });
 }
 
-function shareActions(includeRanking = true) {
-  const difficulty = mode === "hard" ? "hard" : "normal";
+function shareActions() {
+  const difficulty = screen !== "home" && mode === "hard" ? "hard" : "normal";
   const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
-  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}${includeRanking ? `<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a>` : ""}</div>`;
+  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
 }
 
 function editableStat(key: "expFloor" | "expCount", label: string, value: number, offset: number, unit = "") {
@@ -572,51 +582,35 @@ function updateFlightDisplay() {
   if (!speech || !altitude) return;
   const intro = screen === "live" && introSeconds > 0;
   const age = shown.jumpTick === null ? Infinity : shown.tick - shown.jumpTick;
-  const selected = recording.fallLine;
-  const falling = shown.jumpTick === null && shown.cabinY > 0;
-  const line = intro
-    ? "stoppedLine"
-    : age < HZ
-      ? "jumpLine"
-      : !falling
-        ? ""
-        : shown.tick < 0.7 * HZ
-          ? "fallLine"
-          : selected && fallCatalog
-            ? "fallRemark"
-            : shown.tick < 5 * HZ
-              ? "fallLine"
-              : "";
-  if (speech.dataset.line !== line) {
+  const falling = !intro && shown.jumpTick === null && shown.cabinY > 0;
+  const cue = falling ? recording.fallCueAt(shown.tick) : undefined;
+  const phrase = cue && fallCatalog?.[cue.mood]?.[cue.index];
+  let line = "", text = "";
+  let shape: Shape = "wavering";
+  if (intro) {
+    line = "stoppedLine";
+    text = t(line);
+  } else if (age < HZ) {
+    line = "jumpLine";
+    text = t(line);
+    shape = "angular";
+  } else if (falling && (phrase || shown.tick < 3 * HZ)) {
+    line = cue?.mood === "opening" || !phrase ? "fallLine" : "fallRemark";
+    text = phrase || t("fallLine");
+    shape = cue && cue.mood !== "opening" ? fallShapes[cue.mood] : "round";
+  }
+  if (speech.dataset.line !== line || speech.dataset.phrase !== text) {
     if (screen === "live") stopFallVoice();
     speech.dataset.line = line;
+    speech.dataset.phrase = text;
     speech.hidden = !line;
-    if (line === "fallRemark" && selected && fallCatalog) {
-      const phrase = fallCatalog[selected.mood][selected.index];
-      paintBalloon(speech, phrase, fallShapes[selected.mood]);
-      if (
-        screen === "live" &&
-        settings.sound &&
-        settings.volume &&
-        !paused &&
-        !document.hidden
-      ) {
-        const voice = localVoice(settings.lang);
-        if (voice) {
-          speakLine(spokenText(phrase), voice, settings.volume);
-          fallSpoken = true;
-        }
+    if (text) paintBalloon(speech, text, shape);
+    if (phrase && screen === "live" && settings.sound && settings.volume && !paused && !document.hidden) {
+      const voice = localVoice(settings.lang);
+      if (voice) {
+        speakLine(spokenText(phrase), voice, settings.volume);
+        fallSpoken = true;
       }
-    } else if (line) {
-      paintBalloon(
-        speech,
-        t(line),
-        line === "fallLine"
-          ? "burst"
-          : line === "jumpLine"
-            ? "angular"
-            : "wavering",
-      );
     }
   }
   const hero = shown.people[0];
@@ -694,15 +688,18 @@ function render() {
       ${
         pendingStart
           ? `<p role="status">${esc(t("loading"))}…</p>`
-          : `<div class="mode-cards">${(
-              ["normal", "hard", "experiment"] as const
+          : `<input id="homeName" class="home-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="${esc(t("optionalName"))}" placeholder="${esc(t("optionalName"))}" value="${esc(settings.name)}">
+        ${detailUrl("normal") ? `<p class="note">${esc(t("publicNote"))}</p>` : ""}
+        <div class="mode-cards">${(
+              ["normal", "hard"] as const
             )
               .map(
                 (m) =>
                   `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m + "Card"))}</span></button>`,
               )
               .join("")}</div>
-        ${shareActions(Boolean(detailUrl("normal")))}${btn("guide", "guide", "ghost")}`
+        <div class="home-secondary-actions"><button type="button" data-mode="experiment">${esc(t("experiment"))}</button>${btn("guide", "guide", "ghost")}</div>
+        ${shareActions()}`
       }
       ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
     updateHomeDanceButton();
@@ -1133,12 +1130,12 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
+  shown = simulation.frame();
   recording = new Recording(
     planCabinPower(run.seed, trial.stage, run.mode),
-    pickFall(),
+    pickFall(shown.stopTick),
   );
   recording.sample(simulation);
-  shown = simulation.frame();
   debt = 0;
   introSeconds = 1;
   shown.people[0].load = Math.min(1, preparationTick / 60);
@@ -1631,7 +1628,7 @@ document.addEventListener("click", (e) => {
           const saved = {
             version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt, finishedRunId,
             motionTick: recording.frames[0]?.motionTick ?? 0,
-            power: recording.power, fallLine: recording.fallLine,
+            power: recording.power, fallCues: recording.fallCues,
           };
           try {
             history.replaceState({ ...history.state, elevatorShare: saved }, "");
@@ -1904,6 +1901,11 @@ document.addEventListener("focusout", (e) => {
     updateEffective();
   }
 });
+document.addEventListener("compositionend", (e) => {
+  const field = e.target;
+  if (field instanceof HTMLInputElement &&
+      (field.id === "name" || field.id === "homeName")) saveName(field);
+});
 document.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.matches("input:not([type=checkbox]),select")) {
@@ -1912,10 +1914,8 @@ document.addEventListener("input", (e) => {
   }
   switch (el.id) {
     case "name":
-      settings.name = Array.from(el.value).slice(0, 20).join("");
-      if (!(e as InputEvent).isComposing && el.value !== settings.name)
-        el.value = settings.name;
-      save();
+    case "homeName":
+      saveName(el, (e as InputEvent).isComposing);
       break;
     case "forceRange":
       get("forceError")!.textContent = "";
@@ -2170,7 +2170,7 @@ function restoreSharedResult() {
   const restored: Run = saved.run;
   const rehearsal: Run | undefined = saved.practice;
   const row = (rehearsal ?? restored).history.at(-1);
-  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallLine);
+  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallCues ?? saved.fallLine);
   run = restored;
   practice = rehearsal;
   lastFinished = !practice && row ? recording : undefined;
