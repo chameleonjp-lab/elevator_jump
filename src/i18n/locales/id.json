@@ -52,6 +52,7 @@
   "inFlight": "Sedang jatuh",
   "resolving": "Mencatat benturan",
   "survived": "Selamat",
+  "failedFloor": "Lantai saat gagal",
   "failed": "Gagal",
   "beforeImpact": "Sesaat sebelum benturan",
   "attemptResult": "Hasil percobaan",

@@ -26,3 +26,10 @@ export const sliderPosition = (kg: number) =>
   (100 * Math.log1p(Math.min(maxForceKg, Math.max(0, kg)) / scaleKg)) / extent;
 export const sliderKg = (position: number) =>
   Number((scaleKg * Math.expm1((position * extent) / 100)).toFixed(2));
+
+export const displayKg = (kg: number) => Math.round(kg).toLocaleString("en-US");
+export function readKg(text: string) {
+  const value = text.trim();
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) return NaN;
+  return Number(value.replaceAll(",", ""));
+}

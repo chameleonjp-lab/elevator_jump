@@ -25,7 +25,7 @@ test(
     await expect(page.locator("#seed,#expLimit,#unlimited")).toHaveCount(0);
     await chooseCondition(page, "expFloor", "6 F");
     await page.locator("#saveExperiment").click();
-    await page.locator("#force").fill("2243.38");
+    await page.locator("#force").fill("2243");
     for (let i = 0; i < 10; i++) {
       await jumpAtRelease(page);
       await page.locator("#skip").click();
@@ -39,7 +39,7 @@ test(
       }
       await page.locator("#endExperiment").click();
       await expect(page.locator("#history")).toHaveText(
-        i === 0 ? "挑戦履歴 (4)" : "挑戦履歴 (1)",
+        `挑戦履歴 (${i + 1})`,
       );
       await page.locator("#again").click();
     }
@@ -47,7 +47,7 @@ test(
     await chooseCondition(page, "expFloor", "103 F");
     await chooseCondition(page, "expCount", "3");
     await page.locator("#saveExperiment").click();
-    await page.locator("#force").fill("20394.32");
+    await page.locator("#force").fill("20394");
     await page.locator("#drop").click();
     await page.locator("#jump").tap();
     await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
@@ -55,8 +55,8 @@ test(
     await page.locator("#skip").click();
     await page.locator("#endExperiment").click();
     await page.locator("#history").click();
-    await expect(page.locator("dialog")).toContainText("103 F");
-    await expect(page.locator("dialog")).toContainText("20,394.32 kg");
+    await expect(page.locator("dialog")).toContainText("実験完了");
+    await expect(page.locator("dialog")).toContainText("1 / 11");
     expect(new Set(modelRequests).size).toBe(4);
     expect(modelRequests).toHaveLength(4);
   },

@@ -55,10 +55,47 @@ export function previousBest(run: Run) {
       : 0
   );
 }
+type RunSummary = Pick<Run, "id" | "mode" | "started" | "endReason" | "score" | "clears" | "failures"> & {
+  attempts: number;
+};
+const sessionSummaries = new Map<string, RunSummary>();
+
+function summarize(run: Run): RunSummary {
+  const { id, mode, started, endReason, score, clears, failures } = run;
+  return { id, mode, started, endReason, score, clears, failures, attempts: run.history.length };
+}
+
+export function recordHistory(run: Run) {
+  if (!run.endReason) return;
+  const row = summarize(run);
+  sessionSummaries.set(row.id, row);
+  write("game:" + row.id, row);
+}
+
+export function gameHistory() {
+  const rows = new Map(sessionSummaries);
+  // Previous releases retained one complete game per mode.
+  for (const mode of ["normal", "hard", "experiment"]) {
+    const last = read<Run | null>("last:" + mode, null);
+    if (last?.id && last.endReason && Array.isArray(last.history)) rows.set(last.id, summarize(last));
+  }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix + "game:")) continue;
+      const row = read<RunSummary | null>(key.slice(prefix.length), null);
+      if (row?.id && row.endReason) rows.set(row.id, row);
+    }
+  } catch { /* This tab can still show games finished while storage was unavailable. */ }
+  return [...rows.values()].sort((a, b) => b.started - a.started);
+}
 export function recordLocal(run: Run) {
   const key = "best:" + RULESET + ":" + PHYSICS + ":" + run.mode + ":" + run.name;
   const best = Math.max(run.score, previousBest(run));
   if (run.mode !== "experiment") write(key, best);
+  const previous = read<Run | null>("last:" + run.mode, null);
+  if (previous?.id && previous.id !== run.id && Array.isArray(previous.history)) recordHistory(previous);
+  recordHistory(run);
   write("last:" + run.mode, {
     version: RULESET,
     physics: PHYSICS,

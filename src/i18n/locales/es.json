@@ -52,6 +52,7 @@
   "inFlight": "En caída",
   "resolving": "Registrando impactos",
   "survived": "Sobreviviste",
+  "failedFloor": "Piso en el que fallaste",
   "failed": "Fallaste",
   "beforeImpact": "Justo antes del impacto",
   "attemptResult": "Resultado del intento",

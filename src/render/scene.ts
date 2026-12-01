@@ -162,7 +162,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     }
     return {left,top,right,bottom}
   }
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false, result=false){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false, result=false, danceTime?:number){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -180,8 +180,11 @@ export async function createScene(canvas:HTMLCanvasElement){
     subjects.forEach((standard,i)=>{
       const s=i===0 && quality==='low'?lowHero:standard
       const p=frame.people[i];s.root.visible=!!p;shadows[i].visible=!!p;wallShadows[i].visible=!!p
-      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick,frame.people.length);active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
-        wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
+      if(p){
+        if (i === 0 && danceTime !== undefined) s.dance(danceTime)
+        else s.draw(p,frame.cabinY,frame.motionTick??frame.tick,frame.people.length)
+        active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
+        wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(s.root.position.x,.009,s.root.position.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
     const depthBefore = active.map(({hull})=>hull.root.position.z)
     fitRiderPoses(active)
@@ -206,7 +209,11 @@ export async function createScene(canvas:HTMLCanvasElement){
       cabinRig.rotation.z=shake*.011*Math.sin(time*23)/(1+Math.max(0,alt))
     }
     const aspect=(w-panelWidth)/h
-    if(camera===6){
+    if(danceTime !== undefined){
+      cam.fov=40
+      const distance = aspect > 1.1 ? 3.55 : Math.max(4.7, 1.85/aspect)
+      cam.position.set(.23,1.38,distance);cam.lookAt(0,.91,-.2)
+    }else if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
       // Orthogonal close-ups used by the asset review fixture.
@@ -290,12 +297,17 @@ export async function createScene(canvas:HTMLCanvasElement){
       }
       cam.translateZ(retreat);
     }
-    if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
+    if (danceTime !== undefined) {
+      // Keep shoulders and feet in the open space above (or beside) the controls.
+      cam.setViewOffset(w,h,aspect > 1.1 ? w * .21 : 0,aspect > 1.1 ? 0 : h * .25,w,h)
+    } else if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
     else { cam.clearViewOffset(); cam.aspect = w/h; }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   }, anchors(){
     signBounds.setFromObject(display.mesh)
-    return { sign:projected(signBounds), body:personBounds.isEmpty()?null:projected(personBounds) }
+    const head = (lowHero.root.visible ? lowHero : subjects[0]).head.getWorldPosition(center)
+    const headBounds = new T.Box3().setFromCenterAndSize(head, point.set(.32,.42,.30))
+    return { sign:projected(signBounds), head:projected(headBounds), body:personBounds.isEmpty()?null:projected(personBounds) }
   },metrics(){
     return {width:canvas.width,height:canvas.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
   },dispose(){

@@ -2,7 +2,7 @@ import twoAboard from "./two-table.json";
 import threeAboard from "./hard-three-table.json";
 import data from "./table.json";
 import { effectiveRatio, ratios } from "./contacts";
-export const physicsVersion = "lift-4";
+export const physicsVersion = "lift-5";
 export function getReference(
   floor: number,
   injury: number[],

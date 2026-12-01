@@ -52,6 +52,7 @@
   "inFlight": "낙하 중",
   "resolving": "충돌 기록 중",
   "survived": "생존",
+  "failedFloor": "실패 층",
   "failed": "실패",
   "beforeImpact": "충돌 직전",
   "attemptResult": "도전 결과",

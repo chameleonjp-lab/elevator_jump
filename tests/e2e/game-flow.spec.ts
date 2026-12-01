@@ -37,8 +37,8 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await chooseCondition(page, "expFloor", "6 F");
   await chooseCondition(page, "expCount", "3");
   await page.locator("#saveExperiment").click();
-  await expect(page.locator("#force")).toHaveValue("458.87");
-  await page.locator("#force").fill("1223.66");
+  await expect(page.locator("#force")).toHaveValue("459");
+  await page.locator("#force").fill("1224");
   await expect(page.locator("#effective")).toBeHidden();
   await jumpAtRelease(page);
   await page.locator("#skip").click();
@@ -111,7 +111,7 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await page.clock.resume();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
-  await expect(page.locator("#rankPreview,#ranking,#showTop")).toHaveCount(0);
+  await expect(page.locator("#rankPreview,#showTop")).toHaveCount(0);
 });
 test("manual language, saved settings and empty guest with unavailable ranking", async ({
   page,
@@ -138,7 +138,7 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#again")).toBeVisible();
-  await expect(page.locator("#history")).toContainText("(0)");
+  await expect(page.locator("#history")).toContainText("(1)");
 });
 test("storage denied, visibility pause and result without jump", async ({
   page,

@@ -52,6 +52,7 @@
   "inFlight": "กำลังร่วง",
   "resolving": "กำลังบันทึกการชน",
   "survived": "รอดชีวิต",
+  "failedFloor": "ชั้นที่พลาด",
   "failed": "ล้มเหลว",
   "beforeImpact": "ก่อนกระแทก",
   "attemptResult": "ผลการเล่นรอบนี้",

@@ -7,6 +7,8 @@ test.beforeEach(async ({page}) => {
 });
 
 async function prepare(page: Page, floor: number, kg: string, count = 1) {
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
   await page.goto("./");
   await expect(page.locator("[data-mode=normal]")).toBeVisible();
   await page.locator("#settings").click();
@@ -17,10 +19,7 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await chooseCondition(page, "expCount", String(count));
   await page.locator("#saveExperiment").click();
   await page.locator("#force").fill(kg);
-  const time = new Date("2030-01-01T00:00:00Z");
-  await page.clock.install({ time });
-  // Give clock installation room on busy WebKit runners before freezing time.
-  await page.clock.pauseAt(new Date(+time + 60_000));
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
   await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
   await page.clock.runFor(16); // first painted live frame
 }
@@ -28,7 +27,7 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
 test("one-second warning, blocked repeat input, scream and random fall dialogue and exterior flight", async ({
   page,
 }, info) => {
-  await prepare(page, 103, "3569.01");
+  await prepare(page, 103, "3569");
   const speech = page.locator("#speech"),
     jump = page.locator("#jump");
   await expect(speech).toHaveText("エレベーター止まった...？?");
@@ -103,11 +102,11 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   await expect(speech).toHaveAttribute("data-line", "fallRemark");
 });
 
-for (const kg of ["0", "20394.32"]) {
+for (const kg of ["0", "20394"]) {
   test(
      "unreachable strength stays unlit with " + kg + " kg",
     async ({ page }, info) => {
-      const reduceMotion = kg === "20394.32";
+      const reduceMotion = kg === "20394";
       await page.emulateMedia({
         reducedMotion: reduceMotion ? "reduce" : "no-preference",
       });
@@ -151,27 +150,20 @@ for (const kg of ["0", "20394.32"]) {
   );
 }
 
-test("adjusts the selected force by 10 and 300 kg in either direction and clamps at both limits", async ({
-  page,
-}) => {
+test("tunes whole kilograms with the slider and edits experiment conditions in place", async ({ page }) => {
   await page.goto("./");
-  await page.locator("[data-mode=normal]").click();
-  await page.locator("#force").fill("350");
-  for (const [delta, result] of [
-    [300, 650],
-    [-10, 640],
-    [-300, 340],
-    [10, 350],
-  ]) {
-    await page.locator(`[data-delta="${delta}"]`).click();
-    await expect(page.locator("#force")).toHaveValue(String(result));
-  }
-  await page.locator("#force").fill("0");
-  await page.locator('[data-delta="-10"]').click();
+  await page.locator("[data-mode=experiment]").click();
+  await page.locator("#saveExperiment").click();
+  const range = page.locator("#forceRange");
+  await range.fill("100");
+  await expect(page.locator("#force")).toHaveValue("20,394");
+  await chooseCondition(page, "inline-expFloor", "32 F");
+  await chooseCondition(page, "inline-expCount", "3");
+  await expect(page.locator(".stats")).toContainText("×1.4");
+  await expect(page.locator("#force")).toHaveValue("20,394");
+  await expect(page.locator("[data-delta], .previous")).toHaveCount(0);
+  await range.fill("0");
   await expect(page.locator("#force")).toHaveValue("0");
-  await page.locator("#force").fill("20390.32");
-  await page.locator('[data-delta="300"]').click();
-  await expect(page.locator("#force")).toHaveValue("20394.32");
 });
 
 for (const skip of [false, true]) {
@@ -191,9 +183,9 @@ for (const skip of [false, true]) {
           return array;
         };
       });
-      await prepare(page, 30, "3165.40", 3);
+      await prepare(page, 30, "3441", 3);
       await page.clock.fastForward(1010);
-      await page.clock.fastForward(3634); // jump on physics tick 436
+      await page.clock.fastForward(2992); // jump on physics tick 359
       await page.keyboard.press("Space");
       await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
       if (skip)
@@ -207,15 +199,15 @@ for (const skip of [false, true]) {
       )
         await page.clock.fastForward(skip ? 32 : 750);
       await expect(page.locator(".trial-title")).toContainText("生還");
-      await expect(page.locator(".trial-title")).toContainText("250 pt");
-      await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−250 pt)");
+      await expect(page.locator(".trial-title")).toContainText("350 pt");
+      await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−350 pt)");
     },
   );
 }
 
 for (const [seed, occupants, factor, atGround] of [
-  [0, 2, "×1.06", false],
-  [1, 3, "×1.12", true],
+  [0, 2, "×1.2", false],
+  [1, 3, "×1.4", true],
 ] as const) {
   test(`hard starts at 15F and follows the displayed fall speed with ${occupants} riders`, async ({
     page,
@@ -230,6 +222,8 @@ for (const [seed, occupants, factor, atGround] of [
         return original(array);
       };
     }, seed);
+    const time = new Date("2030-01-01T00:00:00Z");
+    await page.clock.install({ time });
     await page.goto("./");
     await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await page.locator("#settings").click();
@@ -245,14 +239,12 @@ for (const [seed, occupants, factor, atGround] of [
     await expect(stat("落下速度 · 1人乗りより速い")).toHaveText(factor);
     await expect(page.locator(".stats")).toContainText("15 F");
     await expect(page.locator("#drop")).toBeEnabled();
-    const time = new Date("2030-01-01T00:00:00Z");
-    await page.clock.install({ time });
-    await page.clock.pauseAt(new Date(+time + 60_000));
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
     await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
     await page.clock.runFor(16);
     await page.clock.fastForward(1010);
     await expect(page.locator("#jump")).toBeEnabled();
-    await page.clock.fastForward(2670);
+    await page.clock.fastForward(2370);
     if (atGround) {
       await expect(page.locator("#floor")).toHaveText("1 F");
       await expect(page.locator("#jump")).toBeHidden();
@@ -274,16 +266,16 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
       return array;
     };
   });
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
   await page.goto("./");
   await page.locator("#settings").click();
   await page.locator("#quality").selectOption("low");
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=hard]").click();
   await page.locator("#startHard").click();
-  await page.locator("#force").fill("1810.00");
-  const time = new Date("2030-01-01T00:00:00Z");
-  await page.clock.install({ time });
-  await page.clock.pauseAt(new Date(+time + 60000));
+  await page.locator("#force").fill("1947");
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
   const press = (id: string) =>
     page.locator(id).evaluate((el: HTMLButtonElement) => el.click());
   const drop = async () => {
@@ -294,13 +286,13 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
     await expect(page.locator("#jump")).toBeEnabled();
   };
   await drop();
-  await page.clock.fastForward(2700); // 7 ticks before the reference, resulting in a mild injury.
+  await page.clock.fastForward(2401); // Mild injury on tick 288, before the passenger releases the rail.
   await page.keyboard.press("Space");
   await press("#skip");
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
     await page.clock.fastForward(32);
-  await expect(page.locator(".trial-title")).toContainText("760 pt");
-  await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−40 pt)");
+  await expect(page.locator(".trial-title")).toContainText("665 pt");
+  await expect(page.locator(".sheet > .stats")).toContainText("今回の怪我 (−35 pt)");
   await press("#advance");
   await expect(page.getByText("無傷", { exact: true })).toBeVisible();
   await expect(page.locator(".stats")).toContainText("35 F");
@@ -310,7 +302,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   let elapsed = 0;
   for (const floor of [18, 17, 16, 15, 14, 13, 12, 10]) {
     const ms = Math.round(
-      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / (9.81*1.06**2)),
+      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / (9.81*1.2**2)),
     );
     await page.clock.fastForward(ms - elapsed);
     elapsed = ms;

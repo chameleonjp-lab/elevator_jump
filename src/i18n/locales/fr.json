@@ -52,6 +52,7 @@
   "inFlight": "Chute en cours",
   "resolving": "Enregistrement des chocs",
   "survived": "Survie",
+  "failedFloor": "Étage de l’échec",
   "failed": "Échec",
   "beforeImpact": "Juste avant le choc",
   "attemptResult": "Résultat de l’essai",

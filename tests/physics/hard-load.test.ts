@@ -39,11 +39,11 @@ it("actually reaches the ground sooner at the same floor with three aboard", () 
     expect(sim.jump()).toBe("closed");
     return sim.tick;
   });
-  expect(arrival).toEqual([332, 314]);
+  expect(arrival).toEqual([293, 251]);
 });
 
 it("uses the selected experiment headcount for the simulation and jump reference", () => {
-  for (const [count, arrival] of [[1, 352], [2, 332], [3, 314]]) {
+  for (const [count, arrival] of [[1, 352], [2, 293], [3, 251]]) {
     const run = createRun("experiment", "", 42, {floor:15, count, initial:0, carry:false});
     const trial = beginAttempt(run, 0);
     expect(trial.reference).toEqual(getReference(15, run.entry, count));
@@ -104,7 +104,7 @@ it("sometimes gives a passenger the measured jump time and strength adjusted to 
   }
 });
 
-it("keeps a playable window at 215F for each load and all four leg-strength levels", () => {
+it("keeps 215F playable at ranked strength and reports when the injured sandbox exceeds its limit", () => {
   for (const hardOccupants of [2, 3] as const) {
     const floor = 215;
     const passengers = generatePassengers(
@@ -118,6 +118,12 @@ it("keeps a playable window at 215F for each load and all four leg-strength leve
       const injury = healthyInjury();
       injury[14] = legInjury;
       const ref = getReference(floor, injury, hardOccupants);
+      if (legInjury === 70) {
+        expect(ref.survivalReachable).toBe(false);
+        expect(ref.forceN).toBe(200000);
+        expect(survivesAt({ floor, passengers, hardOccupants, injury, effectiveForceN: ref.forceN * effectiveRatio(injury) }, ref.tick)).toBe(false);
+        continue;
+      }
       expect(ref.survivalReachable).toBe(true);
       for (const tick of [ref.tick, ref.tick - 1])
         expect(

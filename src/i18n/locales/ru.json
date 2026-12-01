@@ -52,6 +52,7 @@
   "inFlight": "Падение",
   "resolving": "Отслеживаем столкновения",
   "survived": "Выжили",
+  "failedFloor": "Этаж неудачи",
   "failed": "Неудача",
   "beforeImpact": "За мгновение до удара",
   "attemptResult": "Результат попытки",

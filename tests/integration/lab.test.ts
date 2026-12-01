@@ -10,7 +10,7 @@ vi.mock("../../ranking-manifest.json", () => ({
       return approval.enabled;
     },
     canonical_url: "https://game.example/",
-    client_version: "ej-5/lift-4",
+    client_version: "ej-6/lift-5",
     lab: { project_url: "https://rank.example" },
     ranking_entries: [
       {
@@ -128,7 +128,7 @@ describe("Lab rankings", () => {
   });
 
   it.each([
-    ["allClear", "clear", 7200, 9],
+    ["allClear", "clear", 6300, 9],
     ["gameOver", "game_over", 0, 0],
     ["retired", "retire", 800, 1],
   ] as const)(
@@ -147,7 +147,7 @@ describe("Lab rankings", () => {
       expect(body(1)).toEqual({
         p_display_name: "太郎",
         p_game_slug: "test-hard-v1",
-        p_client_version: "ej-5/lift-4",
+        p_client_version: "ej-6/lift-5",
         p_play_id: run.id,
         p_score: score,
         p_result_type: result,
@@ -226,11 +226,13 @@ describe("Lab rankings", () => {
     expect(body(2)).toEqual(body(3));
   });
 
-  it("accepts the new hard maximum while keeping normal scores capped at 4500", async () => {
+  it("accepts a perfect game in both ranked modes and rejects an oversized score", async () => {
     const lab = await adapter();
-    const row = [{ rank_no: 1, display_name: "九階", best_score: 7200 }];
+    const row = [{ rank_no: 1, display_name: "九階", best_score: 6300 }];
     fetchMock.mockResolvedValueOnce(Response.json(row)).mockResolvedValueOnce(Response.json(row));
-    expect((await lab.fetchTop30("hard")).entries[0].score).toBe(7200);
+    expect((await lab.fetchTop30("hard")).entries[0].score).toBe(6300);
+    expect((await lab.fetchTop30("normal")).entries[0].score).toBe(6300);
+    fetchMock.mockResolvedValueOnce(Response.json([{ ...row[0], best_score: 6301 }]));
     expect((await lab.fetchTop30("normal")).entries).toEqual([]);
   });
 

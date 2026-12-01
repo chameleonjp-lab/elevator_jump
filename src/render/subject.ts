@@ -179,6 +179,17 @@ export function createSubject(template: T.Object3D, index: number) {
     });
   }
 
+  function soleHeight() {
+    let low = Infinity;
+    for (const { foot, outline } of soles) {
+      foot.updateWorldMatrix(true, false);
+      const m = foot.matrixWorld.elements;
+      for (const v of outline)
+        low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]);
+    }
+    return low;
+  }
+
   function drawLanding(p: PersonFrame) {
     const pose = p.landingMotion!;
     const point = (name: Joint) => vec(pose[name].x, pose[name].y, pose[name].z);
@@ -210,6 +221,54 @@ export function createSubject(template: T.Object3D, index: number) {
     for (const mesh of faces)
       for (const [name, i] of Object.entries(mesh.morphTargetDictionary!))
         mesh.morphTargetInfluences![i] = name === "Pain" ? 0.85 : 0;
+  }
+
+  // Running man, crossover shuffle, side kicks and disco points from Odoleon's
+  // choreography, retargeted to the suit using floor and hand targets.
+  function dance(seconds: number) {
+    const beat = seconds * 2;
+    const step = Math.sin(Math.PI * beat);
+    const pulse = Math.sin(Math.PI * beat) ** 2;
+    const phrase = Math.floor(beat / 8) % 4;
+    const blend = smoothstep(beat % 8, 7, 8);
+    const weight = (i: number) =>
+      (i === phrase ? 1 - blend : 0) + (i === (phrase + 1) % 4 ? blend : 0);
+    const run = weight(0), shuffle = weight(1), kick = weight(2), point = weight(3);
+    const shift = step * (.09 + .16 * shuffle);
+    const turn = step * (.12 + .22 * point);
+    root.position.set(shift, 0, -.20);
+    root.scale.setScalar(1);
+    root.rotation.set(0, turn, 0);
+    for (const [b, q] of rests) b.quaternion.copy(q);
+    hips.position.copy(restHips);
+    hips.position.y -= .075 + .085 * (1 - pulse);
+    hips.rotateZ(step * (.07 + .09 * kick));
+    bone("Ribcage").rotateY(-turn * .8);
+    bone("Spine").rotateX(.10 * run);
+    bone("Head").rotateZ(-step * .08);
+    root.updateWorldMatrix(true, true);
+    for (const [side, sign] of sides) {
+      const up = Math.max(0, sign * step);
+      const arm = Math.max(0, -sign * step);
+      const joint = (name: string) => bone(name + "_" + side);
+      const ankle = vec(sign * (.155 + up * (.40 * kick - .20 * shuffle)),
+        .10 + up * (.13 + .20 * run + .16 * kick), -.19 + sign * step * (.19 * run + .09 * shuffle));
+      reach(joint("Thigh"), joint("Shin"), joint("Foot"), ankle,
+        vec(shift + sign * .20, .44, .48), 2.38, 0);
+      const sole = soles[side === "l" ? 0 : 1];
+      sole.foot.quaternion.copy(sole.foot.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(sole.neutral));
+      const wrist = vec(shift + sign * (.28 + .16 * shuffle + arm * (.28 * point + .16 * kick)),
+        1.02 + .14 * pulse + arm * (.41 * run + .73 * point + .32 * kick),
+        .12 + arm * (.23 * run + .13 * shuffle));
+      reach(joint("UpperArm"), joint("Forearm"), joint("Hand"), wrist,
+        vec(shift + sign * .58, 1.04, -.45), 2.42, 0);
+      aim(joint("Hand"), pos(joint("Hand")).sub(pos(joint("Forearm"))));
+    }
+    const support = soleHeight();
+    if (Number.isFinite(support)) root.position.y -= support;
+    for (const mesh of faces)
+      for (const [key, i] of Object.entries(mesh.morphTargetDictionary!))
+        mesh.morphTargetInfluences![i] = key === "Relief" ? .40 : 0;
   }
 
   function draw(p: PersonFrame, cabinY: number, tick: number, riderCount = 1) {
@@ -565,16 +624,7 @@ export function createSubject(template: T.Object3D, index: number) {
         }
       }
     }
-    if (grounded) {
-      let low = Infinity;
-      for (const { foot, outline } of soles) {
-        foot.updateWorldMatrix(true, false);
-        const m = foot.matrixWorld.elements;
-        for (const v of outline)
-          low = Math.min(low, m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]);
-      }
-      if (low < floor) root.position.y += floor - low;
-    }
+    if (grounded) root.position.y += Math.max(0, floor - soleHeight());
     const expression =
       p.pose === "down" || p.pose === "impact" || p.pose === "aching"
         ? "Pain"
@@ -599,6 +649,8 @@ export function createSubject(template: T.Object3D, index: number) {
   return {
     root,
     draw,
+    dance,
+    head: bone("Head"),
     hull: riderHull(root, bone),
     dispose() {
       for (const m of ownMaterials) m.dispose();

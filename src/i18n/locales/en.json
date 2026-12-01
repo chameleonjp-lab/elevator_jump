@@ -52,6 +52,7 @@
   "inFlight": "Falling",
   "resolving": "Tracking impacts",
   "survived": "Survived",
+  "failedFloor": "Failed floor",
   "failed": "Failed",
   "beforeImpact": "Just before impact",
   "attemptResult": "Attempt result",

@@ -52,6 +52,7 @@
   "inFlight": "Im freien Fall",
   "resolving": "Kollisionen werden erfasst",
   "survived": "Überlebt",
+  "failedFloor": "Gescheiterte Etage",
   "failed": "Gescheitert",
   "beforeImpact": "Kurz vor dem Aufprall",
   "attemptResult": "Versuchsergebnis",

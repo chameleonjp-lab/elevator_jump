@@ -17,10 +17,10 @@ import type {
   Trial,
 } from "./types";
 
-export const RULESET = "ej-5";
-export const clearPoints = (mode: Mode) => mode === "hard" ? 800 : 500;
+export const RULESET = "ej-6";
+export const clearPoints = (_mode: Mode) => 700;
 export const maxScore = (mode: Mode) => clearPoints(mode) * 9;
-export const FAILURE_PENALTY = 500;
+export const FAILURE_PENALTY = 300;
 export { physicsVersion as PHYSICS } from "../physics/calibration";
 export const MIN_FLOOR = 6;
 const normalFloors = [
@@ -235,7 +235,7 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
   const forceHint = forceGuidance(ratio);
   const score = o.alive
     ? clearPoints(r.mode) - injuryDeduction(r.mode, severity(o.newDamage))
-    : r.mode === "experiment" ? 0 : -FAILURE_PENALTY;
+    : -FAILURE_PENALTY;
   r.history.push({
     trial: t,
     outcome: o,

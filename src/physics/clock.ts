@@ -8,7 +8,7 @@ export const height = (floor: number) => (floor - 1) * 3;
 export const occupantCount = (input: { hardOccupants?: HardOccupants; passengers: readonly unknown[] }) =>
   input.hardOccupants ?? input.passengers.length + 1;
 export const fallSpeedFactor = (occupants = 1) =>
-  occupants === 3 ? 1.12 : occupants === 2 ? 1.06 : 1;
+  occupants === 3 ? 1.4 : occupants === 2 ? 1.2 : 1;
 export const fallGravity = (occupants = 1) =>
   G * fallSpeedFactor(occupants) ** 2;
 export const stopTick = (floor: number, occupants = 1) =>
