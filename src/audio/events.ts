@@ -15,6 +15,11 @@ const scores = {
     bass: [73.42, 77.78, 73.42, 65.41],
     melody: [146.83, 0, 155.56, 0, 220, 0, 196, 0],
   },
+  subdued: {
+    beat:.52,
+    bass:[98,87.31,82.41,73.42],
+    melody:[196,0,0,174.61,0,164.81,0,0],
+  },
   result: {
     beat: 0.4,
     bass: [130.81, 174.61, 146.83, 196],
@@ -67,6 +72,7 @@ export class GameAudio {
   private last = new Map<string, number>();
   private music: Music | null = null;
   private nextBeat = 0;
+  private musicAfter = 0;
   private step = 0;
   enabled = true;
   private level = 0.55;
@@ -152,6 +158,7 @@ export class GameAudio {
     this.voices.clear();
     this.last.clear();
     this.music = null;
+    this.musicAfter = 0;
   }
   play(event: string) {
     const ctx = this.ctx,
@@ -174,11 +181,44 @@ export class GameAudio {
     if (event === "survived" || event === "finish")
       this.tone(to * 1.25, to * 1.5, now + 0.16, 0.26, "sine", 0.15);
   }
+  private phrase(notes: readonly number[], beat: number, at: number, layers=1) {
+    let end=at;
+    notes.forEach((pitch,i)=>{
+      const start=at+i*beat;
+      const duration=i===notes.length-1 ? beat*1.8 : beat*.92;
+      for(let voice=0;voice<layers;voice++){
+        const frequency=pitch*[1,1.25,1.5,2][voice];
+        this.tone(frequency,frequency,start,duration,voice?"sine":"triangle",.16/(voice+1));
+      }
+      end=start+duration+.02;
+    });
+    return end;
+  }
+  attemptResult(alive:boolean, points:number) {
+    this.stop();
+    if (!this.enabled || !this.ctx || document.hidden) return;
+    const now=this.ctx.currentTime;
+    if (!alive) this.musicAfter=this.phrase([196,146.83,98],.16,now);
+    else if (points>=400) this.musicAfter=this.phrase([392,494,587,784,659,784],.28,now,2);
+    else if (points>=200) this.musicAfter=this.phrase(points>=300?[392,494,587,784]:[392,494,587],.14,now);
+    else this.musicAfter=this.phrase([294,330],.15,now);
+  }
+  summaryResult(end:string|null, tier:number, best:boolean) {
+    this.stop();
+    if (!this.enabled || !this.ctx || document.hidden) return;
+    const now=this.ctx.currentTime;
+    const layers=Math.min(4,1+Math.floor(tier/1.5));
+    if(end==="allClear") this.musicAfter=this.phrase([392,494,587,784,659,587,784,880,988,1046],.32,now,layers);
+    else if(end==="gameOver") this.musicAfter=this.phrase([220,196,147,110],.24,now,Math.min(3,layers));
+    else this.musicAfter=this.phrase([294,262],.16,now,Math.min(2,layers));
+    if(best) this.musicAfter=this.phrase([659,831,988,1318],.11,this.musicAfter+.04,2);
+  }
   update(track: Music) {
     if (!this.enabled || this.ctx?.state !== "running" || document.hidden)
       return;
     const now = this.ctx.currentTime,
       score = scores[track];
+    if (now < this.musicAfter) return;
     if (this.music !== track || this.nextBeat < now - 0.12) {
       this.music = track;
       this.step = 0;
