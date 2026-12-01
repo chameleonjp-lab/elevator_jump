@@ -2140,8 +2140,8 @@ function restoreSharedResult() {
   best = saved.best;
   newBest = saved.newBest;
   receipt = saved.receipt;
-  finishedRunId = saved.finishedRunId;
-  if (restored.endReason) saveFinishedRun(restored);
+  // Older summaries were saved before display and must only be read on return.
+  finishedRunId = saved.screen === "summary" ? restored.id : saved.finishedRunId;
   shown = recording.frames.at(-1) ?? preview(currentStage(), restored.entry);
   navigate(saved.screen);
   if (saved.screen === "attempt") showResultLine(false);

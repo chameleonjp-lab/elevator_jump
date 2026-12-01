@@ -194,8 +194,30 @@ test(
     expect(result).toMatch(/失敗階層 [0-9]+F/);
     expect(result).not.toContain("開始階");
     await page.goBack();
+    // A summary shared by the previous release has already been saved.
+    await page.evaluate(() => {
+      const state = history.state;
+      const share = state.elevatorShare;
+      if (share.tabKey) {
+        const saved = JSON.parse(sessionStorage.getItem(share.tabKey)!);
+        delete saved.finishedRunId;
+        sessionStorage.setItem(share.tabKey, JSON.stringify(saved));
+      } else {
+        delete share.finishedRunId;
+        history.replaceState(state, "");
+      }
+    });
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === "elevator-jump:1:last:normal")
+          document.documentElement.dataset.rewroteResult = "true";
+        set.call(this, key, value);
+      };
+    });
     await page.reload(); // Also cover browsers that evict the old document.
     await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
     await expect(page.locator("#ui h1")).toHaveText("3回失敗");
+    expect(await page.locator("html").getAttribute("data-rewrote-result")).toBeNull();
   },
 );

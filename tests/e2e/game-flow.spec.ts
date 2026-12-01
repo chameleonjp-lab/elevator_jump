@@ -205,6 +205,8 @@ for (const [width, height] of [
   test(
     "every control is reachable without document scrolling at " + width + "x" + height,
     async ({ page }) => {
+      const time = new Date("2030-01-01");
+      await page.clock.install({ time });
       await page.setViewportSize({ width, height });
       await home(page);
       async function fit(screen: string) {
@@ -252,10 +254,15 @@ for (const [width, height] of [
       await chooseCondition(page, "expCount", "3");
       await page.locator("#saveExperiment").click();
       await fit("prepare");
+      // Measure and operate the live controls before the simulation can remove them.
+      await page.clock.pauseAt(new Date(+time + 600_000));
       await page.locator("#drop").click();
+      await page.clock.runFor(32);
+      await page.clock.fastForward(1100);
       await fit("live");
       await page.locator("#jump").click();
       await page.locator("#skip").click();
+      await page.clock.resume();
       await page.locator("#watch").waitFor();
       await fit("attempt");
       await page.locator("#watch").click();
