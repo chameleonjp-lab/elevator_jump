@@ -788,6 +788,7 @@ function prepare() {
   simulation = null;
   recording = new Recording();
   camera = 0;
+  audio.stop();
   audio.play("crouch");
   preparationTick = 0;
   const stage = currentStage();
@@ -936,11 +937,11 @@ function step() {
       kind: "settled",
       alive: terminal.alive,
     });
-    audio.play(terminal.alive ? "survived" : "failed");
     if (r.retiring) {
       summary();
       return;
     }
+    audio.attemptResult(terminal.alive,currentRow()!.timingPoints);
     resultGroup = dialogueGroup(currentRow()!, r.endReason === "allClear");
     resultLine = pickDialogue(resultGroup, settings.lang);
     navigate("attempt");
@@ -962,9 +963,9 @@ function showResultLine(autoplay: boolean) {
 function summary() {
   if (!run) return;
   const r = run;
-  audio.play("finish");
   newBest = r.mode !== "experiment" && r.score > previousBest(r);
   best = recordLocal(r);
+  audio.summaryResult(r.endReason,Number(scoreTitle(r.score,r.mode).slice(-1)),newBest);
   navigate("summary");
   if (r.mode !== "experiment")
     void submitRunResult(r)
@@ -979,6 +980,7 @@ function summary() {
       })
       .catch(() => {});
 }
+function rEndedQuietly() { return run?.endReason === "gameOver" || run?.endReason === "retired"; }
 function tick(now: number) {
   touchControls.flush();
   if (!document.hidden && !paused) {
@@ -990,7 +992,7 @@ function tick(now: number) {
             ? "ready"
             : screen === "home"
               ? "lobby"
-              : "result",
+              : (screen === "attempt" && !currentRow()?.outcome.alive) || (screen === "summary" && rEndedQuietly()) ? "subdued" : "result",
       );
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
     if (screen === "live" && simulation) {
