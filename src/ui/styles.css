@@ -773,6 +773,7 @@ dialog .section-title .icon { flex: none; }
 .floor-display[data-floor="2"] { --floor-color: #ffd84a; }
 .floor-display[data-floor] { border-color: var(--floor-color, var(--acid)); }
 .floor-display[data-floor] strong { color: var(--floor-color, var(--acid)); }
+.floor-display.power-cut strong, .floor-display.power-cut .floor-track { visibility: hidden; }
 .floor-display.falling strong { animation: floor-warning .82s ease-in-out infinite alternate; }
 .floor-display[data-floor] .floor-track i { background: var(--floor-color, var(--acid)); }
 body:has(.gameplay, .playback) { overflow: hidden; }

@@ -1,3 +1,4 @@
+import { seededRandom } from "./random";
 import {
   effectiveRatio,
   generatePassengers,
@@ -50,15 +51,6 @@ export const DEFAULT_EXPERIMENT: Experiment = {
 export function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
-function random(seed: number) {
-  let n = seed >>> 0;
-  return () => {
-    n = (n + 0x6d2b79f5) >>> 0;
-    let x = Math.imul(n ^ (n >>> 15), 1 | n);
-    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export function validExperiment(e: Experiment) {
   const between = (v: number, min: number, max: number) =>
     Number.isInteger(v) && v >= min && v <= max;
@@ -78,7 +70,7 @@ function experimentStage(e: Experiment, seed: number): Stage {
   };
 }
 export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
-  const next = random(seed);
+  const next = seededRandom(seed);
   if (mode === "hard") {
     let floor = 15;
     return BASES.map((_, index) => {

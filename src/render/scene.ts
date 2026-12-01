@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { normalPower } from '../game/cabin-power'
 import { createFloorSigns } from './floor-signs'
 import { fitRiderPoses } from './rider-contact'
 import { createSubject, type PersonFrame } from './subject'
@@ -50,13 +51,15 @@ function studioReflection(){
 function makeDisplay() {
   const map=texture(320,112,()=>{})
   const c=(map.image as HTMLCanvasElement).getContext('2d')!
-  let last=-1
-  return {mesh:plane(map,.448,.157),change(n:number){
+  let last:number|null=-1
+  return {mesh:plane(map,.448,.157),change(n:number|null){
     if(last===n)return
-    last=n;c.fillStyle='#101c1b';c.fillRect(0,0,320,112);c.fillStyle='#efbb6b'
+    last=n;c.fillStyle='#101c1b';c.fillRect(0,0,320,112);map.needsUpdate=true
+    if(n===null)return
+    c.fillStyle='#efbb6b'
     c.font='bold 69px monospace';c.textAlign='right';c.fillText(String(n).padStart(2,'0'),203,79)
     c.textAlign='left';c.font='bold 31px monospace';c.fillText('F',211,78)
-    c.fillStyle='#777e6f';c.fillRect(44,95,232,2);map.needsUpdate=true
+    c.fillStyle='#777e6f';c.fillRect(44,95,232,2)
   }}
 }
 export async function createScene(canvas:HTMLCanvasElement){
@@ -87,6 +90,28 @@ export async function createScene(canvas:HTMLCanvasElement){
   const wallShadows=subjects.map(()=>{
     const mesh=plane(shade,.80,1.76);mesh.material.opacity=.19;cabinRig.add(mesh);return mesh
   })
+  // Dim the cabin, its luminous diffuser and the riders together. The shaft keeps
+  // its own lighting, and a rider leaving through the roof moves into that light.
+  const cabinBrightness = { value: 1 }
+  const cabinMaterials = new Set<T.MeshStandardMaterial>()
+  cabinRig.traverse(node => {
+    if (!(node instanceof T.Mesh)) return
+    for (const material of Array.isArray(node.material) ? node.material : [node.material])
+      if (material instanceof T.MeshStandardMaterial) cabinMaterials.add(material)
+  })
+  for (const material of cabinMaterials) {
+    material.onBeforeCompile = shader => {
+      shader.uniforms.cabinBrightness = cabinBrightness
+      shader.vertexShader = 'varying float cabinWorldY;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\ncabinWorldY = (modelMatrix * vec4(transformed, 1.0)).y;'
+      )
+      shader.fragmentShader = 'uniform float cabinBrightness;\nvarying float cabinWorldY;\n' + shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'outgoingLight *= mix(cabinBrightness, 1.0, smoothstep(2.45, 3.45, cabinWorldY));\n#include <opaque_fragment>'
+      )
+    }
+  }
   scene.add(new T.HemisphereLight(0xd6e7ed,0x847461,1.48))
   const light=new T.DirectionalLight(0xffe2bb,2.55);light.position.set(-2,3.5,2);scene.add(light)
   const rim=new T.DirectionalLight(0xd1f6ff,2);rim.position.set(2,2,-1);scene.add(rim)
@@ -105,14 +130,15 @@ export async function createScene(canvas:HTMLCanvasElement){
   const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;floorVisible:boolean}=normalPower){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
     const size=w+'x'+h+'@'+dpr
     if(size!==previousSize){previousSize=size;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);cam.aspect=w/h}
     cabinRig.position.set(0,0,0);cabinRig.rotation.z=0;cabinRig.updateMatrixWorld(true)
-    display.change(frame.floor)
+    cabinBrightness.value=power.brightness
+    display.change(power.floorVisible ? frame.floor : null)
     const hero=frame.people[0],alt=hero?hero.y-frame.cabinY:0
     floorSigns.update(hero?.y??0, frame.cabinY, !!hero?.trackingFlight)
     frame.panels.forEach((p,i)=>{if(roofs[i]){roofs[i].position.set(p.x,p.y-frame.cabinY+.021,p.z);roofs[i].rotation.z=p.tilt;roofs[i].visible=p.broken || (camera!==6 && !(camera===2 && alt>.74) && !(alt>1.02 && alt<2.45))}})

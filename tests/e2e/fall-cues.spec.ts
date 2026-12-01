@@ -240,3 +240,66 @@ for (const [seed, occupants, factor, atGround] of [
     }
   });
 }
+
+test("hard 35F blanks both the floor and its progress bar for floors 17 through 13", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    const original = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (array) => {
+      if (array instanceof Uint32Array && array.length === 1) array[0] = 0;
+      else original(array);
+      return array;
+    };
+  });
+  await page.goto("./");
+  await page.locator("#settings").click();
+  await page.locator("#quality").selectOption("low");
+  await page.locator("#dismiss").click();
+  await page.locator("[data-mode=hard]").click();
+  await page.locator("#start").click();
+  await page.locator("#force").fill("1707.51");
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(+time + 60000));
+  const press = (id: string) =>
+    page.locator(id).evaluate((el: HTMLButtonElement) => el.click());
+  const drop = async () => {
+    await expect(page.locator("#drop")).toBeEnabled();
+    await press("#drop");
+    await page.clock.runFor(16);
+    await page.clock.fastForward(1010);
+    await expect(page.locator("#jump")).toBeEnabled();
+  };
+  await drop();
+  await page.clock.fastForward(2925);
+  await page.keyboard.press("Space");
+  await press("#skip");
+  for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
+    await page.clock.fastForward(32);
+  await expect(page.locator(".trial-title")).toContainText("500 pt");
+  await press("#advance");
+  await expect(page.locator(".stats")).toContainText("35 F");
+  await drop();
+  const number = page.locator("#floor"),
+    bar = page.locator(".floor-track");
+  let elapsed = 0;
+  for (const floor of [18, 17, 16, 15, 14, 13, 12, 10]) {
+    const ms = Math.round(
+      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / 9.81),
+    );
+    await page.clock.fastForward(ms - elapsed);
+    elapsed = ms;
+    await expect(number).toHaveText(floor + " F");
+    if (floor <= 17 && floor >= 13) {
+      await expect(number).toBeHidden();
+      await expect(bar).toBeHidden();
+      await expect(page.locator("#jump")).toBeEnabled();
+      if (floor === 15)
+        await page.screenshot({ path: info.outputPath("power-cut.png") });
+    } else {
+      await expect(number).toBeVisible();
+      await expect(bar).toBeVisible();
+    }
+  }
+});

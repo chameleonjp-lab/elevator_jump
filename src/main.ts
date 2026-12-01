@@ -1,4 +1,5 @@
 import "./ui/styles.css";
+import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
 import { HZ, fallSpeedFactor } from "./physics/clock";
 import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
@@ -102,6 +103,11 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
 }
 shown = preview();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function shownPower() {
+  return readCabinPower(
+    recording.power, shown.tick, shown.floor, reducedMotion.matches,
+  );
+}
 function draw() {
   const flying =
     screen === "replay" || (screen === "live" && introSeconds <= 0);
@@ -114,7 +120,8 @@ function draw() {
   } else if (app.style.transform) {
     app.style.removeProperty("transform");
   }
-  if (scene) scene.draw(shown, settings.quality, camera, flying);
+  if (scene)
+    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower);
   if (screen === "replay") updateFlightDisplay();
 }
 function close() {
@@ -850,7 +857,7 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording();
+  recording = new Recording(planCabinPower(run.seed, trial.stage));
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -895,6 +902,7 @@ function updateHud() {
   );
   get("phase")!.hidden = introSeconds > 0;
   const floor = get("floor")!;
+  floor.parentElement!.classList.toggle("power-cut", !shownPower().floorVisible);
   floor.textContent = shown.floor + " F";
   floor.parentElement!.dataset.floor = String(shown.floor);
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
@@ -1116,7 +1124,7 @@ function picture() {
       ? run.mode === "experiment"
         ? t("attempts") + " " + run.history.length
         : t("score") + " " + run.score
-      : shown.floor + " F",
+      : shownPower().floorVisible ? shown.floor + " F" : "",
   );
   if (content)
     dialog(
