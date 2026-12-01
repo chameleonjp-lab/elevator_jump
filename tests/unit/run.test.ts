@@ -8,7 +8,7 @@ import {
   validExperiment,
   DEFAULT_EXPERIMENT,
   pointsForTiming,
-  totalScore,
+  maxScore,
   scoreTitle,
   retire,
 } from "../../src/game/run";
@@ -24,7 +24,7 @@ function finish(
     kind: "settled",
     alive,
     injuryAfter: injury,
-    newDamage: 0,
+    newDamage: injury.reduce((sum, value) => sum + value, 0),
     timingErrorTicks: 0,
     cause: "floor",
     endTick: 200,
@@ -77,12 +77,16 @@ describe("progression", () => {
     }
     expect(scoreTitle(7200, "hard")).toBe("title5");
   });
-  it("restores carryover and ignores stale end events", () => {
+  it("heals hard injuries before the next stage and retry, preserving the recorded injury", () => {
     const r = createRun("hard", "", 1);
     const injury = empty();
-    injury[5] = 15;
+    injury[5] = 70;
     finish(r, true, injury);
+    expect(r.history[0].outcome.injuryAfter).toEqual(injury);
+    expect(r.history[0].score).toBe(560);
     const a = beginAttempt(r, 100);
+    expect(a.effectiveForceN).toBe(100);
+    expect(a.entry).toEqual(empty());
     applyOutcome(r, a.key, { kind: "technical_abort" });
     const b = beginAttempt(r, 100);
     expect(applyOutcome(r, a.key, { kind: "technical_abort" })).toBe(false);
@@ -96,7 +100,8 @@ describe("progression", () => {
       endTick: 99,
       jumpTick: null,
     });
-    expect(r.entry).toEqual(injury);
+    expect(r.entry).toEqual(empty());
+    expect(beginAttempt(r, 100).effectiveForceN).toBe(100);
     expect(r.history.length).toBe(2);
   });
   it("preserves seed stages and retries; uniformly draws from valid low floor candidates", () => {
@@ -151,17 +156,13 @@ describe("scoring", () => {
     expect(
       [null, 0, -3, 4, 9, 10, 18, 19, 36, 37].map(pointsForTiming),
     ).toEqual([0, 400, 400, 300, 300, 200, 200, 100, 100, 0]);
-    expect(totalScore(1500, 1)).toBe(1000);
-    expect(totalScore(0, 3)).toBe(0);
-    expect([0, 999, 1000, 2000, 3000, 4000, 4500].map((n) => scoreTitle(n, "normal"))).toEqual([
-      "title0",
-      "title0",
-      "title1",
-      "title2",
-      "title3",
-      "title4",
-      "title5",
-    ]);
+    for (const mode of ["normal", "hard"] as const) {
+      for (const [i, percent] of [20, 40, 60, 80, 95].entries()) {
+        const boundary = maxScore(mode) * percent / 100;
+        expect(scoreTitle(boundary - 1, mode)).toBe("title" + i);
+        expect(scoreTitle(boundary, mode)).toBe("title" + (i + 1));
+      }
+    }
   });
 });
 
@@ -185,14 +186,43 @@ it("accepts 6–300 floors and gives seven directional strength hints", () => {
   ]);
 });
 
-it("awards exactly 500 once per cleared stage regardless of timing or injury", () => {
+it("deducts the injury once and keeps the timing assessment separate", () => {
   const r = createRun("normal", "", 4);
   const { trial, out } = finish(r, true);
   expect([r.history[0].score, r.score]).toEqual([500, 500]);
   expect(applyOutcome(r, trial.key, out)).toBe(false);
   const second = beginAttempt(r, 200);
   applyOutcome(r, second.key, { ...out, newDamage: 39, timingErrorTicks: -40 });
-  expect([r.history[1].score, r.score]).toEqual([500, 1000]);
+  expect([r.history[1].score, r.score]).toEqual([425, 925]);
   finish(r, false);
-  expect([r.history[2].score, r.score]).toEqual([0, 500]);
+  expect([r.history[2].score, r.score]).toEqual([-500, 425]);
+});
+
+it.each([
+  [0, 500, 800], [0.001, 475, 760], [14.999, 475, 760], [15, 425, 680],
+  [44.999, 425, 680], [45, 350, 560], [94.999, 350, 560], [95, 250, 400],
+])("scores new damage %s in each ranked mode", (damage, normal, hard) => {
+  for (const mode of ["normal", "hard"] as const) {
+    const run = createRun(mode, "", 3), injury = empty();
+    injury[13] = damage;
+    finish(run, true, injury);
+    expect(run.score).toBe(mode === "normal" ? normal : hard);
+    finish(run, false, injury);
+    expect(run.history[1].score).toBe(-500);
+    expect(run.entry).toEqual(empty());
+  }
+});
+
+it("carries an experimental injury only when selected and scores only the new damage", () => {
+  for (const carry of [false, true]) {
+    const run = createRun("experiment", "", 0, { ...DEFAULT_EXPERIMENT, carry });
+    const injury = empty();
+    injury[13] = 45;
+    finish(run, true, injury);
+    expect(run.entry).toEqual(carry ? injury : empty());
+    const trial = beginAttempt(run, 1000);
+    applyOutcome(run, trial.key, { ...run.history[0].outcome, newDamage: 0 });
+    expect(run.history.map(row => row.score)).toEqual([350, 500]);
+    expect(run.score).toBe(0);
+  }
 });

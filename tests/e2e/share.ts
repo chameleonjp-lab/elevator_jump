@@ -17,7 +17,7 @@ export async function openPost(page: Page, leaveGame = false) {
   await page.route(intent + "**", route => leaveGame
     ? route.fulfill({ contentType: "text/plain", body: "Composer test" })
     : route.fulfill({ status: 204 }), { times: 1 });
-  const control = page.getByRole("button", { name: "Xでシェア", exact: true });
+  const control = page.getByRole("button", { name: "X シェア", exact: true });
   await expect(control).toBeVisible();
   const request = page.waitForRequest(req => req.isNavigationRequest() &&
     req.frame() === page.mainFrame() && req.url().startsWith(intent + "?"));

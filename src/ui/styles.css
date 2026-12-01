@@ -902,3 +902,6 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 @media (max-height: 520px) {
   .condition-wheel { height: 132px; padding-block: 44px; }
 }
+
+.score-guide { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; margin: 0; }
+.score-guide dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }

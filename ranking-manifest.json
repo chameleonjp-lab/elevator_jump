@@ -6,7 +6,7 @@
   "share_text": "エレベータージャンプ",
   "canonical_url": null,
   "release_date": null,
-  "client_version": "ej-3/lift-3",
+  "client_version": "ej-5/lift-3",
   "submission_mode": "shared",
   "enabled": false,
   "lab": { "representative_slug": null, "project_url": "https://mlpnjgezrnhdxsxolyzj.supabase.co" },
@@ -23,7 +23,7 @@
       "score_min": 0, "score_max": 4500, "ranked_results": ["clear", "game_over", "retire"]
     },
     {
-      "mode_id": "hard", "client_version": "ej-4/lift-3", "game_slug": null, "detail_url": null,
+      "mode_id": "hard", "game_slug": null, "detail_url": null,
       "title": "エレベータージャンプ（ハード）", "display_order": null,
       "top_ranking_type": "best", "score_order": "desc", "score_unit": "点",
       "score_scale": 1, "score_decimals": 0,

@@ -15,6 +15,7 @@ import {
 } from "./physics/session";
 import {
   clearPoints,
+  injuryDeduction,
   FAILURE_PENALTY,
   createRun,
   beginAttempt,
@@ -492,7 +493,7 @@ function render() {
   if (screen === "home") {
     stageElement.insertAdjacentHTML(
       "beforeend",
-      button("language", "◎  language", "language"),
+      button("language", "🌏language", "language"),
     );
     ui.innerHTML =
       '<section class="sheet home"><header class="hero-title"><h1>' +
@@ -708,6 +709,8 @@ function render() {
           " kg)"
         : "");
     const cause = o.cause === "floor" ? "floorHit" : o.cause;
+    const injuryGrade = severity(o.newDamage);
+    const penalty = o.alive ? injuryDeduction(r.mode, injuryGrade) : 0;
     const grade = ["MISS", "BAD", "GOOD", "GREAT", "PERFECT"][
       row.timingPoints / 100
     ];
@@ -726,8 +729,8 @@ function render() {
       ' pt</span></div><div class="stats">' +
       fact(t("timing"), grade) +
       fact(
-        t("newInjury"),
-        t(o.alive ? STATES[severity(o.newDamage)] : "dead"),
+        t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""),
+        t(o.alive ? STATES[injuryGrade] : "dead"),
       ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
       fact(t("effective"), formatForce(row.trial.effectiveForceN)) +
@@ -770,6 +773,8 @@ function render() {
     const exp = r.mode === "experiment",
       lastRow = currentRow(),
       inj = lastRow?.outcome.injuryAfter ?? r.entry;
+    const injuryLoss = r.history.reduce((sum, row) =>
+      sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0), 0);
     ui.innerHTML =
       '<section class="sheet"><div class="kicker">' +
       esc(t(exp ? "experimentHistory" : "summary")) +
@@ -798,9 +803,8 @@ function render() {
       (exp
         ? ""
         : '<div class="note">' +
-          esc(t("deduction")) +
-          " · −" +
-          r.failures * FAILURE_PENALTY +
+          esc(t("injuryDeduction")) + " " + (-injuryLoss) + " pt · " +
+          esc(t("deduction")) + " " + (-r.failures * FAILURE_PENALTY) +
           " pt</div>") +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
@@ -1282,11 +1286,13 @@ document.addEventListener("click", (e) => {
           " " +
           esc(t("pinkGuide")) +
           "</p><p>" +
-          esc(t("survived")) +
-          " +" +
-          clearPoints(mode) +
-          " pt" +
-          '</p><p class="note">' +
+          esc(t("survived")) + " · " + esc(t("score")) +
+          '</p><dl class="score-guide">' +
+          STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
+            (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
+          '</dl>' +
+          (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
+          '<p class="note">' +
           esc(t("fiction")) +
           "</p>",
       );

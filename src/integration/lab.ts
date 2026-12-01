@@ -1,5 +1,5 @@
 import manifest from "../../ranking-manifest.json";
-import { maxScore, PHYSICS, ruleset } from "../game/run";
+import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
 
 type RankedMode = "normal" | "hard";
@@ -35,7 +35,7 @@ export type Ranking = {
   entries: Entry[];
 };
 
-const version = (mode: RankedMode) => `${ruleset(mode)}/${PHYSICS}`;
+const version = `${RULESET}/${PHYSICS}`;
 const namespace = "elevator-jump:lab:1:";
 const idFormat =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
@@ -69,7 +69,7 @@ function configuration(mode: RankedMode) {
   const hard = modes.find((entry) => entry.mode_id === "hard");
   if (
     !manifest.enabled ||
-    (row?.client_version ?? manifest.client_version) !== version(mode) ||
+    (row?.client_version ?? manifest.client_version) !== version ||
     !normal?.game_slug ||
     !hard?.game_slug ||
     normal.game_slug === hard.game_slug ||
@@ -152,7 +152,7 @@ function validStoredEvent(value: unknown): value is Event {
     typeof event.id === "string" &&
     idFormat.test(event.id) &&
     (event.mode === "normal" || event.mode === "hard") &&
-    event.version === version(event.mode) &&
+    event.version === version &&
     typeof event.slug === "string" &&
     typeof event.name === "string" &&
     Array.from(event.name).length <= 20 &&
@@ -294,7 +294,7 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     id: run.id,
     mode: run.mode,
     slug: config.slug,
-    version: version(run.mode),
+    version,
     name: run.name,
   };
   return validStoredEvent(event)
@@ -317,7 +317,7 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
   if (!start || !start.name) return { status: "ineligible" };
   if (
     start.mode !== run.mode ||
-    start.version !== version(run.mode) ||
+    start.version !== version ||
     start.slug !== config.slug
   )
     return { status: "ineligible" };

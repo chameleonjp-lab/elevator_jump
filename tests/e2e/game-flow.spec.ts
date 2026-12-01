@@ -102,6 +102,8 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   page,
 }) => {
   await home(page);
+  await expect(page.locator("#language")).toHaveText("🌏language");
+  await expect(page.locator("#ranking")).toHaveText("ランキング");
   await page.locator("#language").click();
   await page.locator('[data-lang="en"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

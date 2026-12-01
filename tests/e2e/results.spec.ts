@@ -91,7 +91,7 @@ test(
       expect(heard.has(line)).toBe(false);
       heard.add(line);
       if (i === 1) {
-        expect(await openPost(page)).toContain("失敗 · 0 pt");
+        expect(await openPost(page)).toContain("失敗 · -500 pt");
         await page.locator("#watch").click();
         await expect(bubble).toBeHidden();
         await page.locator("#back").click();

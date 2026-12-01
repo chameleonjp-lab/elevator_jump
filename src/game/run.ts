@@ -4,6 +4,7 @@ import {
   generatePassengers,
   getReference,
   healthyInjury,
+  severity,
 } from "../physics/session";
 import type {
   Experiment,
@@ -15,7 +16,7 @@ import type {
   Trial,
 } from "./types";
 
-export const ruleset = (mode: Mode) => mode === "hard" ? "ej-4" : "ej-3";
+export const RULESET = "ej-5";
 export const clearPoints = (mode: Mode) => mode === "hard" ? 800 : 500;
 export const maxScore = (mode: Mode) => clearPoints(mode) * 9;
 export const FAILURE_PENALTY = 500;
@@ -177,11 +178,13 @@ export function pointsForTiming(t: number | null) {
   const d = Math.abs(t);
   return d <= 3 ? 400 : d <= 9 ? 300 : d <= 18 ? 200 : d <= 36 ? 100 : 0;
 }
-export function totalScore(points: number, failures: number) {
-  return Math.max(0, points - FAILURE_PENALTY * failures);
+const injuryPercent = [0, 5, 15, 30, 50] as const;
+export function injuryDeduction(mode: Mode, grade: number) {
+  return clearPoints(mode) * injuryPercent[grade] / 100;
 }
 export function scoreTitle(n: number, mode: Mode) {
-  return "title" + [1000, 2000, 3000, 4000, maxScore(mode)].filter((b) => n >= b).length;
+  const maximum = maxScore(mode);
+  return "title" + [20, 40, 60, 80, 95].filter(percent => n * 100 >= maximum * percent).length;
 }
 export function retire(r: Run) {
   if (r.endReason) return;
@@ -227,7 +230,9 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
             : "slightlyLate";
   const ratio = t.forceN / Math.max(1, t.reference.forceN);
   const forceHint = forceGuidance(ratio);
-  const score = o.alive ? clearPoints(r.mode) : 0;
+  const score = o.alive
+    ? clearPoints(r.mode) - injuryDeduction(r.mode, severity(o.newDamage))
+    : r.mode === "experiment" ? 0 : -FAILURE_PENALTY;
   r.history.push({
     trial: t,
     outcome: o,
@@ -245,12 +250,10 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
         : t.entry
       : initial(r.experiment);
   } else {
-    r.score = totalScore(
-      r.history.reduce((n, a) => n + a.score, 0),
-      r.failures,
-    );
+    // Keep earlier failures in the history even when the displayed total reaches zero.
+    r.score = Math.max(0, r.history.reduce((sum, row) => sum + row.score, 0));
+    r.entry = healthyInjury();
     if (o.alive) {
-      r.entry = r.mode === "hard" ? [...o.injuryAfter] : healthyInjury();
       if (r.clears === 9) r.endReason = "allClear";
       else r.stageIndex++;
     } else if (r.failures >= 3) r.endReason = "gameOver";
