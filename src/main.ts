@@ -1,10 +1,22 @@
 import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
-import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
+import {
+  normalPower,
+  planCabinPower,
+  readCabinPower,
+} from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
 import { HZ, fallSpeedFactor, occupantCount } from "./physics/clock";
-import { guideTolerance, sliderPosition, sliderKg, adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
+import {
+  guideTolerance,
+  sliderPosition,
+  sliderKg,
+  adjustmentKg,
+  forceKg,
+  forceNewtons,
+  maxForceKg,
+} from "./ui/force";
 import { createScene } from "./render/scene";
 import {
   createSimulation,
@@ -147,7 +159,10 @@ shown = preview();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 function shownPower() {
   return readCabinPower(
-    recording.power, shown.tick, shown.floor, reducedMotion.matches,
+    recording.power,
+    shown.tick,
+    shown.floor,
+    reducedMotion.matches,
   );
 }
 function draw() {
@@ -163,7 +178,13 @@ function draw() {
     app.style.removeProperty("transform");
   }
   if (scene)
-    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower);
+    scene.draw(
+      shown,
+      settings.quality,
+      camera,
+      flying,
+      flying ? shownPower() : normalPower,
+    );
   if (screen === "replay") updateFlightDisplay();
 }
 function close() {
@@ -553,7 +574,9 @@ function render() {
     stage = currentStage(),
     row = currentRow();
   if (screen === "prepare") {
-    const refKg = forceKg(getReference(stage.floor, r.entry, occupantCount(stage)).forceN);
+    const refKg = forceKg(
+      getReference(stage.floor, r.entry, occupantCount(stage)).forceN,
+    );
     const high =
       r.mode === "experiment"
         ? t("experiment") + " · " + t("attempt") + " " + (r.history.length + 1)
@@ -566,7 +589,15 @@ function render() {
       '</div><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
-      (occupantCount(stage) > 1 ? fact(t("fallSpeed") + " · " + t("fasterSolo"), "×" + fallSpeedFactor(occupantCount(stage)).toLocaleString(settings.lang)) : "") +
+      (occupantCount(stage) > 1
+        ? fact(
+            t("fallSpeed") + " · " + t("fasterSolo"),
+            "×" +
+              fallSpeedFactor(occupantCount(stage)).toLocaleString(
+                settings.lang,
+              ),
+          )
+        : "") +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
         r.mode === "experiment" ? "∞" : 3 - r.failures,
@@ -621,7 +652,8 @@ function render() {
       (r.mode === "experiment"
         ? '<p class="note">' +
           t(
-            getReference(stage.floor, r.entry, occupantCount(stage)).survivalReachable
+            getReference(stage.floor, r.entry, occupantCount(stage))
+              .survivalReachable
               ? "candidate"
               : "noCandidate",
           ) +
@@ -725,14 +757,18 @@ function render() {
         t(o.alive ? STATES[injuryGrade] : "dead"),
       ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
-      (row.trial.forceN !== row.trial.effectiveForceN ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN)) : "") +
+      (row.trial.forceN !== row.trial.effectiveForceN
+        ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN))
+        : "") +
       "</div>" +
       damageView(t, o.injuryAfter, o.alive) +
       (o.escapedRoof ? "<strong>" + t("breach") + "</strong>" : "") +
       '<dl class="result-notes"><dt>' +
       esc(t("timing")) +
       "</dt><dd>" +
-      grade + " · " + esc(t(row.timingHint)) +
+      grade +
+      " · " +
+      esc(t(row.timingHint)) +
       "</dd><dt>" +
       esc(t("force")) +
       '</dt><dd class="force-advice">' +
@@ -765,8 +801,11 @@ function render() {
     const exp = r.mode === "experiment",
       lastRow = currentRow(),
       inj = lastRow?.outcome.injuryAfter ?? r.entry;
-    const injuryLoss = r.history.reduce((sum, row) =>
-      sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0), 0);
+    const injuryLoss = r.history.reduce(
+      (sum, row) =>
+        sum + (row.outcome.alive ? clearPoints(r.mode) - row.score : 0),
+      0,
+    );
     ui.innerHTML =
       '<section class="sheet"><div class="kicker">' +
       esc(t(exp ? "experimentHistory" : "summary")) +
@@ -795,8 +834,13 @@ function render() {
       (exp
         ? ""
         : '<div class="note">' +
-          esc(t("injuryDeduction")) + " " + (-injuryLoss) + " pt · " +
-          esc(t("deduction")) + " " + (-r.failures * FAILURE_PENALTY) +
+          esc(t("injuryDeduction")) +
+          " " +
+          -injuryLoss +
+          " pt · " +
+          esc(t("deduction")) +
+          " " +
+          -r.failures * FAILURE_PENALTY +
           " pt</div>") +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
@@ -819,9 +863,16 @@ function updateEffective() {
   const field = get<HTMLInputElement>("force");
   if (!field || !run) return;
   const n = field.valueAsNumber;
-  input("forceRange").setAttribute("aria-valuetext", Number.isFinite(n) ? n + " kg" : "—");
-  get("effective")!.textContent = Number.isFinite(n) && effectiveRatio(run.entry) < 1
-    ? t("injuredForce") + " · " + formatForce(forceNewtons(n) * effectiveRatio(run.entry)) : "";
+  input("forceRange").setAttribute(
+    "aria-valuetext",
+    Number.isFinite(n) ? n + " kg" : "—",
+  );
+  get("effective")!.textContent =
+    Number.isFinite(n) && effectiveRatio(run.entry) < 1
+      ? t("injuredForce") +
+        " · " +
+        formatForce(forceNewtons(n) * effectiveRatio(run.entry))
+      : "";
 }
 function start() {
   if (loadError) {
@@ -883,7 +934,10 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording(planCabinPower(run.seed, trial.stage, run.mode), pickFall());
+  recording = new Recording(
+    planCabinPower(run.seed, trial.stage, run.mode),
+    pickFall(),
+  );
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -913,7 +967,10 @@ function updateHud() {
   }
   document
     .querySelector(".floor-display")
-    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ);
+    ?.classList.toggle(
+      "falling",
+      introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ,
+    );
   updateFlightDisplay();
   skip.hidden = !done;
   skip.disabled = skipping;
@@ -928,7 +985,10 @@ function updateHud() {
   );
   get("phase")!.hidden = introSeconds > 0;
   const floor = get("floor")!;
-  floor.parentElement!.classList.toggle("power-cut", !shownPower().floorVisible);
+  floor.parentElement!.classList.toggle(
+    "power-cut",
+    !shownPower().floorVisible,
+  );
   floor.textContent = shown.floor + " F";
   floor.parentElement!.dataset.floor = String(shown.floor);
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
@@ -1136,7 +1196,10 @@ function resume() {
   lastTime = performance.now();
   audio.unlock();
   audio.play("resume");
-  if (screen === "live") get(simulation?.inputClosed ? "skip" : "jump")?.focus({ preventScroll: true });
+  if (screen === "live")
+    get(simulation?.inputClosed ? "skip" : "jump")?.focus({
+      preventScroll: true,
+    });
 }
 function askRetire() {
   if (run?.endReason) {
@@ -1168,7 +1231,9 @@ function picture() {
       ? run.mode === "experiment"
         ? t("attempts") + " " + run.history.length
         : t("score") + " " + run.score
-      : shownPower().floorVisible ? shown.floor + " F" : "",
+      : shownPower().floorVisible
+        ? shown.floor + " F"
+        : "",
   );
   if (content)
     dialog(
@@ -1266,7 +1331,10 @@ document.addEventListener("click", (e) => {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
       const attempt = screen === "attempt" ? currentRow() : undefined;
-      url.searchParams.set("text", shareText(t, result?.mode ?? mode, result, attempt));
+      url.searchParams.set(
+        "text",
+        shareText(t, result?.mode ?? mode, result, attempt),
+      );
       // noopener returns null even on success. Detach the blank page before navigating.
       const tab = window.open("about:blank", "_blank");
       if (tab) {
@@ -1283,12 +1351,26 @@ document.addEventListener("click", (e) => {
           " " +
           esc(t("pinkGuide")) +
           '</p><div class="guide-points"><p>' +
-          esc(t("survived")) + " · " + esc(t("score")) +
+          esc(t("survived")) +
+          " · " +
+          esc(t("score")) +
           '</p><dl class="score-guide">' +
-          STATES.map((state, grade) => '<dt>' + esc(t(state)) + '</dt><dd>' +
-            (clearPoints(mode) - injuryDeduction(mode, grade)) + ' pt</dd>').join("") +
-          '</dl>' +
-          (mode === "experiment" ? "" : "<p>" + esc(t("deduction")) + " −" + FAILURE_PENALTY + " pt</p>") +
+          STATES.map(
+            (state, grade) =>
+              "<dt>" +
+              esc(t(state)) +
+              "</dt><dd>" +
+              (clearPoints(mode) - injuryDeduction(mode, grade)) +
+              " pt</dd>",
+          ).join("") +
+          "</dl>" +
+          (mode === "experiment"
+            ? ""
+            : "<p>" +
+              esc(t("deduction")) +
+              " −" +
+              FAILURE_PENALTY +
+              " pt</p>") +
           '</div><p class="note">' +
           esc(t("fiction")) +
           "</p>",
