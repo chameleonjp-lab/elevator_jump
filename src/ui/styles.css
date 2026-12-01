@@ -906,6 +906,11 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 .guide-points { display: grid; gap: .45rem; }
 .score-guide { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; margin: 0; }
 .score-guide dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) and (max-height: 640px) {
+  dialog:has(.guide-points) { width: calc(100vw - 16px); padding: .65rem; }
+  dialog:has(.guide-points) > .stack { gap: .35rem; font-size: .95rem; }
+  dialog:has(.guide-points) p { line-height: 1.35; }
+}
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 620px) {
   dialog:has(.guide-points) { width: min(760px, 94vw); }
   dialog:has(.guide-points) > .stack {
