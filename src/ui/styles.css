@@ -952,6 +952,34 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   .mode-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 
+#shortcuts,#jump kbd { display:none; }
+@media (hover:hover) {
+  :where(button,.button,select,[role=option],summary):not(:disabled) { cursor:pointer; }
+  :where(button,.button,select,[role=option],summary):not(:disabled):hover { filter:brightness(1.16); outline:1px solid #bce8b4; outline-offset:-2px; }
+}
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  #app,#app.gameplay,#app.playback,#app:not(.gameplay):not(.playback) { display:block; width:100%; max-width:none; height:100dvh; min-height:0; overflow:hidden; }
+  #app #stage,#app:not(.gameplay):not(.playback) #stage { position:absolute; inset:0; height:100%; max-height:none; }
+  #app[data-screen=home] { background:linear-gradient(90deg,#0c1b17 28%,#0c1b17ef 43%,#15262250 68%),url("../../public/images/share.jpg") right center/auto 100% no-repeat,#0c1b17; }
+  #app[data-screen=home] #ui { width:100%; }
+  #app .sheet.home { max-width:none; padding:24px 3.5vw; }
+  .home-content { width:min(43vw,660px); }
+  .home h1 { font-size:clamp(36px,4.2vw,72px); }
+  .mode-cards button { padding:clamp(12px,1.8vh,24px); }
+  #app:is([data-screen=prepare],[data-screen=attempt],[data-screen=summary]) #ui {
+    position:absolute; inset:56px 16px 16px auto; height:fit-content; max-height:calc(100% - 72px);
+    width:clamp(400px,31vw,460px); overflow:auto; overscroll-behavior:contain;
+    border:1px solid #688174; border-radius:12px; background:#11211fee;
+  }
+  #app .sheet:not(.home) { padding:18px; gap:10px; }
+  #app, #app button,.sheet label,.sheet .fact strong { font-size: max(16px,1rem); }
+  #app .note,#app small,#app .sub,.result-notes { font-size: max(14px,.875rem); }
+  .floor-display strong { font-size: clamp(46px,4vw,76px); }
+  #shortcuts { display:flex; position:absolute; z-index:4; left:16px; bottom:14px; gap:12px; padding:5px 8px; border-radius:4px; background:#0b1719dc; color:#dde9e1; font-size:14px; pointer-events:none; }
+  #jump kbd { display:inline; margin-left:.5em; font-size:14px; pointer-events:none; }
+  .playback .hud-bottom { width:min(960px,85%); max-width:none; margin:auto; bottom:48px; }
+}
+
 /* Keep both strength inputs on one row on very short landscape phones. */
 @media (orientation:landscape) and (max-height:375px) and (min-width:620px) {
   [data-screen=prepare] .sheet > .force-scale { grid-column:2; grid-row:auto; }
@@ -964,6 +992,11 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 @media (orientation:landscape) and (min-width:550px) and (max-height:520px) {
   #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar { right:auto; width:38%; gap:3px; font-size:.75rem; padding:3px 14px; }
   #app:is([data-screen=prepare],[data-screen=attempt]) #gameBar button { padding:.2rem; font-size:.75rem; }
+}
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  .floor-display strong { font-size:clamp(72px,6vw,96px); }
+  #app #stage { width:100%; }
 }
 
 #app[data-screen=home]:not(.gameplay):not(.playback) { display:block; grid-template:none; }
@@ -980,3 +1013,8 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   dialog:has(#quality) .section-title { grid-column:1/-1; }
 }
 body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  #app :is(.kicker,.hud-hint,.result-notes dt), #modal :is(.note,small) { font-size:max(14px,.875rem); }
+  #modal :is(label,p,summary,button) { font-size:max(16px,1rem); }
+}

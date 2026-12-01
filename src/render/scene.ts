@@ -85,6 +85,13 @@ export async function createScene(canvas:HTMLCanvasElement){
   const cabinRig=new T.Group();scene.add(cabinRig)
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
   cabinRig.add(cabinFile.scene)
+  const cabinBounds = new T.Box3().setFromObject(cabinFile.scene);
+  const corners:T.Vector3[]=[];
+  for(const x of [cabinBounds.min.x,cabinBounds.max.x])
+    for(const y of [cabinBounds.min.y,cabinBounds.max.y])
+      for(const z of [cabinBounds.min.z,cabinBounds.max.z]) corners.push(new T.Vector3(x,y,z));
+  const cameraPoint=new T.Vector3();
+
   const display=makeDisplay();display.mesh.position.set(0,1.985,-.912);cabinRig.add(display.mesh)
   const label=plane(sign(),.425,.214);label.position.set(-.669,1.605,-.963);cabinRig.add(label)
   const ruler=plane(gauge(),.164,1.88);ruler.position.set(.802,1.111,-.962);cabinRig.add(ruler)
@@ -141,7 +148,7 @@ export async function createScene(canvas:HTMLCanvasElement){
   const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower, panelWidth=0, desktop=false){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -184,7 +191,7 @@ export async function createScene(canvas:HTMLCanvasElement){
       cabinRig.position.set(shake*(.032*Math.sin(time*29)+.014*Math.sin(time*53)),shake*.022*Math.sin(time*44),0)
       cabinRig.rotation.z=shake*.011*Math.sin(time*23)/(1+Math.max(0,alt))
     }
-    const aspect=cam.aspect
+    const aspect=(w-panelWidth)/h
     if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
@@ -223,6 +230,20 @@ export async function createScene(canvas:HTMLCanvasElement){
         cam.fov=T.MathUtils.lerp(cam.fov,42,follow)
       }
     }
+    if (desktop && camera === 0 && !hero?.trackingFlight) {
+      cam.updateMatrixWorld();
+      const tan=Math.tan(T.MathUtils.degToRad(cam.fov/2));
+      let retreat=0;
+      for(const corner of corners) {
+        cameraPoint.copy(corner).applyMatrix4(cam.matrixWorldInverse);
+        // Leave the common game bar above the top of the cabin.
+        retreat=Math.max(retreat, cameraPoint.z+Math.abs(cameraPoint.y)/(tan*.76),
+          cameraPoint.z+Math.abs(cameraPoint.x)/(tan*aspect*.92));
+      }
+      cam.translateZ(retreat);
+    }
+    if (panelWidth) cam.setViewOffset(w,h,panelWidth/2,0,w,h);
+    else { cam.clearViewOffset(); cam.aspect = w/h; }
     cam.updateProjectionMatrix();renderer.render(scene,cam)
   },metrics(){
     return {width:canvas.width,height:canvas.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
