@@ -12,7 +12,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -1.364347162894496e-7
+      "minHeight": 4.743115024087064e-8
     },
     {
       "tick": 828,
@@ -23,7 +23,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -1.3643469537899922e-7
+      "minHeight": 4.5603539208894694e-8
     },
     {
       "tick": 836,
@@ -34,7 +34,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -1.3643474318254832e-7
+      "minHeight": 4.4229820098010714e-8
     },
     {
       "tick": 844,
@@ -45,7 +45,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -1.3643479142629874e-7
+      "minHeight": 4.2642789149446174e-8
     },
     {
       "tick": 848,
@@ -54,9 +54,9 @@
         "fall",
         "jump"
       ],
-      "maxDepth": 0,
-      "overlapColumns": 0,
-      "minHeight": 0.18110816607947436
+      "maxDepth": 0.0024240622840445702,
+      "overlapColumns": 1,
+      "minHeight": 0.1833006117544359
     },
     {
       "tick": 852,
@@ -67,7 +67,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 0.1755521641115346
+      "minHeight": 0.17597207240742552
     },
     {
       "tick": 856,
@@ -78,7 +78,7 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 0.20833424265656308
+      "minHeight": 0.20825909705029852
     },
     {
       "tick": 864,

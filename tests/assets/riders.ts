@@ -109,7 +109,7 @@ export async function measureRiders() {
   const samples = [];
   for (const frame of new Set(selected)) {
     frame.people.forEach((p, i) =>
-      subjects[i].draw(p, frame.cabinY, frame.tick),
+      subjects[i].draw(p, frame.cabinY, frame.tick, frame.people.length),
     );
     fitRiderPoses(
       subjects.map((s, i) => ({

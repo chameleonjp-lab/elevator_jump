@@ -9,10 +9,9 @@ export async function measureContact() {
     const asset = await new GLTFLoader().loadAsync(
       import.meta.env.BASE_URL + "models/" + quality + ".glb",
     );
-    const subject = createSubject(asset.scene, 0);
-    for (const heightM of [1.57, 1.75, 1.88])
+    for (const [index, x, heightM] of [[0, 0, 1.75], [1, -0.76, 1.57], [2, 0.76, 1.88]]) {
+      const subject = createSubject(asset.scene, index);
       for (const pose of ["stand", "brace"]) {
-        const x = heightM === 1.75 ? 0 : heightM < 1.75 ? -0.76 : 0.76;
         subject.draw(
           {
             x,
@@ -28,6 +27,7 @@ export async function measureContact() {
           },
           0,
           30,
+          index === 0 ? 1 : 3,
         );
         subject.root.updateMatrixWorld(true);
         let low = Infinity,
@@ -73,7 +73,8 @@ export async function measureContact() {
           hands,
         });
       }
-    subject.dispose();
+      subject.dispose();
+    }
   }
   return samples;
 }

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createSubject } from "../../src/render/subject";
 
@@ -179,19 +179,22 @@ it.each(["subject", "subject-low"])(
       "../../src/physics/landing"
     );
     const template = await loadGeometry(name);
-    for (const [index, x, heightM] of [
-      [0, 0, 1.75],
-      [1, -0.76, 1.57],
-      [2, 0.76, 1.88],
+    for (const [index, x, heightM, count] of [
+      [0, 0, 1.75, 1],
+      [0, 0, 1.75, 3],
+      [1, -0.76, 1.57, 2],
+      [2, 0.76, 1.88, 3],
     ]) {
       const rider = createSubject(template, index);
       const point = (joint: string) =>
         rider.root.getObjectByName(joint)!.getWorldPosition(new Vector3());
       const base = { x, y: 0, z: -0.42, heightM, tilt: 0, pose: "brace" };
+      const neutralWrist = (side: string) =>
+        template.getObjectByName("Hand_" + side)!.quaternion.clone().invert();
 
       for (const load of [0, 1]) {
-        rider.draw({ ...base, load }, 0, 120);
-        if (index === 0 && load === 1) {
+        rider.draw({ ...base, load }, 0, 120, count);
+        if (index === 0 && count === 1 && load === 1) {
           expect(point("Hips").y).toBeGreaterThan(0.54);
           for (const side of ["l", "r"]) {
             const hip = point("Thigh_" + side), knee = point("Shin_" + side);
@@ -215,7 +218,23 @@ it.each(["subject", "subject-low"])(
           expect((knuckle.x - x) * (side === "l" ? 1 : -1)).toBeGreaterThan(
             0.2,
           );
-          expect(Math.abs(wrist.y - 0.962)).toBeLessThan(0.025);
+          const elbow = point("Forearm_" + side);
+          const upper = elbow.clone().sub(shoulder), forearm = wrist.clone().sub(elbow);
+          const elbowAngle = 180 - MathUtils.radToDeg(upper.angleTo(forearm));
+          expect(elbowAngle).toBeGreaterThan(count === 1 ? 150 : 120);
+          expect(elbowAngle).toBeLessThan(174);
+          expect(MathUtils.radToDeg(forearm.angleTo(knuckle.clone().sub(wrist)))).toBeLessThan(45);
+          const wristTurn = rider.root.getObjectByName("Hand_" + side)!.quaternion.clone()
+            .multiply(neutralWrist(side));
+          const twist = 2 * Math.atan2(Math.abs(wristTurn.y), Math.abs(wristTurn.w));
+          expect(MathUtils.radToDeg(twist)).toBeLessThan(22);
+          // The knuckles stay directly over the bar through the takeoff dip.
+          expect(Math.hypot(knuckle.y - 0.98, knuckle.z + 0.83)).toBeLessThan(0.06);
+          if (count === 1) {
+            const sign = side === "l" ? 1 : -1;
+            expect(sign * upper.x).toBeGreaterThan(0.14);
+            expect(sign * forearm.x).toBeGreaterThan(0.16);
+          }
         }
       }
       rider.draw(
@@ -231,6 +250,7 @@ it.each(["subject", "subject-low"])(
         },
         0,
         134,
+        count,
       );
       for (const side of ["l", "r"])
         expect(point("Finger3_2_" + side).z + 0.83).toBeGreaterThan(0.15);
