@@ -1,6 +1,6 @@
 import { chooseCondition } from "./experiment";
 import { openPost } from "./share";
-import { jumpAtRelease } from "./jump";
+import { jumpAtReleaseAndSkip } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 test.beforeEach(async ({page}) => {
   await page.addInitScript(() => {
@@ -40,8 +40,7 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await expect(page.locator("#force")).toHaveValue("459");
   await page.locator("#force").fill("1224");
   await expect(page.locator("#effective")).toBeHidden();
-  await jumpAtRelease(page);
-  await page.locator("#skip").click();
+  await jumpAtReleaseAndSkip(page);
   await expect(page.locator("#watch")).toBeVisible();
   const points = await page.locator(".trial-title").innerText();
   await page.locator("#watch").click();

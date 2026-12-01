@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseCondition } from "./experiment";
-import { jumpAtRelease } from "./jump";
+import { jumpAtReleaseAndSkip } from "./jump";
 
 async function openExperiment(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -36,8 +36,7 @@ test("editing experiment settings preserves the pending force and slider", async
 
 test("a touch player can replay the last attempt from the summary and return to the same game", async ({ page }) => {
   await openExperiment(page);
-  await jumpAtRelease(page);
-  await page.locator("#skip").click();
+  await jumpAtReleaseAndSkip(page);
   await page.locator("#endExperiment").click();
   await expect(page.locator("#history")).toContainText("(1)");
   expect(await page.locator("#watch").isVisible()).toBe(true);
@@ -61,8 +60,7 @@ test("changing sound on the result screen also changes the spoken result", async
     Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
   });
   await openExperiment(page);
-  await jumpAtRelease(page);
-  await page.locator("#skip").click();
+  await jumpAtReleaseAndSkip(page);
   const speech = page.locator("#resultSpeech");
   await expect(speech).toBeVisible();
   await expect(speech).toBeEnabled();
