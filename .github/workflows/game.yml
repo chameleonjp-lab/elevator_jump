@@ -35,6 +35,13 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 5
+      # Prepare the Pages artifact before the verification jobs. Listing it
+      # immediately after upload can miss a successfully finalized artifact.
+      - name: Prepare the game for Pages
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
 
   checks:
     name: Types, game rules, physics and assets
@@ -126,13 +133,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: elevator-jump-game
-          path: dist/
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4
