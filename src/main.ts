@@ -733,8 +733,8 @@ function render() {
       esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score, r.mode))) +
       '</span></div><div class="actions">' +
       btn("again", "again", "primary") +
-      btn("postToX", "share", "post-to-x") +
       btn("home", "home") +
+      btn("postToX", "share", "post-to-x") +
       (!exp && detailUrl(r.mode === "hard" ? "hard" : "normal") ? btn("ranking", "ranking") : "") +
       '</div><div class="stats">' +
       fact(t("cleared"), r.clears + (exp ? "" : " / 9")) +
@@ -1075,7 +1075,7 @@ function pauseGame() {
     t("pause"),
     '<div class="stack">' +
       btn("resume", "resume", "primary") +
-      btn("settings", "settings") + btn("guide", "guide") + btn("retire", "home", "danger") +
+      btn("settings", "settings") + btn("guide", "guide") + btn("menuRetire", "home", "danger") +
       "</div>",
   );
 }
@@ -1340,6 +1340,7 @@ document.addEventListener("click", (e) => {
     case "resume":
       resume();
       break;
+    case "menuRetire":
     case "retire":
       askRetire();
       break;
@@ -1524,7 +1525,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     resultSpeech.stop();
     audio.stop();
-    pauseGame();
+    if (screen === "live" || screen === "replay") pauseGame();
   } else lastTime = performance.now();
 });
 window.addEventListener("popstate", () => {

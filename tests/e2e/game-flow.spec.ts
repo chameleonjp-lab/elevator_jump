@@ -92,7 +92,7 @@ test("short portrait and landscape, portrait rotation, manual resume and retirem
   await expect(page.locator("#skip")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#resume")).toBeVisible();
-  await page.locator("#retire").click();
+  await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#history")).toHaveText("挑戦履歴 (1)");
@@ -120,7 +120,7 @@ test("manual language, saved settings and empty guest with unavailable ranking",
   await expect(page.locator("#ranking,#rankList")).toHaveCount(0);
   await page.locator("[data-mode=normal]").click();
   await page.locator("#pause").click();
-  await page.locator("#retire").click();
+  await page.locator("#menuRetire").click();
   await page.locator("#doRetire").click();
   await expect(page.locator("#again")).toBeVisible();
   await expect(page.locator("#history")).toContainText("(0)");

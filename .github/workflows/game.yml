@@ -1,7 +1,7 @@
 name: Build and verify Elevator Jump
 on:
   pull_request:
-    branches: [docs/bootstrap]
+    branches: [docs/bootstrap, 'ui/**']
   push:
     branches: [docs/bootstrap]
 
