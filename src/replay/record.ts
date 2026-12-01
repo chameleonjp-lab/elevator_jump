@@ -1,9 +1,13 @@
 import type { CabinPowerPlan } from "../game/cabin-power";
+import type { FallMood } from "../game/fall-dialogue";
 import type { createSimulation } from "../physics/session";
 export type Simulation = ReturnType<typeof createSimulation>;
 export type Frame = ReturnType<Simulation["frame"]>;
 export class Recording {
-  constructor(readonly power?: CabinPowerPlan) {}
+  constructor(
+    readonly power?: CabinPowerPlan,
+    readonly fallLine?: { mood: FallMood; index: number },
+  ) {}
   frames: Frame[] = [];
   sample(session: Simulation, terminal = false) {
     if (!terminal && session.tick % 4 !== 0 && session.stepEvents.length === 0)

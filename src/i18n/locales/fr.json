@@ -53,6 +53,7 @@
   "resolving": "Enregistrement des chocs",
   "survived": "Survie",
   "failed": "Échec",
+  "beforeImpact": "Juste avant le choc",
   "attemptResult": "Résultat de l’essai",
   "score": "Score",
   "timing": "Moment du saut",

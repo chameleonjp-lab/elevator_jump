@@ -53,6 +53,7 @@
   "resolving": "충돌 기록 중",
   "survived": "생존",
   "failed": "실패",
+  "beforeImpact": "충돌 직전",
   "attemptResult": "도전 결과",
   "score": "점수",
   "timing": "점프 타이밍",

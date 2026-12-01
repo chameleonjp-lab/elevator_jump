@@ -24,7 +24,7 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.clock.runFor(16); // first painted live frame
 }
 
-test("one-second warning, blocked repeat input, five-second scream and exterior flight", async ({
+test("one-second warning, blocked repeat input, scream and random fall dialogue and exterior flight", async ({
   page,
 }, info) => {
   await prepare(page, 103, "3569.01");
@@ -55,10 +55,13 @@ test("one-second warning, blocked repeat input, five-second scream and exterior 
     Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2),
   ).toBeLessThan(2);
   expect(box.height).toBeGreaterThanOrEqual(60);
-  await page.clock.fastForward(4750);
-  await expect(speech).toHaveText("うわぁぁあああ！！");
-  await page.clock.fastForward(300);
-  await expect(speech).toBeHidden();
+  await expect(speech).toHaveAttribute("data-shape", "burst");
+  await page.clock.fastForward(1000);
+  await expect(speech).toHaveAttribute("data-line", "fallRemark");
+  const remark = await speech.textContent();
+  expect(remark?.length).toBeGreaterThan(0);
+  await page.clock.fastForward(4050);
+  await expect(speech).toHaveText(remark!);
   await page.keyboard.press("Space");
   await expect(speech).toHaveText("そりゃっ！");
   await page.keyboard.press("Space");
@@ -81,6 +84,10 @@ test("one-second warning, blocked repeat input, five-second scream and exterior 
     await page.clock.fastForward(1300);
   await expect(page.locator("#watch")).toBeVisible();
   await expect(page.locator("#ui")).toContainText("天井突破");
+  await page.locator("#watch").evaluate((el: HTMLButtonElement) => el.click());
+  await page.clock.fastForward(1200);
+  await expect(speech).toHaveText(remark!);
+  await expect(speech).toHaveAttribute("data-line", "fallRemark");
 });
 
 for (const kg of ["0", "20394.32"]) {

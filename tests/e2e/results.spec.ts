@@ -1,3 +1,4 @@
+import japaneseLines from "../../src/i18n/dialogue/ja.json" with { type: "json" };
 import { publishedGameUrl } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
@@ -26,6 +27,20 @@ async function resultFits(page: Page) {
           range.getClientRects().length > 1
         )
           bad.push(value.textContent!);
+      }
+      const bubble = document.querySelector<HTMLElement>(
+        "#resultSpeech:not([hidden])",
+      );
+      if (bubble) {
+        const line = bubble.getBoundingClientRect();
+        const stage = document.querySelector("#stage")!.getBoundingClientRect();
+        if (
+          line.top < stage.top ||
+          line.bottom > stage.bottom ||
+          line.left < stage.left ||
+          line.right > stage.right
+        )
+          bad.push("resultSpeech");
       }
       if (document.documentElement.scrollHeight > innerHeight + 1)
         bad.push("scroll");
@@ -69,12 +84,36 @@ test(
     }
     const home = await compose();
     await page.locator("#start").click();
+    const heard = new Set<string>();
+    const bubble = page.locator("#resultSpeech");
     for (let i = 1; i <= 3; i++) {
       await page.locator("#force").fill("20394.32");
       await jumpAtRelease(page);
       await page.locator("#skip").click();
       await expect(page.locator(".trial-title")).toContainText("失敗");
+      await expect(bubble).toBeVisible();
+      await expect(bubble).toHaveAttribute("data-shape", "burst");
+      await expect(bubble.locator("svg path")).toHaveCount(1);
+      const line = (await bubble.textContent())!;
+      const returned =
+        (await page.locator(".result-notes dd").last().textContent()) ===
+          "再落下" &&
+        (await page
+          .locator(".sheet")
+          .getByText("天井突破", { exact: true })
+          .count()) > 0;
+      expect(
+        (returned ? japaneseLines.returnFall : japaneseLines.early).map((s) =>
+          s.replaceAll("¦", ""),
+        ),
+      ).toContain(line);
+      expect(heard.has(line)).toBe(false);
+      heard.add(line);
       if (i === 1) {
+        await page.locator("#watch").click();
+        await expect(bubble).toBeHidden();
+        await page.locator("#back").click();
+        await expect(bubble).toHaveText(line);
         await resultFits(page);
         await page.setViewportSize({ width: 402, height: 700 });
         await page.screenshot({ path: info.outputPath("attempt.png") });
@@ -82,6 +121,7 @@ test(
       await page.locator("#advance").click();
     }
     await expect(page.locator("#ui h1")).toHaveText("3回失敗");
+    await expect(bubble).toBeHidden();
     await resultFits(page);
     await page.setViewportSize({ width: 402, height: 700 });
     await page.screenshot({ path: info.outputPath("result.png") });
