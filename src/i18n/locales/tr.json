@@ -187,5 +187,10 @@
   "viewWide": "Genel görünüm",
   "viewSide": "Yandan",
   "viewClose": "Yakın plan",
-  "newBest": "Yeni kişisel rekor"
+  "newBest": "Yeni kişisel rekor",
+  "earlySide": "Erken",
+  "lateSide": "Geç",
+  "weakSide": "Zayıf",
+  "strongSide": "Güçlü",
+  "centerSide": "Uygun"
 }

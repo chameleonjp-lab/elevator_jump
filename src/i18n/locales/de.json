@@ -187,5 +187,10 @@
   "viewWide": "Übersicht",
   "viewSide": "Seitenansicht",
   "viewClose": "Nahaufnahme",
-  "newBest": "Neuer Bestwert"
+  "newBest": "Neuer Bestwert",
+  "earlySide": "Früh",
+  "lateSide": "Spät",
+  "weakSide": "Schwach",
+  "strongSide": "Stark",
+  "centerSide": "Passend"
 }

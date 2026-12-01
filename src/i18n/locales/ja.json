@@ -187,5 +187,10 @@
   "viewWide": "全体",
   "viewSide": "斜めから",
   "viewClose": "本人に寄る",
-  "newBest": "自己ベスト更新"
+  "newBest": "自己ベスト更新",
+  "earlySide": "早い",
+  "lateSide": "遅い",
+  "weakSide": "弱い",
+  "strongSide": "強い",
+  "centerSide": "ちょうど"
 }

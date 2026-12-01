@@ -187,5 +187,10 @@
   "viewWide": "ภาพรวม",
   "viewSide": "มุมข้าง",
   "viewClose": "ระยะใกล้",
-  "newBest": "สถิติส่วนตัวใหม่"
+  "newBest": "สถิติส่วนตัวใหม่",
+  "earlySide": "เร็ว",
+  "lateSide": "ช้า",
+  "weakSide": "เบา",
+  "strongSide": "แรง",
+  "centerSide": "พอดี"
 }

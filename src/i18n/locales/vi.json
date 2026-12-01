@@ -187,5 +187,10 @@
   "viewWide": "Toàn cảnh",
   "viewSide": "Góc bên",
   "viewClose": "Cận cảnh",
-  "newBest": "Kỷ lục cá nhân mới"
+  "newBest": "Kỷ lục cá nhân mới",
+  "earlySide": "Sớm",
+  "lateSide": "Muộn",
+  "weakSide": "Yếu",
+  "strongSide": "Mạnh",
+  "centerSide": "Vừa đủ"
 }
