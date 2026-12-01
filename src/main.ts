@@ -173,6 +173,15 @@ const save = () => {
   if (screen === "attempt")
     resultSpeech.setVolume(settings.sound ? sceneVolume(screen) : 0);
 };
+function saveName(field: HTMLInputElement, composing = false) {
+  settings.name = Array.from(field.value).slice(0, 20).join("");
+  if (!composing && field.value !== settings.name) field.value = settings.name;
+  for (const id of ["name", "homeName"]) {
+    const other = get<HTMLInputElement>(id);
+    if (other && other !== field) other.value = settings.name;
+  }
+  save();
+}
 audio.enabled = settings.sound;
 audio.volume = sceneVolume(screen);
 function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
@@ -694,15 +703,17 @@ function render() {
       ${
         pendingStart
           ? `<p role="status">${esc(t("loading"))}…</p>`
-          : `<div class="mode-cards">${(
-              ["normal", "hard", "experiment"] as const
+          : `<input id="homeName" class="home-name" type="text" maxlength="40" autocomplete="off" aria-label="${esc(t("optionalName"))}" placeholder="${esc(t("optionalName"))}" value="${esc(settings.name)}">
+        <div class="mode-cards">${(
+              ["normal", "hard"] as const
             )
               .map(
                 (m) =>
                   `<button data-mode="${m}"><strong>${esc(t(m))}</strong><span>${esc(t(m + "Card"))}</span></button>`,
               )
               .join("")}</div>
-        ${shareActions(Boolean(detailUrl("normal")))}${btn("guide", "guide", "ghost")}`
+        <div class="home-secondary-actions"><button type="button" data-mode="experiment">${esc(t("experiment"))}</button>${btn("guide", "guide", "ghost")}</div>
+        ${shareActions()}`
       }
       ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
     updateHomeDanceButton();
@@ -1904,6 +1915,11 @@ document.addEventListener("focusout", (e) => {
     updateEffective();
   }
 });
+document.addEventListener("compositionend", (e) => {
+  const field = e.target;
+  if (field instanceof HTMLInputElement &&
+      (field.id === "name" || field.id === "homeName")) saveName(field);
+});
 document.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.matches("input:not([type=checkbox]),select")) {
@@ -1912,10 +1928,8 @@ document.addEventListener("input", (e) => {
   }
   switch (el.id) {
     case "name":
-      settings.name = Array.from(el.value).slice(0, 20).join("");
-      if (!(e as InputEvent).isComposing && el.value !== settings.name)
-        el.value = settings.name;
-      save();
+    case "homeName":
+      saveName(el, (e as InputEvent).isComposing);
       break;
     case "forceRange":
       get("forceError")!.textContent = "";

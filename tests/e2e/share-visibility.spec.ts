@@ -3,7 +3,7 @@ import { chooseCondition } from "./experiment";
 import { openPost } from "./share";
 
 async function visibleShare(page: Page) {
-  const button = page.getByRole("button", { name: "X シェア", exact: true });
+  const button = page.getByRole("button", { name: "Xにシェア", exact: true });
   // Check before clicking: click() would scroll a hidden-below-the-fold button
   // into view and miss the visibility regression reported on the home screen.
   await expect(button).toBeVisible();
