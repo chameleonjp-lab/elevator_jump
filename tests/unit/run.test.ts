@@ -64,6 +64,19 @@ describe("progression", () => {
       "Amy",
     ]);
   });
+  it("awards 800 per hard stage, including consecutive clears, and deducts 500 per failure", () => {
+    for (const failures of [0, 1, 2]) {
+      const r = createRun("hard", "", 1);
+      for (let i = 0; i < failures; i++) finish(r, false);
+      for (let i = 1; i <= 9; i++) {
+        finish(r, true);
+        expect(r.history.at(-1)?.score).toBe(800);
+        expect(r.score).toBe(Math.max(0, i * 800 - failures * 500));
+      }
+      expect(r.endReason).toBe("allClear");
+    }
+    expect(scoreTitle(7200, "hard")).toBe("title5");
+  });
   it("restores carryover and ignores stale end events", () => {
     const r = createRun("hard", "", 1);
     const injury = empty();
@@ -140,7 +153,7 @@ describe("scoring", () => {
     ).toEqual([0, 400, 400, 300, 300, 200, 200, 100, 100, 0]);
     expect(totalScore(1500, 1)).toBe(1000);
     expect(totalScore(0, 3)).toBe(0);
-    expect([0, 999, 1000, 2000, 3000, 4000, 4500].map(scoreTitle)).toEqual([
+    expect([0, 999, 1000, 2000, 3000, 4000, 4500].map((n) => scoreTitle(n, "normal"))).toEqual([
       "title0",
       "title0",
       "title1",

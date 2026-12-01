@@ -88,8 +88,7 @@ button.primary::after {
   content: "›";
   margin-left: 1em;
 }
-button.share,
-.button.share {
+button.post-to-x {
   background: #060807;
   color: white;
 }
@@ -851,7 +850,6 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   #altitude { max-width: 32%; }
 }
 
-.sheet .actions > .button.share { display: grid; place-items: center; text-align: center; line-height: 1.18; }
 #app:is([data-screen="attempt"],[data-screen="summary"]) .stats {
   grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .42rem .9rem;
   padding: .45rem 0; align-items: start;
@@ -882,4 +880,25 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 .result-notes .force-advice { color: #e4fca5; font-weight: 650; }
 @media (orientation:landscape) and (max-height:375px) {
   .result-notes { font-size:.8rem; row-gap:0; } .result-notes dt { font-size:.75rem; }
+}
+
+.condition-choice { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.condition-choice::after { content: "▾"; padding-inline-start: .5em; }
+.experiment-form > div { min-width: 0; }
+.condition-picker { width: min(22rem, 92vw); }
+.wheel-frame { position: relative; }
+.wheel-frame::before {
+  content: ""; position: absolute; top: 50%; width: 100%; height: 44px;
+  transform: translateY(-50%); background: #26372b; border-block: 1px solid #809753; pointer-events: none;
+}
+.condition-wheel {
+  position: relative; height: 220px; overflow-y: auto; padding-block: 88px;
+  scroll-snap-type: y mandatory; overscroll-behavior: contain; touch-action: pan-y;
+}
+.condition-wheel [role="option"] {
+  height: 44px; display: grid; place-items: center; scroll-snap-align: center; cursor: pointer;
+}
+.condition-wheel [aria-selected="true"] { color: var(--acid); font-weight: 700; }
+@media (max-height: 520px) {
+  .condition-wheel { height: 132px; padding-block: 44px; }
 }

@@ -69,7 +69,7 @@ export function placeCabinCamera(cam:T.PerspectiveCamera, alt:number, grip:numbe
   const normalDistance = overviewDistance(cam.aspect) - .44
   const gripDistance = count > 1 ? Math.max(normalDistance, 3.40 / cam.aspect) : normalDistance
   cam.fov = 39
-  cam.position.set(-1.09*(1-grip), 1.48+.56*grip, T.MathUtils.lerp(normalDistance, gripDistance, grip))
+  cam.position.set(-1.09*(1-grip), 1.48+(count > 1 ? 1.15 : .56)*grip, T.MathUtils.lerp(normalDistance, gripDistance, grip))
   cam.lookAt(0, 1.15+alt*.44, -.23)
 }
 export async function createScene(canvas:HTMLCanvasElement){

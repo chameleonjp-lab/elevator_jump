@@ -15,9 +15,10 @@ import type {
   Trial,
 } from "./types";
 
-export const RULESET = "ej-3";
-export const CLEAR_POINTS = 500;
-export const MAX_SCORE = CLEAR_POINTS * 9;
+export const ruleset = (mode: Mode) => mode === "hard" ? "ej-4" : "ej-3";
+export const clearPoints = (mode: Mode) => mode === "hard" ? 800 : 500;
+export const maxScore = (mode: Mode) => clearPoints(mode) * 9;
+export const FAILURE_PENALTY = 500;
 export { physicsVersion as PHYSICS } from "../physics/calibration";
 export const MIN_FLOOR = 6;
 export const BASES = [6, 7, 8, 10, 20, 30, 50, 80, 100];
@@ -177,10 +178,10 @@ export function pointsForTiming(t: number | null) {
   return d <= 3 ? 400 : d <= 9 ? 300 : d <= 18 ? 200 : d <= 36 ? 100 : 0;
 }
 export function totalScore(points: number, failures: number) {
-  return Math.max(0, points - 500 * failures);
+  return Math.max(0, points - FAILURE_PENALTY * failures);
 }
-export function scoreTitle(n: number) {
-  return "title" + [1000, 2000, 3000, 4000, MAX_SCORE].filter((b) => n >= b).length;
+export function scoreTitle(n: number, mode: Mode) {
+  return "title" + [1000, 2000, 3000, 4000, maxScore(mode)].filter((b) => n >= b).length;
 }
 export function retire(r: Run) {
   if (r.endReason) return;
@@ -226,7 +227,7 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
             : "slightlyLate";
   const ratio = t.forceN / Math.max(1, t.reference.forceN);
   const forceHint = forceGuidance(ratio);
-  const score = o.alive ? CLEAR_POINTS : 0;
+  const score = o.alive ? clearPoints(r.mode) : 0;
   r.history.push({
     trial: t,
     outcome: o,

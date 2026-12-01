@@ -253,7 +253,7 @@ export function createSubject(template: T.Object3D, index: number) {
       live * Math.sin(seconds * (4.1 + index * 0.32) + index * 2.2);
     const response =
       live * Math.sin(seconds * (6.3 - index * 0.34) + index * 1.7);
-    const sway = (1 - settle - down) * balance;
+    const sway = (1 - settle - down) * balance * (1 - 0.65 * reachBack);
     const tuck = air * (1 - smoothstep(Math.abs(p.verticalSpeed ?? 12), 0, 19));
     const fallingFast = air * smoothstep(-(p.verticalSpeed ?? 0), 1, 23);
     const shock = (p.impactAge ?? 1000) / 120;
@@ -275,15 +275,16 @@ export function createSubject(template: T.Object3D, index: number) {
     const sweep = lifting
       ? smoothstep(age, 0, 23) * (1 - smoothstep(age, 24, 40))
       : 0;
+    // The fixed-height rail needs a shallow stance. Include the takeoff dip in
+    // that stance so a fully prepared rider does not sink below the handholds.
+    const kneeDrop = 0.72 * (1 - Math.cos(knee));
+    const freeDrop = (1 - air) * (kneeDrop + 0.055 * brace + 0.22 * recoil)
+      + load * 0.34;
+    // The player starts higher to leave room for the preload. Passengers just brace.
+    const railDrop = (index === 0 ? 0.24 : 0.335) + (p.heightM - 1.75) * 0.65
+      + 0.095 * load + 0.45 * kneeDrop;
     const crouch = clamp(
-      (1 - air) *
-        (0.72 * (1 - Math.cos(knee)) +
-          0.055 * Math.max(brace, reachBack) +
-          0.22 * recoil) +
-        0.035 * back +
-        load * 0.34 +
-        reachBack * (0.29 + Math.max(0, p.heightM - 1.75) * 0.65) +
-        0.033 * Math.abs(sway),
+      lerp(freeDrop, railDrop, reachBack) + 0.035 * back + 0.033 * Math.abs(sway),
       0,
       0.54,
     );
@@ -294,7 +295,7 @@ export function createSubject(template: T.Object3D, index: number) {
         0.12 * pain +
         0.24 * back +
         0.018 * breath +
-        load * 0.46 -
+        load * lerp(0.46, 0.16, reachBack) -
         sweep * 0.08,
       -0.42,
       0.7,
@@ -305,11 +306,11 @@ export function createSubject(template: T.Object3D, index: number) {
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
     hips.position.y -= crouch;
-    hips.position.z -= load * 0.13 + 0.04 * reachBack;
-    hips.position.x -= 0.11 * p.x * reachBack;
+    hips.position.z -= load * lerp(0.13, 0.055, reachBack) + 0.04 * reachBack;
+    hips.position.x -= 0.065 * p.x * reachBack;
     hips.position.x += favor * 0.042 * (1 - air);
     hips.position.x += sway * (0.025 + 0.016 * air);
-    hips.rotateZ(0.048 * favor + sway * 0.053 + 0.07 * p.x * reachBack);
+    hips.rotateZ(0.048 * favor + sway * 0.053 + 0.045 * p.x * reachBack);
     bone("Spine").rotateZ(-0.078 * sway);
     bone("Ribcage").rotateY(0.061 * response * (1 - down));
     bone("Chest").rotateX(tuck * 0.19 - fallingFast * 0.11);
@@ -405,7 +406,8 @@ export function createSubject(template: T.Object3D, index: number) {
       b("Foot").rotateY(s * (0.1 * limp(ankleHurt) + 0.62 * broken(ankleHurt)));
       b("Foot").rotateX(0.42 * broken(ankleHurt) + sweep * 0.38);
 
-      const railX = clamp(p.x + s * 0.325 * scale, -1.0, 1.0);
+      const gripWidth = index === 0 ? 0.34 : 0.285;
+      const railX = clamp(p.x + s * gripWidth, -1.015, 1.015);
       const railY = GEOMETRY.railHeight + (gripping ? 0 : floor);
       const railZ = GEOMETRY.railZ;
       const shoulder = b("Clavicle");
@@ -475,7 +477,7 @@ export function createSubject(template: T.Object3D, index: number) {
         b("Hand"),
         wrist,
         world(s * (0.32 + 0.12 * air), 1.1 - crouch, -0.35).lerp(
-          world(s * 0.15, 0.5 - crouch, -0.08),
+          world(s * 0.16, 0.58 - crouch, -0.33),
           reachBack,
         ),
         2.52,

@@ -1,4 +1,5 @@
-import { publishedGameUrl } from "./share";
+import { chooseCondition } from "./experiment";
+import { openPost } from "./share";
 import { jumpAtRelease } from "./jump";
 import { test, expect, type Page } from "@playwright/test";
 async function home(page: Page) {
@@ -9,7 +10,7 @@ async function home(page: Page) {
 async function lab(page: Page) {
   await page.locator('[data-mode="experiment"]').click();
   await page.locator("#editExperiment").click();
-  await page.locator("#expFloor").fill("6");
+  await chooseCondition(page, "expFloor", "6 F");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
 }
@@ -21,11 +22,18 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await home(page);
   await page.locator('[data-mode="experiment"]').click();
   await page.locator("#editExperiment").click();
-  await page.locator("#expFloor").fill("301");
-  await page.locator("#saveExperiment").click();
-  await expect(page.locator("#expError")).toBeVisible();
-  await page.locator("#expFloor").fill("6");
-  await page.locator("#expCount").fill("3");
+  await page.locator("#expFloor").click();
+  const wheel = page.getByRole("listbox");
+  await expect(wheel.getByRole("option")).toHaveCount(295);
+  await wheel.press("End");
+  await wheel.press("Enter");
+  await expect(page.locator("#expFloor")).toHaveText("300 F");
+  await chooseCondition(page, "initial", "軽傷");
+  await expect(page.locator("#initial")).toHaveText("軽傷");
+  await chooseCondition(page, "initial", "無傷");
+  await chooseCondition(page, "carry", "オン");
+  await chooseCondition(page, "expFloor", "6 F");
+  await chooseCondition(page, "expCount", "3");
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await expect(page.locator("#force")).toHaveValue("458.87");
@@ -46,25 +54,7 @@ test("experiment validation, jump, replay, result image, rematch", async ({
   await page.locator("#endExperiment").click();
   await expect(page.getByRole("heading", { name: "実験完了" })).toBeVisible();
   await expect(page.locator("#rankList")).toHaveCount(0);
-  const share = page.locator("#share");
-  const dest = new URL((await share.getAttribute("href"))!);
-  expect(dest.origin + dest.pathname).toBe("https://x.com/intent/tweet");
-  expect(dest.searchParams.get("text")).toContain("実験");
-  expect(dest.searchParams.get("text")).toContain("#エレベータージャンプ");
-  expect(dest.searchParams.get("text")?.split("\n").at(-1)).toBe(
-    await publishedGameUrl(page),
-  );
-  await page
-    .context()
-    .route("https://x.com/**", (route) =>
-      route.fulfill({ body: "Composer test" }),
-    );
-  const popup = page.waitForEvent("popup");
-  await share.click();
-  const compose = await popup;
-  await compose.waitForLoadState();
-  expect(compose.url()).toBe(dest.href);
-  await compose.close();
+  expect(await openPost(page)).toContain("実験");
   await expect(page.locator("dialog")).not.toBeVisible();
   await page.locator("#again").click();
   await expect(page.locator("#drop")).toBeVisible();
@@ -241,8 +231,8 @@ for (const [width, height] of [
       await page.locator("[data-mode=experiment]").click();
       await page.locator("#editExperiment").click();
       await fit("experiment settings");
-      await page.locator("#expFloor").fill("103");
-      await page.locator("#expCount").fill("3");
+      await chooseCondition(page, "expFloor", "103 F");
+      await chooseCondition(page, "expCount", "3");
       await page.locator("#saveExperiment").click();
       await page.locator("#start").click();
       await fit("prepare");

@@ -1,5 +1,5 @@
 import manifest from "../../ranking-manifest.json";
-import { MAX_SCORE, PHYSICS, RULESET } from "../game/run";
+import { maxScore, PHYSICS, ruleset } from "../game/run";
 import type { Run } from "../game/types";
 
 type RankedMode = "normal" | "hard";
@@ -35,7 +35,7 @@ export type Ranking = {
   entries: Entry[];
 };
 
-const version = `${RULESET}/${PHYSICS}`;
+const version = (mode: RankedMode) => `${ruleset(mode)}/${PHYSICS}`;
 const namespace = "elevator-jump:lab:1:";
 const idFormat =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
@@ -59,6 +59,7 @@ function configuration(mode: RankedMode) {
   const key = import.meta.env.VITE_LAB_PUBLISHABLE_KEY;
   const modes = manifest.ranking_entries as readonly {
     mode_id: string;
+    client_version?: string;
     game_slug: string | null;
     detail_url: string | null;
   }[];
@@ -68,7 +69,7 @@ function configuration(mode: RankedMode) {
   const hard = modes.find((entry) => entry.mode_id === "hard");
   if (
     !manifest.enabled ||
-    manifest.client_version !== version ||
+    (row?.client_version ?? manifest.client_version) !== version(mode) ||
     !normal?.game_slug ||
     !hard?.game_slug ||
     normal.game_slug === hard.game_slug ||
@@ -151,7 +152,7 @@ function validStoredEvent(value: unknown): value is Event {
     typeof event.id === "string" &&
     idFormat.test(event.id) &&
     (event.mode === "normal" || event.mode === "hard") &&
-    event.version === version &&
+    event.version === version(event.mode) &&
     typeof event.slug === "string" &&
     typeof event.name === "string" &&
     Array.from(event.name).length <= 20 &&
@@ -159,7 +160,7 @@ function validStoredEvent(value: unknown): value is Event {
       (Object.values(outcomes).includes(event.end) &&
         Number.isInteger(event.score) &&
         event.score >= 0 &&
-        event.score <= MAX_SCORE &&
+        event.score <= maxScore(event.mode) &&
         Number.isInteger(event.clears) &&
         event.clears >= 0 &&
         event.clears <= 9))
@@ -293,7 +294,7 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     id: run.id,
     mode: run.mode,
     slug: config.slug,
-    version,
+    version: version(run.mode),
     name: run.name,
   };
   return validStoredEvent(event)
@@ -316,7 +317,7 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
   if (!start || !start.name) return { status: "ineligible" };
   if (
     start.mode !== run.mode ||
-    start.version !== version ||
+    start.version !== version(run.mode) ||
     start.slug !== config.slug
   )
     return { status: "ineligible" };
@@ -376,7 +377,7 @@ export async function fetchTop30(mode: RankedMode): Promise<Ranking> {
       typeof row.display_name !== "string" ||
       !Number.isInteger(row.best_score) ||
       row.best_score < 0 ||
-      row.best_score > MAX_SCORE
+      row.best_score > maxScore(mode)
     ) {
       return { status: "pending_retry", entries: [] };
     }

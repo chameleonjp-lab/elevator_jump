@@ -1,3 +1,4 @@
+import { experimentFields, openConditionPicker } from "./ui/experiment-picker";
 import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
 import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
@@ -13,13 +14,13 @@ import {
   severity,
 } from "./physics/session";
 import {
-  CLEAR_POINTS,
+  clearPoints,
+  FAILURE_PENALTY,
   createRun,
   beginAttempt,
   applyOutcome,
   changeExperiment,
   DEFAULT_EXPERIMENT,
-  MIN_FLOOR,
   randomSeed,
   retire,
   scoreTitle,
@@ -220,62 +221,13 @@ function options(keys: string[], selected: string) {
     )
     .join("");
 }
-function experimentFields(e: Experiment) {
-  const num = (
-    id: string,
-    key: string,
-    val: number,
-    min: number,
-    max: number,
-  ) =>
-    "<label>" +
-    esc(t(key)) +
-    " (" +
-    min +
-    "–" +
-    max +
-    ')<input type="number" inputmode="numeric" id="' +
-    id +
-    '" min="' +
-    min +
-    '" max="' +
-    max +
-    '" step="1" value="' +
-    val +
-    '"></label>';
-  return (
-    '<div class="experiment-form"><div class="grid2">' +
-    num("expFloor", "entryFloor", e.floor, MIN_FLOOR, 300) +
-    num("expCount", "occupants", e.count, 1, 3) +
-    "</div><label>" +
-    esc(t("initial")) +
-    '<select id="initial">' +
-    ["healthy", "mild", "moderate"]
-      .map(
-        (k, i) =>
-          '<option value="' +
-          i +
-          '" ' +
-          (i === e.initial ? "selected" : "") +
-          ">" +
-          t(k) +
-          "</option>",
-      )
-      .join("") +
-    '</select></label><label class="inline"><input id="carry" type="checkbox" ' +
-    (e.carry ? "checked" : "") +
-    ">" +
-    esc(t("carry")) +
-    "</label>" +
-    '<p class="error" id="expError" role="alert"></p></div>'
-  );
-}
 function readExperiment(): Experiment | null {
+  const value = (id: string) => Number(get<HTMLButtonElement>(id)!.value);
   const e = {
-    floor: input("expFloor").valueAsNumber,
-    count: input("expCount").valueAsNumber,
-    carry: input("carry").checked,
-    initial: Number(input("initial").value),
+    floor: value("expFloor"),
+    count: value("expCount"),
+    carry: value("carry") === 1,
+    initial: value("initial"),
   };
   if (!validExperiment(e)) {
     audio.play("invalid");
@@ -288,7 +240,7 @@ function showExperiment() {
   const e = screen === "home" ? experiment : run!.experiment;
   dialog(
     t("experimentSettings"),
-    experimentFields(e) + btn("saveExperiment", "change", "primary"),
+    experimentFields(e, t) + btn("saveExperiment", "change", "primary"),
   );
 }
 function showSettings() {
@@ -588,7 +540,7 @@ function render() {
       ) +
       (loadError ? '<p role="alert">' + t("renderError") + "</p>" : "") +
       '<div class="actions">' +
-      shareLink() +
+      btn("postToX", "share", "post-to-x") +
       btn("settings", "settings", "ghost") +
       (mode === "experiment" ? "" : btn("ranking", "ranking", "ghost")) +
       "</div>" +
@@ -806,6 +758,7 @@ function render() {
               : "retry",
         "primary",
       ) +
+      btn("postToX", "share", "post-to-x") +
       btn("watch", "replay") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")
@@ -827,10 +780,10 @@ function render() {
       '</h1><div class="trial-title"><strong>' +
       (exp ? r.history.length : r.score) +
       "</strong><span>" +
-      esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score))) +
+      esc(exp ? t("attempts") : "pt · " + t(scoreTitle(r.score, r.mode))) +
       '</span></div><div class="actions">' +
       btn("again", "again", "primary") +
-      shareLink(r) +
+      btn("postToX", "share", "post-to-x") +
       btn("home", "home") +
       (exp ? "" : btn("ranking", "ranking")) +
       '</div><div class="stats">' +
@@ -847,7 +800,7 @@ function render() {
         : '<div class="note">' +
           esc(t("deduction")) +
           " · −" +
-          r.failures * 500 +
+          r.failures * FAILURE_PENALTY +
           " pt</div>") +
       damageView(t, inj, lastRow?.outcome.alive ?? true) +
       (r.clears === 9 &&
@@ -1235,17 +1188,6 @@ function picture() {
         "</a>",
     );
 }
-function shareLink(result?: Run) {
-  const url = new URL("https://x.com/intent/tweet");
-  url.searchParams.set("text", shareText(t, result?.mode ?? mode, result));
-  return (
-    '<a id="share" class="button share" href="' +
-    esc(url.href) +
-    '" target="_blank" rel="noopener noreferrer">' +
-    esc(t("share")) +
-    "</a>"
-  );
-}
 modal.addEventListener("cancel", (e) => {
   if (paused && screen === "live") {
     e.preventDefault();
@@ -1324,6 +1266,14 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (el.id) {
+    case "postToX": {
+      const url = new URL("https://x.com/intent/tweet");
+      const result = screen === "home" ? undefined : run;
+      const attempt = screen === "attempt" ? currentRow() : undefined;
+      url.searchParams.set("text", shareText(t, result?.mode ?? mode, result, attempt));
+      window.location.assign(url.href);
+      break;
+    }
     case "guide":
       dialog(
         t("guide"),
@@ -1334,7 +1284,7 @@ document.addEventListener("click", (e) => {
           "</p><p>" +
           esc(t("survived")) +
           " +" +
-          CLEAR_POINTS +
+          clearPoints(mode) +
           " pt" +
           '</p><p class="note">' +
           esc(t("fiction")) +
@@ -1391,6 +1341,12 @@ document.addEventListener("click", (e) => {
       break;
     case "settings":
       showSettings();
+      break;
+    case "expFloor":
+    case "expCount":
+    case "initial":
+    case "carry":
+      openConditionPicker(el as HTMLButtonElement, t);
       break;
     case "editExperiment":
       showExperiment();

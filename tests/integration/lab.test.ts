@@ -20,6 +20,7 @@ vi.mock("../../ranking-manifest.json", () => ({
       },
       {
         mode_id: "hard",
+        client_version: "ej-4/lift-3",
         game_slug: "test-hard-v1",
         detail_url: "https://rank.example/ranking.html?game=test-hard-v1",
       },
@@ -128,9 +129,9 @@ describe("Lab rankings", () => {
   });
 
   it.each([
-    ["allClear", "clear", 4500, 9],
+    ["allClear", "clear", 7200, 9],
     ["gameOver", "game_over", 0, 0],
-    ["retired", "retire", 500, 1],
+    ["retired", "retire", 800, 1],
   ] as const)(
     "sends %s once, with the name fixed at the start",
     async (reason, result, score, clears) => {
@@ -147,7 +148,7 @@ describe("Lab rankings", () => {
       expect(body(1)).toEqual({
         p_display_name: "太郎",
         p_game_slug: "test-hard-v1",
-        p_client_version: "ej-3/lift-3",
+        p_client_version: "ej-4/lift-3",
         p_play_id: run.id,
         p_score: score,
         p_result_type: result,
@@ -224,6 +225,14 @@ describe("Lab rankings", () => {
     });
     await lab.retryPending();
     expect(body(2)).toEqual(body(3));
+  });
+
+  it("accepts the new hard maximum while keeping normal scores capped at 4500", async () => {
+    const lab = await adapter();
+    const row = [{ rank_no: 1, display_name: "九階", best_score: 7200 }];
+    fetchMock.mockResolvedValueOnce(Response.json(row)).mockResolvedValueOnce(Response.json(row));
+    expect((await lab.fetchTop30("hard")).entries[0].score).toBe(7200);
+    expect((await lab.fetchTop30("normal")).entries).toEqual([]);
   });
 
   it("reads up to 30 best-score entries per mode, keeping ties and empty boards", async () => {

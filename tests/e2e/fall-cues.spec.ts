@@ -1,3 +1,4 @@
+import { chooseCondition } from "./experiment";
 import { test, expect, type Page } from "@playwright/test";
 
 async function prepare(page: Page, floor: number, kg: string, count = 1) {
@@ -8,11 +9,8 @@ async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=experiment]").click();
   await page.locator("#editExperiment").click();
-  await page.locator("#expFloor").fill("5");
-  await page.locator("#saveExperiment").click();
-  await expect(page.locator("#expError")).not.toBeEmpty();
-  await page.locator("#expFloor").fill(String(floor));
-  await page.locator("#expCount").fill(String(count));
+  await chooseCondition(page, "expFloor", floor + " F");
+  await chooseCondition(page, "expCount", String(count));
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await page.locator("#force").fill(kg);
@@ -292,7 +290,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await press("#skip");
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
     await page.clock.fastForward(32);
-  await expect(page.locator(".trial-title")).toContainText("500 pt");
+  await expect(page.locator(".trial-title")).toContainText("800 pt");
   await press("#advance");
   await expect(page.locator(".stats")).toContainText("35 F");
   await drop();

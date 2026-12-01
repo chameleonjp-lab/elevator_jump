@@ -191,6 +191,19 @@ it.each(["subject", "subject-low"])(
 
       for (const load of [0, 1]) {
         rider.draw({ ...base, load }, 0, 120);
+        if (index === 0 && load === 1) {
+          expect(point("Hips").y).toBeGreaterThan(0.54);
+          for (const side of ["l", "r"]) {
+            const hip = point("Thigh_" + side), knee = point("Shin_" + side);
+            const foot = point("Foot_" + side), shoulder = point("UpperArm_" + side);
+            const elbow = point("Forearm_" + side), hand = point("Hand_" + side);
+            expect(knee.z).toBeGreaterThan(Math.max(hip.z, foot.z));
+            expect(foot.y).toBeCloseTo(0.07, 2);
+            expect(elbow.y).toBeLessThan(shoulder.y);
+            expect(elbow.z).toBeLessThan(shoulder.z);
+            expect(hand.z).toBeLessThan(elbow.z);
+          }
+        }
         for (const side of ["l", "r"]) {
           const wrist = point("Hand_" + side),
             shoulder = point("UpperArm_" + side);
