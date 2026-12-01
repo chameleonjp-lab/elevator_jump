@@ -177,5 +177,8 @@
   "decreaseLarge": "크게 줄이세요",
   "rangeHint": "권장 범위",
   "injuredForce": "부상으로 줄어든 힘",
-  "fasterSolo": "혼자일 때보다 빠름"
+  "fasterSolo": "혼자일 때보다 빠름",
+  "normalCard": "혼자 아홉 스테이지에 도전하세요.",
+  "hardCard": "승객과 함께 15층에서 시작하세요.",
+  "experimentCard": "층과 승객을 선택하세요."
 }

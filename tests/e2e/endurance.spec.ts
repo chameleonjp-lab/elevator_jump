@@ -12,16 +12,14 @@ test(
       if (req.url().endsWith(".glb")) modelRequests.push(req.url());
     });
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await page.locator("#settings").click();
     await page.locator("#quality").selectOption("low");
     await page.locator("#dismiss").click();
     await page.locator("[data-mode=experiment]").click();
-    await page.locator("#editExperiment").click();
     await expect(page.locator("#seed,#expLimit,#unlimited")).toHaveCount(0);
     await chooseCondition(page, "expFloor", "6 F");
     await page.locator("#saveExperiment").click();
-    await page.locator("#start").click();
     await page.locator("#force").fill("2243.38");
     for (let i = 0; i < 10; i++) {
       await jumpAtRelease(page);

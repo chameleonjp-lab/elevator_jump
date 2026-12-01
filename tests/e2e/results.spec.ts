@@ -74,9 +74,9 @@ test(
     const time = new Date("2030-01-01T00:00:00Z");
     await page.clock.install({ time });
     await page.goto("./");
-    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await expect(page.locator("[data-mode=normal]")).toBeVisible();
     await expect(page.locator("#postToX")).toHaveCount(0);
-    await page.locator("#start").click();
+    await page.locator("[data-mode=normal]").click();
     await page.locator("#force").waitFor();
     await page.clock.pauseAt(new Date(+time + 600000));
     const press = (id: string) =>

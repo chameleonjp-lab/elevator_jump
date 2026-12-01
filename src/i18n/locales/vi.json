@@ -177,5 +177,8 @@
   "decreaseLarge": "Giảm nhiều",
   "rangeHint": "Khoảng lực gợi ý",
   "injuredForce": "Lực sau chấn thương",
-  "fasterSolo": "nhanh hơn khi đi một mình"
+  "fasterSolo": "nhanh hơn khi đi một mình",
+  "normalCard": "Một mình vượt chín màn.",
+  "hardCard": "Bắt đầu ở tầng 15 cùng hành khách.",
+  "experimentCard": "Chọn tầng và hành khách."
 }

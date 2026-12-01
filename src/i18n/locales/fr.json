@@ -177,5 +177,8 @@
   "decreaseLarge": "Réduisez beaucoup",
   "rangeHint": "Plage conseillée",
   "injuredForce": "Force après blessure",
-  "fasterSolo": "plus vite qu’en solo"
+  "fasterSolo": "plus vite qu’en solo",
+  "normalCard": "Affronte neuf étapes en solo.",
+  "hardCard": "Pars du 15ᵉ étage avec des passagers.",
+  "experimentCard": "Choisis l’étage et les passagers."
 }

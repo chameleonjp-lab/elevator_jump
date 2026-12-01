@@ -177,5 +177,8 @@
   "decreaseLarge": "Çok azalt",
   "rangeHint": "Önerilen aralık",
   "injuredForce": "Yaralanma sonrası güç",
-  "fasterSolo": "tek kişiden hızlı"
+  "fasterSolo": "tek kişiden hızlı",
+  "normalCard": "Dokuz etabı tek başına geç.",
+  "hardCard": "Yolcularla 15. kattan başla.",
+  "experimentCard": "Katı ve yolcuları seç."
 }
