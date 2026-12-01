@@ -3,7 +3,7 @@ import "./ui/styles.css";
 import { installTouchControls } from "./ui/touch-controls";
 import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
-import { HZ, fallSpeedFactor } from "./physics/clock";
+import { HZ, fallSpeedFactor, occupantCount } from "./physics/clock";
 import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
@@ -566,9 +566,7 @@ function render() {
       '</div><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
-      (stage.hardOccupants
-        ? fact(t("fallSpeed"), "×" + fallSpeedFactor(stage.hardOccupants).toLocaleString(settings.lang))
-        : "") +
+      fact(t("fallSpeed"), "×" + fallSpeedFactor(occupantCount(stage)).toLocaleString(settings.lang)) +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
         r.mode === "experiment" ? "∞" : 3 - r.failures,
@@ -628,7 +626,7 @@ function render() {
       (r.mode === "experiment"
         ? '<p class="note">' +
           t(
-            getReference(stage.floor, r.entry).survivalReachable
+            getReference(stage.floor, r.entry, occupantCount(stage)).survivalReachable
               ? "candidate"
               : "noCandidate",
           ) +
@@ -892,7 +890,7 @@ function drop() {
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording(planCabinPower(run.seed, trial.stage), pickFall());
+  recording = new Recording(planCabinPower(run.seed, trial.stage, run.mode), pickFall());
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -922,7 +920,7 @@ function updateHud() {
   }
   document
     .querySelector(".floor-display")
-    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0);
+    ?.classList.toggle("falling", introSeconds <= 0 && shown.cabinY > 0 && shown.tick < 3 * HZ);
   updateFlightDisplay();
   skip.hidden = !done;
   skip.disabled = skipping;

@@ -1,6 +1,9 @@
 import {
   startLanding,
   advanceLanding,
+  landingPose,
+  maxLandingTicks,
+  type LandingBody,
   recoveryKnee,
   standUpTicks,
 } from "./landing";
@@ -14,7 +17,7 @@ import {
 } from "./human";
 import { GEOMETRY, cabinAt } from "./elevator";
 import type { HardOccupants } from "../game/types";
-import { DT, G, LIMIT, stopTick, height, fallGravity } from "./clock";
+import { DT, G, LIMIT, stopTick, height, fallGravity, occupantCount } from "./clock";
 import {
   damage,
   compressionDamage,
@@ -74,9 +77,10 @@ export function createSimulation(
   measuredReference?: Reference,
 ) {
   const { floor, forceN } = input;
-  const gravity = fallGravity(input.hardOccupants),
+  const occupants = occupantCount(input);
+  const gravity = fallGravity(occupants),
     passengerDamageScale = input.hardOccupants ? 0.25 : 1,
-    end = stopTick(floor, input.hardOccupants),
+    end = stopTick(floor, occupants),
     start = height(floor),
     stopSeconds = Math.sqrt((2 * start) / gravity);
   const people = [
@@ -110,6 +114,7 @@ export function createSimulation(
   let tick = 0,
     cabinY = start,
     quiet = 0,
+    firstLanding: number | null = null,
     closed = false,
     jumpTick: number | null = null,
     outcome: Outcome | null = null;
@@ -165,13 +170,21 @@ export function createSimulation(
     }
     h.alive = isAlive(h.injury);
   }
-  function touchDown(h: Human, speed: number) {
+  function releaseBody(h: Human, speed: number, surface: number) {
+    if (h.landingMotion) return;
+    h.landingMotion = startLanding({
+      x: h.x, y: Math.max(0, surface - cabinY), z: h.z,
+      height: h.heightM, speed, vx: h.vx, spin: h.spin, tilt: h.tilt, knee: h.knee,
+      gripping: h.launchTick < 0 && tick === end,
+    });
+  }
+  function touchDown(h: Human, speed: number, surface: number) {
     h.hit = true;
     h.contactSpeed = speed;
+    if (h === player && tick >= end) firstLanding ??= tick;
     const recover = h.alive && totalSeverity(h.injury) <= 2;
     h.footContactTick = recover ? tick : null;
-    h.landingMotion =
-      !recover && h.trackingFlight ? startLanding(speed, h.heightM) : null;
+    if (!recover && (!h.alive || h.trackingFlight)) releaseBody(h, speed, surface);
     if (h.trackingFlight) h.returnTick = tick;
     h.trackingFlight = false;
   }
@@ -226,14 +239,7 @@ export function createSimulation(
         trackingFlight: h.trackingFlight,
         longFlight: h.longFlight,
         relativeSpeed: h.vy - (tick >= end ? 0 : -gravity * tick * DT),
-        landingMotion: h.landingMotion
-          ? {
-              shin: h.landingMotion.shin,
-              thigh: h.landingMotion.thigh,
-              trunk: h.landingMotion.trunk,
-              forearm: h.landingMotion.forearm,
-            }
-          : null,
+        landingMotion: h.landingMotion ? landingPose(h.landingMotion) : null,
         returnAge: tick - h.returnTick,
         pose: h.pose,
         grippingRail: h.attached && h.alive,
@@ -275,12 +281,12 @@ export function createSimulation(
     };
   }
   function hasLanded(h: Human) {
+    if (h.landingMotion) return h.supported && !h.landingMotion.moving;
     return (
       bodyAtRest(h) &&
       !h.trackingFlight &&
       (h.footContactTick === null ||
-        tick - h.footContactTick >= standUpTicks) &&
-      (!h.landingMotion || h.landingMotion.settled)
+        tick - h.footContactTick >= standUpTicks)
     );
   }
   function finish(kind: Outcome["kind"]) {
@@ -288,7 +294,7 @@ export function createSimulation(
     const reference =
       kind === "settled" && jumpTick !== null
         ? (measuredReference ??
-          getReference(floor, input.injury, input.hardOccupants))
+          getReference(floor, input.injury, occupants))
         : null;
     const terminal =
       kind === "settled"
@@ -463,7 +469,7 @@ export function createSimulation(
         if (!h.supported || tick === end) {
           h.landing += speed * h.massKg;
           strike(h, speed, h.escaped ? "return" : "floor", 4.4);
-          touchDown(h, speed);
+          touchDown(h, speed, support);
         }
         h.y = support;
         h.vy = cabinV;
@@ -547,7 +553,7 @@ export function createSimulation(
             strike(lower, approach * 0.55, "passenger", 2);
           }
           if (lower.supported && (!upper.supported || upper.trackingFlight))
-            touchDown(upper, approach);
+            touchDown(upper, approach, lower.y + crown);
           upper.y = lower.y + crown;
           upper.vy = lower.vy;
           upper.supported = lower.supported;
@@ -606,20 +612,31 @@ export function createSimulation(
     )
       return finish("technical_abort");
     for (const h of people) {
-      if (!h.supported) {
-        h.landingMotion = null;
-        h.footContactTick = null;
-      }
-      const motion = h.landingMotion;
-      if (!motion || !h.supported || h.returnTick >= tick || motion.settled)
-        continue;
-      const { kneeDown, elbowDown, palmDown } = motion;
-      advanceLanding(motion);
-      if (h === player) {
-        if (!kneeDown && motion.kneeDown) events.push("kneeContact");
-        if (!elbowDown && motion.elbowDown) events.push("elbowContact");
-        if (!palmDown && motion.palmDown) events.push("palmContact");
-      }
+      if (!h.supported) h.footContactTick = null;
+      // A rider can also receive the fatal hit from debris or another rider
+      // after making an initially survivable landing.
+      if (tick >= end && h.hit && h.supported && !h.alive && !h.landingMotion)
+        releaseBody(h, Math.max(h.contactSpeed, Math.abs(h.vy - cabinV)), h.y);
+    }
+    if (people.some(h => h.landingMotion)) {
+      // Use the same instant for both sides of a collision, including in a replay.
+      const volumes = people.map(h => {
+        if (h.landingMotion) {
+          const { points } = h.landingMotion;
+          return [points.hipL, points.hipR, points.shoulderL, points.shoulderR, points.head].map(
+            ({x,y,z,r}) => ({x,y,z,radius:r}),
+          );
+        }
+        const scale = h.heightM / 1.75;
+        return [.23, .62, .95, 1.26, 1.59].map((level): LandingBody => ({
+          x: h.x - Math.sin(h.tilt) * level * scale,
+          y: h.y - cabinY + Math.cos(h.tilt) * level * scale,
+          z: h.z, radius: (level >= 1.59 ? .14 : .21) * scale,
+        }));
+      });
+      people.forEach((h, i) => {
+        if (h.landingMotion) advanceLanding(h.landingMotion, volumes.flatMap((v, j) => i === j ? [] : v));
+      });
     }
     // A trial closes on the player's landing. Other bodies can still collide
     // with the player until then, but their own flights never delay the result.
@@ -640,7 +657,8 @@ export function createSimulation(
         h.poseTick = tick;
       }
     }
-    if (quiet >= quietTicks) return finish("settled");
+    if (quiet >= quietTicks || (firstLanding !== null && tick - firstLanding >= maxLandingTicks))
+      return finish("settled");
     return null;
   }
   return {

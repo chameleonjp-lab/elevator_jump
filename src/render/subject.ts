@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GEOMETRY } from "../physics/elevator";
-import { landingGeometry, type Landing } from "../physics/landing";
+import type { Joint, LandingPose } from "../physics/landing";
 import { riderHull } from "./rider-contact";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
@@ -24,7 +24,7 @@ export interface PersonFrame {
   returnAge?: number;
   longFlight?: boolean;
   relativeSpeed?: number;
-  landingMotion?: Pick<Landing, "shin" | "thigh" | "trunk" | "forearm"> | null;
+  landingMotion?: LandingPose | null;
   load?: number;
   impactAge?: number;
   previousPose?: string;
@@ -162,47 +162,33 @@ export function createSubject(template: T.Object3D, index: number) {
     });
   }
 
-  function drawLanding(p: PersonFrame, cabinY: number) {
-    const angles = p.landingMotion!;
-    const g = landingGeometry(angles),
-      scale = p.heightM / 1.75;
-    const floor = p.y - cabinY;
-    root.position.set(p.x, floor, p.z);
-    root.scale.setScalar(scale);
-    root.rotation.set(0, 0, 0);
+  function drawLanding(p: PersonFrame) {
+    const pose = p.landingMotion!;
+    const point = (name: Joint) => vec(pose[name].x, pose[name].y, pose[name].z);
+    const pelvis = point("hipL").lerp(point("hipR"), .5);
+    const upper = point("shoulderL").lerp(point("shoulderR"), .5);
+    const across = point("hipL").sub(point("hipR")).normalize();
+    const forward = across.clone().cross(upper.sub(pelvis)).normalize();
+    const upright = forward.clone().cross(across);
+    root.scale.setScalar(p.heightM / 1.75);
+    root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(across, upright, forward));
+    root.rotateX(-Math.atan2(.027, .456)); // Shoulder offset in the suit's bind pose.
+    root.position.copy(pelvis);
     for (const [b, q] of rests) b.quaternion.copy(q);
     hips.position.copy(restHips);
-    hips.position.y += g.hipY - 0.902;
-    hips.position.z += g.hipZ;
-    hips.rotateX(angles.trunk);
     root.updateWorldMatrix(true, true);
-    // The thigh attachment is slightly behind the pelvis pivot on this skin.
-    // Keep that joint on the solved chain even as the torso rotates forward.
-    const attachment = root.worldToLocal(pos(bone("Thigh_l")));
-    hips.position.y += g.hipY - attachment.y;
-    hips.position.z += g.hipZ - attachment.z;
+    const centre = pos(bone("Thigh_l")).lerp(pos(bone("Thigh_r")), .5);
+    root.position.add(pelvis.clone().sub(centre));
     root.updateWorldMatrix(true, true);
-    const target = (x: number, y: number, z: number) =>
-      root.localToWorld(vec(x, y, z));
-    for (const [index, side] of ["l", "r"].entries()) {
-      const sign = index === 0 ? 1 : -1;
-      const b = (n: string) => bone(n + "_" + side);
-      aim(b("Thigh"), vec(0, -Math.cos(angles.thigh), Math.sin(angles.thigh)));
-      aim(b("Shin"), vec(0, -Math.cos(angles.shin), -Math.sin(angles.shin)));
-      const foot = b("Foot");
-      foot.quaternion.copy(
-        foot
-          .parent!.getWorldQuaternion(new T.Quaternion())
-          .invert()
-          .multiply(soles[index].neutral),
-      );
-      const shoulder = pos(b("UpperArm"));
-      const elbow = target(sign * 0.235, g.elbowY, g.elbowZ);
-      const palm = target(sign * 0.26, g.palmY, g.palmZ);
-      // Aim the upper arm first; both segments then preserve their skinned lengths.
-      aim(b("UpperArm"), elbow.clone().sub(shoulder));
-      aim(b("Forearm"), palm.clone().sub(pos(b("Forearm"))));
-      aim(b("Hand"), vec(0, -0.08, 1));
+    aim(bone("Neck"), point("head").sub(pos(bone("Neck"))));
+    for (const [side, suffix] of [["l","L"], ["r","R"]] as const) {
+      const steer = (part: string, end: Joint) => {
+        const joint = bone(part + "_" + side);
+        aim(joint, point(end).sub(pos(joint)));
+      };
+      steer("Thigh", `knee${suffix}`); steer("Shin", `foot${suffix}`); steer("Foot", `toe${suffix}`);
+      steer("UpperArm", `elbow${suffix}`); steer("Forearm", `hand${suffix}`);
+      aim(bone("Hand_" + side), point(`hand${suffix}`).sub(point(`elbow${suffix}`)));
     }
     for (const mesh of faces)
       for (const [name, i] of Object.entries(mesh.morphTargetDictionary!))
@@ -211,7 +197,7 @@ export function createSubject(template: T.Object3D, index: number) {
 
   function draw(p: PersonFrame, cabinY: number, tick: number) {
     if (p.landingMotion) {
-      drawLanding(p, cabinY);
+      drawLanding(p);
       return;
     }
     const scale = p.heightM / 1.75,

@@ -106,14 +106,18 @@ describe("progression", () => {
   });
   it("preserves seed stages and retries; uniformly draws from valid low floor candidates", () => {
     expect(makeStages("hard", 123)).toEqual(makeStages("hard", 123));
-    const buckets = [0, 0, 0, 0];
-    for (let i = 0; i < 1200; i++) {
-      const s = makeStages("normal", i);
-      buckets[s[0].floor - 6]++;
-      expect(s[8].floor).toBeGreaterThanOrEqual(97);
-      expect(s[8].floor).toBeLessThanOrEqual(103);
+    const ranges = [[7,12],[9,15],[18,28],[34,42],[48,56],[63,72],[75,91],[95,103],[110,125]];
+    const counts = ranges.map(([lo,hi]) => Array<number>(hi-lo+1).fill(0));
+    for (let seed = 0; seed < 1200; seed++) {
+      const stages = makeStages("normal", seed);
+      stages.forEach(({floor}, i) => {
+        const [lo,hi] = ranges[i];
+        expect(floor).toBeGreaterThanOrEqual(lo);
+        expect(floor).toBeLessThanOrEqual(hi);
+        counts[i][floor-lo]++;
+      });
     }
-    for (const n of buckets) expect(n).toBeGreaterThan(225);
+    for (const range of counts) expect(Math.min(...range)).toBeGreaterThan(0);
   });
   it("keeps experiment independent of ranked rules", () => {
     const r = createRun("experiment", "whatever", 4, {

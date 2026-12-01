@@ -72,7 +72,7 @@ it.each([
   "finishes the player’s landing without restarting contact on a pile at floor %i, seed %i",
   (floor, seed) => {
     const injury = healthyInjury();
-    const ref = getReference(floor, injury);
+    const ref = getReference(floor, injury, 3);
     const run = (batch: number) => {
       const sim = createSimulation({
         floor,
@@ -103,7 +103,7 @@ it.each([true, false])(
   (jump) => {
     const floor = 30,
       injury = healthyInjury(),
-      ref = getReference(floor, injury);
+      ref = getReference(floor, injury, 2);
     const npc = generatePassengers(13, 0, 2, floor)[0];
     function play(passengers: (typeof npc)[]) {
       const sim = createSimulation({
@@ -111,6 +111,7 @@ it.each([true, false])(
         injury,
         forceN: ref.forceN,
         passengers,
+        hardOccupants: 2,
       });
       while (!sim.closed) {
         if (jump && sim.tick === ref.tick) sim.jump();
@@ -133,7 +134,7 @@ it.each([true, false])(
 it("includes an actual hit to the player while ending with another rider in flight", () => {
   const floor = 30,
     injury = healthyInjury(),
-    ref = getReference(floor, injury);
+    ref = getReference(floor, injury, 3);
   const sim = createSimulation({
     floor,
     injury,

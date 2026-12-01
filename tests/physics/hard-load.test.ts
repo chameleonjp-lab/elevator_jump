@@ -38,7 +38,18 @@ it("actually reaches the ground sooner at the same floor with three aboard", () 
     expect(sim.jump()).toBe("closed");
     return sim.tick;
   });
-  expect(arrival).toEqual([352, 314]);
+  expect(arrival).toEqual([332, 314]);
+});
+
+it("uses the selected experiment headcount for the simulation and jump reference", () => {
+  for (const [count, arrival] of [[1, 352], [2, 332], [3, 314]]) {
+    const run = createRun("experiment", "", 42, {floor:15, count, initial:0, carry:false});
+    const trial = beginAttempt(run, 0);
+    expect(trial.reference).toEqual(getReference(15, run.entry, count));
+    const sim = createSimulation({floor:15, passengers:trial.stage.passengers, injury:run.entry, forceN:0});
+    while (!sim.stepEvents.includes("brake")) sim.step();
+    expect(sim.tick).toBe(arrival);
+  }
 });
 
 it("uses the actual load for the timing cue, trial grade and strength", () => {

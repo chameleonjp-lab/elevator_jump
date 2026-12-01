@@ -109,6 +109,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     for (const material of Array.isArray(node.material) ? node.material : [node.material])
       if (material instanceof T.MeshStandardMaterial) cabinMaterials.add(material)
   })
+  const diffusers = [...cabinMaterials].filter(m => m.name === "Ceramic diffuser").map(m => ({ material: m, intensity: m.emissiveIntensity }));
   for (const material of cabinMaterials) {
     material.onBeforeCompile = shader => {
       shader.uniforms.cabinBrightness = cabinBrightness
@@ -140,7 +141,7 @@ export async function createScene(canvas:HTMLCanvasElement){
   const floorSigns=createFloorSigns();scene.add(floorSigns.group)
   const chasePosition=new T.Vector3(),chaseTarget=new T.Vector3(),chaseRotation=new T.Quaternion(),chaseView=new T.Matrix4()
   let previousSize='',disposed=false
-  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;floorVisible:boolean}=normalPower){
+  return {draw(frame:SceneFrame,quality:'low'|'standard',camera:number, moving=false, power:{brightness:number;lamp?:number;floorVisible:boolean}=normalPower){
     if(disposed)return
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
     const dpr=Math.min(window.devicePixelRatio||1,quality==='low'?1:1.65,Math.sqrt((quality==='low'?360000:900000)/(w*h)))
@@ -148,6 +149,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     if(size!==previousSize){previousSize=size;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);cam.aspect=w/h}
     cabinRig.position.set(0,0,0);cabinRig.rotation.z=0;cabinRig.updateMatrixWorld(true)
     cabinBrightness.value=power.brightness
+    for (const {material,intensity} of diffusers) material.emissiveIntensity=intensity*(power.lamp??1)
     display.change(power.floorVisible ? frame.floor : null)
     const hero=frame.people[0],alt=hero?hero.y-frame.cabinY:0
     floorSigns.update(hero?.y??0, frame.cabinY, !!hero?.trackingFlight)
@@ -160,8 +162,21 @@ export async function createScene(canvas:HTMLCanvasElement){
       if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick);active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
         wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
+    const depthBefore = active.map(({hull})=>hull.root.position.z)
     fitRiderPoses(active)
-    active.forEach(({hull},i)=>{shadows[i].position.z=hull.root.position.z})
+    active.forEach(({hull},i)=>{
+      const landing=frame.people[i].landingMotion, shadow=shadows[i]
+      if(!landing){
+        shadow.position.z=hull.root.position.z;shadow.rotation.z=0;shadow.scale.set(1,1,1)
+        return
+      }
+      const feetX=(landing.footL.x+landing.footR.x)/2, feetZ=(landing.footL.z+landing.footR.z)/2
+      const dx=landing.head.x-feetX, dz=landing.head.z-feetZ
+      shadow.position.set((landing.head.x+feetX)/2,.009,(landing.head.z+feetZ)/2+hull.root.position.z-depthBefore[i])
+      shadow.rotation.z=Math.atan2(-dz,dx)
+      shadow.scale.set(Math.max(.85,Math.hypot(dx,dz)/.73),1,1)
+      wallShadows[i].visible=false
+    })
     shaft.position.y=Math.floor((frame.cabinY+Math.max(0,alt))/3)*3-frame.cabinY
     if(moving && !reducedMotion.matches){
       const time=frame.tick / 120, impactAge=(frame.tick-(frame.stopTick??Infinity))/120
@@ -190,9 +205,9 @@ export async function createScene(canvas:HTMLCanvasElement){
       }))
       const landing=hero?.landingMotion
       if(landing){
-        const folded=T.MathUtils.smoothstep(landing.trunk,.08,1.5)
+        const folded=1-T.MathUtils.smoothstep(landing.head.y,.2,1.55)
         cam.fov=41;cam.position.set(1.05,1.9+folded*.86,overviewDistance(aspect)+.18)
-        cam.lookAt(hero.x,.88-.59*folded,hero.z+.45*folded)
+        cam.lookAt((landing.hipL.x+landing.head.x)/2,.88-.59*folded,(landing.hipL.z+landing.head.z)/2)
       }else{
         placeCabinCamera(cam, alt, grip, frame.people.length)
       }

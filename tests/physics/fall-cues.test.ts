@@ -54,13 +54,13 @@ describe("the displayed fall and the measured jump use one clock", () => {
       injury,
       passengers: generatePassengers(15, 0, count, floor),
     };
-    const ref = getReference(floor, injury);
+    const ref = getReference(floor, injury, count);
     for (const tick of new Set([
       0,
       11,
       ref.tick - 9,
       ref.tick,
-      stopTick(floor) - 1,
+      stopTick(floor,count) - 1,
     ])) {
       const sim = createSimulation({ ...input, forceN: ref.forceN });
       for (let i = 0; i < tick; i++) sim.step();
@@ -70,7 +70,7 @@ describe("the displayed fall and the measured jump use one clock", () => {
         accepted && sim.outcome?.alive === true,
       );
     }
-    expect(survivesAt(input, stopTick(floor))).toBe(false);
+    expect(survivesAt(input, stopTick(floor,count))).toBe(false);
   });
 
   it("tracks the player through the broken roof, apex and reentry until contact", () => {

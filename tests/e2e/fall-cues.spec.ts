@@ -63,7 +63,11 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   await expect(speech).toHaveAttribute("data-line", "fallRemark");
   const remark = await speech.textContent();
   expect(remark?.length).toBeGreaterThan(0);
-  await page.clock.fastForward(4050);
+  await page.clock.fastForward(1850);
+  await expect(page.locator(".floor-display")).toHaveClass(/falling/);
+  await page.clock.fastForward(250);
+  await expect(page.locator(".floor-display")).not.toHaveClass(/falling/);
+  await page.clock.fastForward(1950);
   await expect(speech).toHaveText(remark!);
   await page.keyboard.press("Space");
   await expect(speech).toHaveText("そりゃっ！");
@@ -183,9 +187,9 @@ for (const skip of [false, true]) {
           return array;
         };
       });
-      await prepare(page, 30, "3071.9", 3);
+      await prepare(page, 30, "3165.40", 3);
       await page.clock.fastForward(1010);
-      await page.clock.fastForward(4084); // jump on physics tick 490
+      await page.clock.fastForward(3634); // jump on physics tick 436
       await page.keyboard.press("Space");
       await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
       if (skip)
@@ -206,7 +210,7 @@ for (const skip of [false, true]) {
 }
 
 for (const [seed, occupants, factor, atGround] of [
-  [0, 2, "×1", false],
+  [0, 2, "×1.06", false],
   [1, 3, "×1.12", true],
 ] as const) {
   test(`hard starts at 15F and follows the displayed fall speed with ${occupants} riders`, async ({
@@ -244,12 +248,12 @@ for (const [seed, occupants, factor, atGround] of [
     await page.clock.runFor(16);
     await page.clock.fastForward(1010);
     await expect(page.locator("#jump")).toBeEnabled();
-    await page.clock.fastForward(2750);
+    await page.clock.fastForward(2670);
     if (atGround) {
       await expect(page.locator("#floor")).toHaveText("1 F");
       await expect(page.locator("#jump")).toBeHidden();
     } else {
-      await expect(page.locator("#floor")).toHaveText("3 F");
+      await expect(page.locator("#floor")).toHaveText("2 F");
       await expect(page.locator("#jump")).toBeEnabled();
     }
   });
@@ -272,7 +276,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   await page.locator("#dismiss").click();
   await page.locator("[data-mode=hard]").click();
   await page.locator("#start").click();
-  await page.locator("#force").fill("1707.51");
+  await page.locator("#force").fill("1810.00");
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
   await page.clock.pauseAt(new Date(+time + 60000));
@@ -286,7 +290,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
     await expect(page.locator("#jump")).toBeEnabled();
   };
   await drop();
-  await page.clock.fastForward(2867); // 7 ticks before the reference, resulting in a mild injury.
+  await page.clock.fastForward(2700); // 7 ticks before the reference, resulting in a mild injury.
   await page.keyboard.press("Space");
   await press("#skip");
   for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
@@ -302,7 +306,7 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   let elapsed = 0;
   for (const floor of [18, 17, 16, 15, 14, 13, 12, 10]) {
     const ms = Math.round(
-      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / 9.81),
+      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / (9.81*1.06**2)),
     );
     await page.clock.fastForward(ms - elapsed);
     elapsed = ms;

@@ -1,3 +1,4 @@
+import { occupantCount } from "../physics/clock";
 import { seededRandom } from "./random";
 import {
   effectiveRatio,
@@ -22,7 +23,10 @@ export const maxScore = (mode: Mode) => clearPoints(mode) * 9;
 export const FAILURE_PENALTY = 500;
 export { physicsVersion as PHYSICS } from "../physics/calibration";
 export const MIN_FLOOR = 6;
-export const BASES = [6, 7, 8, 10, 20, 30, 50, 80, 100];
+const normalFloors = [
+  [7, 12], [9, 15], [18, 28], [34, 42], [48, 56],
+  [63, 72], [75, 91], [95, 103], [110, 125],
+] as const;
 export const PARTS = [
   "head",
   "neck",
@@ -75,7 +79,7 @@ export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
   const next = seededRandom(seed);
   if (mode === "hard") {
     let floor = 15;
-    return BASES.map((_, index) => {
+    return Array.from({ length: 9 }, (_, index) => {
       if (index > 0) floor += 20 + Math.floor(next() * 6);
       const hardOccupants = next() < 0.5 ? 2 : 3;
       return {
@@ -89,12 +93,11 @@ export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
       };
     });
   }
-  return BASES.map((base, index) => {
-    const low = Math.max(MIN_FLOOR, base - 3),
-      floor = low + Math.floor(next() * (base + 4 - low));
+  return normalFloors.map(([low, high], index) => {
+    const floor = low + Math.floor(next() * (high - low + 1));
     return {
       index,
-      base,
+      base: floor,
       floor,
       passengers: [],
     };
@@ -169,7 +172,7 @@ export function beginAttempt(r: Run, forceN: number): Trial {
     entry: [...r.entry],
     forceN,
     effectiveForceN: forceN * effectiveRatio(r.entry),
-    reference: getReference(stage.floor, r.entry, stage.hardOccupants),
+    reference: getReference(stage.floor, r.entry, occupantCount(stage)),
   };
   return r.active;
 }

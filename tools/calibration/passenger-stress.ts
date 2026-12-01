@@ -19,12 +19,12 @@ for (const floor of floors)
       for (const qMin of [false, true]) {
         const entry = healthyInjury();
         if (qMin) entry[14] = 70;
-        const ref = getReference(floor, entry);
+        const ref = getReference(floor, entry,total);
         const npc = generatePassengers(seed, 1, total, floor);
         for (const [at, force] of [
           [ref.tick, ref.forceN],
           [0, 200000],
-          [stopTick(floor), 0],
+          [stopTick(floor,total), 0],
         ]) {
           const s = createSimulation({
             floor,

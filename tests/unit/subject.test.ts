@@ -173,9 +173,9 @@ it.each(["subject", "subject-low"])(
 );
 
 it.each(["subject", "subject-low"])(
-  "reaches diagonally behind both shoulders and brings both knees, elbows and palms down on %s",
+  "reaches the rail and maps the passive joints onto both sides of %s",
   async (name) => {
-    const { startLanding, advanceLanding } = await import(
+    const { startLanding, advanceLanding, landingPose } = await import(
       "../../src/physics/landing"
     );
     const template = await loadGeometry(name);
@@ -234,26 +234,20 @@ it.each(["subject", "subject-low"])(
       );
       for (const side of ["l", "r"])
         expect(point("Finger3_2_" + side).z + 0.83).toBeGreaterThan(0.15);
-      const scale = heightM / 1.75,
-        state = startLanding(60, heightM);
-      const stages: string[] = [];
-      for (let i = 0; i < 300 && !state.settled; i++) {
-        const before = [state.kneeDown, state.elbowDown, state.palmDown];
+      const state = startLanding({ x, y:0, z:base.z, height:heightM, speed:30,
+        vx:.5, tilt:.3, spin:-3, knee:.3, gripping:false });
+      for (let i = 0; i < 180; i++) {
         advanceLanding(state);
-        rider.draw({ ...base, pose: "down", landingMotion: state }, 0, i);
-        const after = [state.kneeDown, state.elbowDown, state.palmDown];
-        for (let n = 0; n < 3; n++)
-          if (!before[n] && after[n]) {
-            const bone = ["Shin", "Forearm", "Hand"][n];
-            for (const side of ["l", "r"])
-              expect(point(bone + "_" + side).y / scale).toBeCloseTo(
-                [0.078, 0.066, 0.04][n],
-                1,
-              );
-            stages.push(bone);
+        if (i % 15) continue;
+        const pose = landingPose(state);
+        rider.draw({ ...base, pose:"down", landingMotion:pose },0,i);
+        for (const [side,suffix] of [["l","L"],["r","R"]] as const) {
+          for (const [bone,key] of [["Foot","foot"],["Hand","hand"],["Shin","knee"]] as const) {
+            const target = pose[`${key}${suffix}`];
+            expect(point(bone+"_"+side).distanceTo(new Vector3(target.x,target.y,target.z))).toBeLessThan(.16);
           }
+        }
       }
-      expect(stages).toEqual(["Shin", "Forearm", "Hand"]);
       rider.dispose();
     }
   },

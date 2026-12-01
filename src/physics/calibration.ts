@@ -1,16 +1,16 @@
-import type { HardOccupants } from "../game/types";
+import twoAboard from "./two-table.json";
 import threeAboard from "./hard-three-table.json";
 import data from "./table.json";
 import { effectiveRatio, ratios } from "./contacts";
-export const physicsVersion = "lift-3";
+export const physicsVersion = "lift-4";
 export function getReference(
   floor: number,
   injury: number[],
-  occupants?: HardOccupants,
+  occupants = 1,
 ) {
   const idx = ratios.indexOf(effectiveRatio(injury));
-  const table = occupants === 3 ? threeAboard : data;
-  const firstFloor = occupants === 3 ? 15 : 2;
+  const table = occupants === 3 ? threeAboard : occupants === 2 ? twoAboard : data;
+  const firstFloor = 2;
   const row = (table.rows as number[][])[
     (floor - firstFloor) * ratios.length + idx
   ];

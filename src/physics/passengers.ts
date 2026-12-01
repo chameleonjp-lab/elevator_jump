@@ -41,10 +41,10 @@ export function generatePassengers(
         ? null
         : Math.max(
             0,
-            stopTick(floor, hardOccupants) - 1 - Math.floor(random() * 32),
+            stopTick(floor, count) - 1 - Math.floor(random() * 32),
           );
     const impactSpeed = Math.sqrt(
-      2 * fallGravity(hardOccupants) * height(floor),
+      2 * fallGravity(count) * height(floor),
     );
     return {
       ...rider,
