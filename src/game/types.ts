@@ -13,7 +13,9 @@ export interface Passenger {
   jumpTick: number | null;
   forceN: number;
 }
+export type HardOccupants = 2 | 3;
 export interface Stage {
+  hardOccupants?: HardOccupants;
   index: number;
   base: number;
   floor: number;

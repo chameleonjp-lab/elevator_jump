@@ -62,8 +62,9 @@ export function damage(
   excessSpeed: number,
   cause: Cause,
   gripping = false,
+  scale = 1,
 ) {
-  const raw = Math.max(0, excessSpeed) ** 2 * 1.5;
+  const raw = Math.max(0, excessSpeed) ** 2 * 1.5 * scale;
   const weights =
     cause === "floor" || cause === "return"
       ? feet
@@ -84,7 +85,14 @@ export function compressionDamage(
   upperMass: number,
   lowerMass: number,
   dt: number,
+  scale = 1,
 ) {
   const excessLoad = Math.max(0, upperMass / lowerMass - 0.35);
-  return damage(injury, Math.sqrt((excessLoad * 9 * dt) / 1.5), "passenger");
+  return damage(
+    injury,
+    Math.sqrt((excessLoad * 9 * dt) / 1.5),
+    "passenger",
+    false,
+    scale,
+  );
 }

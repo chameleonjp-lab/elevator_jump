@@ -190,3 +190,53 @@ for (const skip of [false, true]) {
     },
   );
 }
+
+for (const [seed, occupants, factor, atGround] of [
+  [0, 2, "×1", false],
+  [1, 3, "×1.12", true],
+] as const) {
+  test(`hard starts at 15F and follows the displayed fall speed with ${occupants} riders`, async ({
+    page,
+  }) => {
+    await page.addInitScript((seed) => {
+      const original = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (array) => {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = seed;
+          return array;
+        }
+        return original(array);
+      };
+    }, seed);
+    await page.goto("./");
+    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await page.locator("#settings").click();
+    await page.locator("#quality").selectOption("low");
+    await page.locator("#dismiss").click();
+    await page.locator("[data-mode=hard]").click();
+    await page.locator("#start").click();
+    const stat = (label: string) =>
+      page
+        .locator(".stats .fact")
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .locator("strong");
+    await expect(stat("落下速度")).toHaveText(factor);
+    await expect(page.locator(".stats")).toContainText("15 F");
+    await expect(page.locator("#drop")).toBeEnabled();
+    const time = new Date("2030-01-01T00:00:00Z");
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(+time + 60_000));
+    await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
+    await page.clock.runFor(16);
+    await page.clock.fastForward(1010);
+    await expect(page.locator("#jump")).toBeEnabled();
+    await page.clock.fastForward(2750);
+    if (atGround) {
+      await expect(page.locator("#floor")).toHaveText("1 F");
+      await expect(page.locator("#jump")).toBeHidden();
+    } else {
+      await expect(page.locator("#floor")).toHaveText("3 F");
+      await expect(page.locator("#jump")).toBeEnabled();
+    }
+  });
+}

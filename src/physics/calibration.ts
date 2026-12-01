@@ -1,11 +1,21 @@
+import type { HardOccupants } from "../game/types";
+import threeAboard from "./hard-three-table.json";
 import data from "./table.json";
 import { effectiveRatio, ratios } from "./contacts";
 export const physicsVersion = "lift-3";
-export function getReference(floor: number, injury: number[]) {
+export function getReference(
+  floor: number,
+  injury: number[],
+  occupants?: HardOccupants,
+) {
   const idx = ratios.indexOf(effectiveRatio(injury));
-  const row = (data.rows as number[][])[(floor - 2) * ratios.length + idx];
+  const table = occupants === 3 ? threeAboard : data;
+  const firstFloor = occupants === 3 ? 15 : 2;
+  const row = (table.rows as number[][])[
+    (floor - firstFloor) * ratios.length + idx
+  ];
   if (
-    data.version !== physicsVersion ||
+    table.version !== physicsVersion ||
     !row ||
     row[0] !== floor ||
     row[1] !== idx

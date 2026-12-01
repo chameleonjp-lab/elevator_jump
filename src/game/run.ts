@@ -79,15 +79,30 @@ function experimentStage(e: Experiment, seed: number): Stage {
 }
 export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
   const next = random(seed);
+  if (mode === "hard") {
+    let floor = 15;
+    return BASES.map((_, index) => {
+      if (index > 0) floor += 20 + Math.floor(next() * 6);
+      const hardOccupants = next() < 0.5 ? 2 : 3;
+      return {
+        index,
+        base: floor,
+        floor,
+        hardOccupants,
+        passengers: generatePassengers(
+          seed, index, hardOccupants, floor, hardOccupants,
+        ),
+      };
+    });
+  }
   return BASES.map((base, index) => {
     const low = Math.max(MIN_FLOOR, base - 3),
-      floor = low + Math.floor(next() * (base + 4 - low)),
-      count = mode === "hard" ? 2 + Math.floor(next() * 2) : 1;
+      floor = low + Math.floor(next() * (base + 4 - low));
     return {
       index,
       base,
       floor,
-      passengers: generatePassengers(seed, index, count, floor),
+      passengers: [],
     };
   });
 }
@@ -160,7 +175,7 @@ export function beginAttempt(r: Run, forceN: number): Trial {
     entry: [...r.entry],
     forceN,
     effectiveForceN: forceN * effectiveRatio(r.entry),
-    reference: getReference(stage.floor, r.entry),
+    reference: getReference(stage.floor, r.entry, stage.hardOccupants),
   };
   return r.active;
 }

@@ -13,7 +13,8 @@ import {
   type Human,
 } from "./human";
 import { GEOMETRY, cabinAt } from "./elevator";
-import { DT, G, LIMIT, stopTick, height } from "./clock";
+import type { HardOccupants } from "../game/types";
+import { DT, G, LIMIT, stopTick, height, fallGravity } from "./clock";
 import {
   damage,
   compressionDamage,
@@ -34,6 +35,7 @@ export { physicsVersion } from "./calibration";
 export { severity, totalSeverity } from "./contacts";
 export { generatePassengers, type Passenger } from "./passengers";
 export interface AttemptInput {
+  hardOccupants?: HardOccupants;
   preparationTicks?: number;
   motionOffset?: number;
   floor: number;
@@ -72,9 +74,11 @@ export function createSimulation(
   measuredReference?: Reference,
 ) {
   const { floor, forceN } = input;
-  const end = stopTick(floor),
+  const gravity = fallGravity(input.hardOccupants),
+    passengerDamageScale = input.hardOccupants ? 0.25 : 1,
+    end = stopTick(floor, input.hardOccupants),
     start = height(floor),
-    stopSeconds = Math.sqrt((2 * start) / G);
+    stopSeconds = Math.sqrt((2 * start) / gravity);
   const people = [
     makeHuman(
       {
@@ -137,7 +141,9 @@ export function createSimulation(
   function strike(h: Human, speed: number, cause: Cause, allowance: number) {
     if (speed > 0.9) {
       h.lastImpact = tick;
-      h.spin += Math.min(5, speed * 0.12) * (h.slotId === 1 ? -1 : 1);
+      // Hard riders absorb side contacts without turning every squeeze into another spin.
+      if (!(input.hardOccupants && cause === "passenger"))
+        h.spin += Math.min(5, speed * 0.12) * (h.slotId === 1 ? -1 : 1);
       h.kneeSpeed += Math.min(10, speed * 0.28);
       events.push(cause);
     }
@@ -148,6 +154,7 @@ export function createSimulation(
       speed - allowance,
       cause,
       h.attached && floor >= 30,
+      cause === "passenger" ? passengerDamageScale : 1,
     );
     if (h === player && added > 0 && totalSeverity(h.injury) > before)
       events.push("injury");
@@ -190,7 +197,7 @@ export function createSimulation(
     h.supported = false;
     h.launchTick = tick;
     h.kneeSpeed = -1.8;
-    if (h.slotId)
+    if (h.slotId && !input.hardOccupants)
       h.vx = -Math.sign(h.x) * Math.min(1.3, (j / h.massKg) * 0.024);
     if (h === player) pendingEvents.push("jump");
     else events.push("riderJump");
@@ -218,7 +225,7 @@ export function createSimulation(
           (h.trackingFlight || h.above),
         trackingFlight: h.trackingFlight,
         longFlight: h.longFlight,
-        relativeSpeed: h.vy - (tick >= end ? 0 : -G * tick * DT),
+        relativeSpeed: h.vy - (tick >= end ? 0 : -gravity * tick * DT),
         landingMotion: h.landingMotion
           ? {
               shin: h.landingMotion.shin,
@@ -276,7 +283,8 @@ export function createSimulation(
     closed = true;
     const reference =
       kind === "settled" && jumpTick !== null
-        ? (measuredReference ?? getReference(floor, input.injury))
+        ? (measuredReference ??
+          getReference(floor, input.injury, input.hardOccupants))
         : null;
     const terminal =
       kind === "settled"
@@ -307,12 +315,18 @@ export function createSimulation(
     const damageAtStart = player.raw;
     events.splice(0, events.length, ...pendingEvents.splice(0));
     for (const h of people.slice(1)) if (h.jumpTick === tick) launch(h);
-    const cabinStartV = tick >= end ? 0 : -G * tick * DT;
+    const cabinStartV = tick >= end ? 0 : -gravity * tick * DT;
     const movingSeconds = Math.max(0, Math.min(DT, stopSeconds - tick * DT));
+    // Everyone shares the cabin acceleration during the drop and ordinary gravity after impact.
+    // Only the fraction before contact contributes the extra acceleration on the final tick.
+    const extra = gravity - G;
+    const velocityDrop = G * DT + extra * movingSeconds;
+    const fallDistance =
+      (G * DT * DT) / 2 + extra * movingSeconds * (DT - movingSeconds / 2);
     const priorFloor = Math.ceil(cabinY / 3);
     ++tick;
-    cabinY = cabinAt(floor, tick);
-    const cabinV = tick >= end ? 0 : -G * tick * DT;
+    cabinY = cabinAt(floor, tick, gravity);
+    const cabinV = tick >= end ? 0 : -gravity * tick * DT;
     if (tick === end) events.push("brake");
     else if (Math.ceil(cabinY / 3) < priorFloor)
       events.push(priorFloor === 2 ? "approach" : "pass");
@@ -324,8 +338,8 @@ export function createSimulation(
         continue;
       }
       if (!p.supported) {
-        p.y += p.vy * DT - (G * DT * DT) / 2;
-        p.vy -= G * DT;
+        p.y += p.vy * DT - fallDistance;
+        p.vy -= velocityDrop;
         p.tilt += p.spin * DT;
       }
       if (p.y <= cabinY + 0.025) {
@@ -346,9 +360,9 @@ export function createSimulation(
       h.attached = false;
       h.priorY = h.y;
       const oldY = h.y;
-      h.y += h.vy * DT - (G * DT * DT) / 2;
+      h.y += h.vy * DT - fallDistance;
       const rising = h.vy > 0;
-      h.vy -= G * DT;
+      h.vy -= velocityDrop;
       if (h === player && h.escaped && rising && h.vy <= 0) events.push("apex");
       h.x += h.vx * DT;
       const wall = Math.sign(h.x);
@@ -369,7 +383,7 @@ export function createSimulation(
         !p.broken && !h.above
           ? roofRelativeSpeed(
               oldPanelY[panelIndex] - oldY - head,
-              h.vy + G * DT,
+              h.vy + velocityDrop,
               h.vy,
               cabinStartV,
               movingSeconds,
@@ -415,7 +429,7 @@ export function createSimulation(
         h === player &&
         h.trackingFlight &&
         h.vy < cabinV &&
-        h.priorY - cabinAt(floor, tick - 1) > GEOMETRY.roof + 1 &&
+        h.priorY - cabinAt(floor, tick - 1, gravity) > GEOMETRY.roof + 1 &&
         h.y - cabinY <= GEOMETRY.roof + 1
       )
         events.push("reentry");
@@ -548,6 +562,7 @@ export function createSimulation(
               upper.massKg,
               lower.massKg,
               DT,
+              passengerDamageScale,
             );
             lower.raw += added;
             lower.alive = isAlive(lower.injury);
@@ -643,8 +658,8 @@ export function createSimulation(
       );
       if (!Number.isInteger(first) || first <= 0) return;
       tick = first;
-      cabinY = cabinAt(floor, tick);
-      const velocity = -G * tick * DT;
+      cabinY = cabinAt(floor, tick, gravity);
+      const velocity = -gravity * tick * DT;
       for (const h of people) {
         h.y = cabinY;
         h.vy = velocity;

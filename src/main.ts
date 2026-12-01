@@ -1,6 +1,6 @@
 import "./ui/styles.css";
 import { timingGuide } from "./ui/timing-guide";
-import { HZ } from "./physics/clock";
+import { HZ, fallSpeedFactor } from "./physics/clock";
 import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
@@ -90,6 +90,7 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   const f = s?.floor ?? 30,
     sim = createSimulation({
       floor: f,
+      hardOccupants: s?.hardOccupants,
       injury,
       forceN: 0,
       passengers: s?.passengers ?? [],
@@ -528,6 +529,9 @@ function render() {
       '</div><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
+      (stage.hardOccupants
+        ? fact(t("fallSpeed"), "×" + fallSpeedFactor(stage.hardOccupants).toLocaleString(settings.lang))
+        : "") +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
         r.mode === "experiment" ? "∞" : 3 - r.failures,
@@ -813,6 +817,7 @@ function prepare() {
   guide?.dispose();
   guide = timingGuide({
     floor: stage.floor,
+    hardOccupants: stage.hardOccupants,
     passengers: stage.passengers,
     injury: run!.entry,
   });
@@ -838,6 +843,7 @@ function drop() {
   const trial = beginAttempt(run, force);
   simulation = createSimulation({
     floor: trial.stage.floor,
+    hardOccupants: trial.stage.hardOccupants,
     passengers: trial.stage.passengers,
     forceN: force,
     preparationTicks: 60,

@@ -2,7 +2,7 @@ import { stopTick } from "../physics/clock";
 import { survivesAt, type TimingInput } from "../physics/timing";
 
 export function timingGuide(input: TimingInput) {
-  const ticks = new Int8Array(stopTick(input.floor)).fill(-1);
+  const ticks = new Int8Array(stopTick(input.floor, input.hardOccupants)).fill(-1);
   let worker: Worker | undefined;
   try {
     worker = new Worker(
