@@ -769,9 +769,14 @@ dialog .section-title .icon { flex: none; }
 #altitude small, #altitude strong { display: block; }
 #altitude small { font-size: .72rem; }
 #altitude strong { font-size: clamp(1.2rem,4.6vw,1.85rem); white-space: nowrap; }
-.floor-display.falling { border-color: #ff626b; }
-.floor-display.falling strong { color: #ff737b; animation: floor-warning .82s ease-in-out infinite alternate; }
-.floor-display.falling .floor-track i { background: #ff737b; }
+.floor-display[data-floor="1"] { --floor-color: #ff737b; }
+.floor-display[data-floor="2"] { --floor-color: #ffd84a; }
+.floor-display[data-floor] { border-color: var(--floor-color, var(--acid)); }
+.floor-display[data-floor] strong { color: var(--floor-color, var(--acid)); }
+.floor-display.power-cut strong, .floor-display.power-cut .floor-track { visibility: hidden; }
+.floor-display.falling strong { animation: floor-warning .82s ease-in-out infinite alternate; }
+.floor-display[data-floor] .floor-track i { background: var(--floor-color, var(--acid)); }
+body:has(.gameplay, .playback) { overflow: hidden; }
 @keyframes floor-warning { to { opacity: .42; } }
 @media (prefers-reduced-motion: reduce) { .floor-display.falling strong { animation: none; } }
 #ui [hidden] { display: none !important; }

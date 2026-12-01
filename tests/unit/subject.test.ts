@@ -242,3 +242,32 @@ it("opens the arms and legs on descent, winds the arms on ascent and brings the 
   expect(upright.feet).toBeLessThan(.38);
   rider.dispose();
 });
+
+it.each(["subject", "subject-low"])(
+  "plants both shoes and raises the hips after a moderate return on %s",
+  async (name) => {
+    const { createSimulation, healthyInjury } = await import("../../src/physics/session");
+    const sim = createSimulation({ floor: 6, forceN: 14800, injury: healthyInjury(), passengers: [] });
+    const rider = createSubject(await loadGeometry(name), 0);
+    const height = (joint: string) => rider.root.getObjectByName(joint)!.getWorldPosition(new Vector3()).y;
+    let lowestHip = Infinity;
+    try {
+      while (!sim.closed) {
+        if (sim.tick === 203) sim.jump();
+        sim.step();
+        const f = sim.frame(), player = f.people[0];
+        if (player.y !== 0 || player.returnAge > 200) continue;
+        rider.draw(player, f.cabinY, f.motionTick);
+        lowestHip = Math.min(lowestHip, height("Hips"));
+        for (const side of ["l", "r"]) {
+          expect(height("Foot_" + side)).toBeLessThan(0.13);
+          expect(height("Hand_" + side)).toBeGreaterThan(0.24);
+        }
+      }
+      expect(height("Hips") - lowestHip).toBeGreaterThan(0.28);
+      expect(height("Head")).toBeGreaterThan(1.48);
+    } finally {
+      rider.dispose();
+    }
+  },
+);

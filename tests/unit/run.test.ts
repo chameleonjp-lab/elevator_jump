@@ -60,7 +60,7 @@ describe("progression", () => {
     expect([r.endReason, r.history.length, r.score, r.name]).toEqual([
       "allClear",
       11,
-      8000,
+      3500,
       "Amy",
     ]);
   });
@@ -138,9 +138,9 @@ describe("scoring", () => {
     expect(
       [null, 0, -3, 4, 9, 10, 18, 19, 36, 37].map(pointsForTiming),
     ).toEqual([0, 400, 400, 300, 300, 200, 200, 100, 100, 0]);
-    expect(totalScore(2650, 1)).toBe(2150);
+    expect(totalScore(1500, 1)).toBe(1000);
     expect(totalScore(0, 3)).toBe(0);
-    expect([0, 1999, 2000, 4000, 6000, 8000, 9000].map(scoreTitle)).toEqual([
+    expect([0, 999, 1000, 2000, 3000, 4000, 4500].map(scoreTitle)).toEqual([
       "title0",
       "title0",
       "title1",
@@ -170,4 +170,16 @@ it("accepts 6–300 floors and gives seven directional strength hints", () => {
     "decrease",
     "decreaseLarge",
   ]);
+});
+
+it("awards exactly 500 once per cleared stage regardless of timing or injury", () => {
+  const r = createRun("normal", "", 4);
+  const { trial, out } = finish(r, true);
+  expect([r.history[0].score, r.score]).toEqual([500, 500]);
+  expect(applyOutcome(r, trial.key, out)).toBe(false);
+  const second = beginAttempt(r, 200);
+  applyOutcome(r, second.key, { ...out, newDamage: 39, timingErrorTicks: -40 });
+  expect([r.history[1].score, r.score]).toEqual([500, 1000]);
+  finish(r, false);
+  expect([r.history[2].score, r.score]).toEqual([0, 500]);
 });

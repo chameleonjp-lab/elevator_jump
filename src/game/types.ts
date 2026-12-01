@@ -13,7 +13,9 @@ export interface Passenger {
   jumpTick: number | null;
   forceN: number;
 }
+export type HardOccupants = 2 | 3;
 export interface Stage {
+  hardOccupants?: HardOccupants;
   index: number;
   base: number;
   floor: number;
@@ -52,7 +54,6 @@ export interface RecordRow {
   outcome: Settled;
   score: number;
   timingPoints: number;
-  injuryPoints: number;
   timingHint: string;
   forceHint: string;
 }
