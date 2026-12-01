@@ -86,3 +86,46 @@ it("keeps each rider's side-specific injuries on the frame that recorded them", 
   expect(start.people.map((p) => p.injury)).toEqual([injury, passengerInjury]);
   expect(sim.frame().people[0].injury).not.toEqual(start.people[0].injury);
 });
+
+it.each([6, 15, 30, 103])(
+  "keeps every rider on the rear rail until their own takeoff or impact at %iF",
+  (floor) => {
+    const passengers = generatePassengers(1, 0, 3, floor);
+    passengers[0].jumpTick = 12;
+    passengers[0].forceN = 10000;
+    passengers[1].jumpTick = null;
+    passengers[1].injury = carried(40);
+    const sim = createSimulation({
+      floor,
+      passengers,
+      injury: carried(15),
+      forceN: 15000,
+    });
+    const hands = () => sim.frame().people.map((person) => person.grippingRail);
+    expect(hands()).toEqual([true, true, true]);
+    sim.advanceAttached(12);
+    sim.step();
+    expect(hands()).toEqual([true, false, true]);
+    expect(sim.jump()).toBe("accepted");
+    expect(hands()).toEqual([false, false, true]);
+    const end = sim.frame().stopTick;
+    while (sim.tick < end - 1) sim.step();
+    expect(hands()[2]).toBe(true);
+    sim.step();
+    expect(hands()).toEqual([false, false, false]);
+  },
+);
+
+it("holds on after a zero-strength attempt until the cabin hits", () => {
+  const sim = createSimulation({
+    floor: 15,
+    forceN: 0,
+    injury: healthyInjury(),
+    passengers: [],
+  });
+  expect(sim.jump()).toBe("no_contact");
+  expect(sim.frame().people[0].grippingRail).toBe(true);
+  while (sim.tick < sim.frame().stopTick) sim.step();
+  expect(sim.frame().people[0].grippingRail).toBe(false);
+  expect(sim.frame().people[0].railReleaseAge).toBe(0);
+});

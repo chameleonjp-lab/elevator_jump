@@ -62,6 +62,16 @@ function makeDisplay() {
     c.fillStyle='#777e6f';c.fillRect(44,95,232,2)
   }}
 }
+function overviewDistance(aspect:number) {
+  return Math.max(3.38, 2.73 / Math.max(aspect, .1))
+}
+export function placeCabinCamera(cam:T.PerspectiveCamera, alt:number, grip:number, count:number) {
+  const normalDistance = overviewDistance(cam.aspect) - .44
+  const gripDistance = count > 1 ? Math.max(normalDistance, 3.40 / cam.aspect) : normalDistance
+  cam.fov = 39
+  cam.position.set(-1.09*(1-grip), 1.48+.56*grip, T.MathUtils.lerp(normalDistance, gripDistance, grip))
+  cam.lookAt(0, 1.15+alt*.44, -.23)
+}
 export async function createScene(canvas:HTMLCanvasElement){
   const loader=new GLTFLoader()
   const base=import.meta.env.BASE_URL+'models/'
@@ -147,7 +157,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     subjects.forEach((standard,i)=>{
       const s=i===0 && quality==='low'?lowHero:standard
       const p=frame.people[i];s.root.visible=!!p;shadows[i].visible=!!p;wallShadows[i].visible=!!p
-      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick);active.push({hull:s.hull,gripping:p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
+      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick);active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
         wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
     fitRiderPoses(active)
@@ -160,7 +170,6 @@ export async function createScene(canvas:HTMLCanvasElement){
       cabinRig.rotation.z=shake*.011*Math.sin(time*23)/(1+Math.max(0,alt))
     }
     const aspect=cam.aspect
-    const overviewDistance=Math.max(3.38,2.73/Math.max(aspect,.1))
     if(camera===6){
       cam.fov=36;cam.position.set(1.32,4.03,1.24);cam.lookAt(0,.80,-.29)
     }else if(camera===3||camera===4){
@@ -175,13 +184,17 @@ export async function createScene(canvas:HTMLCanvasElement){
     }else if(camera===1){
       cam.fov=37;cam.position.set(1.93,1.43,Math.max(2.69,2.2/aspect));cam.lookAt(.04,1.06+alt*.55,-.30)
     }else{
-      const grip = T.MathUtils.lerp(Number((hero?.previousPose??hero?.pose)==='brace'),Number(hero?.pose==='brace'),T.MathUtils.smoothstep(hero?.poseAge??20,0,14)), landing=hero?.landingMotion
+      const grip = Math.max(0, ...frame.people.map(p => {
+        if (p.grippingRail ?? p.pose === 'brace') return 1
+        return 1 - T.MathUtils.smoothstep(p.railReleaseAge ?? 32, 0, 32)
+      }))
+      const landing=hero?.landingMotion
       if(landing){
         const folded=T.MathUtils.smoothstep(landing.trunk,.08,1.5)
-        cam.fov=41;cam.position.set(1.05,1.9+folded*.86,overviewDistance+.18)
+        cam.fov=41;cam.position.set(1.05,1.9+folded*.86,overviewDistance(aspect)+.18)
         cam.lookAt(hero.x,.88-.59*folded,hero.z+.45*folded)
       }else{
-        cam.fov=39;cam.position.set(-1.09+2.21*grip,1.48+.58*grip,overviewDistance-.44);cam.lookAt(0,1.15+alt*.44,-.23)
+        placeCabinCamera(cam, alt, grip, frame.people.length)
       }
     }
     if(hero){

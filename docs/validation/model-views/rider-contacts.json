@@ -12,150 +12,150 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 8.061806229896854e-8
+      "minHeight": -1.364347162894496e-7
     },
     {
-      "tick": 1096,
+      "tick": 828,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "brace",
+        "brace",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0008639270598307797
+      "minHeight": -1.3643469537899922e-7
     },
     {
-      "tick": 1104,
+      "tick": 836,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "brace",
+        "brace",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0008639325288664068
+      "minHeight": -1.3643474318254832e-7
     },
     {
-      "tick": 1112,
+      "tick": 844,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "brace",
+        "brace",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0008522392114626784
+      "minHeight": -1.3643479142629874e-7
     },
     {
-      "tick": 1116,
+      "tick": 848,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "fall",
+        "fall",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.001231416750948372
+      "minHeight": 0.18110816607947436
     },
     {
-      "tick": 1120,
+      "tick": 852,
       "poses": [
-        "impact",
-        "down",
-        "down"
-      ],
-      "maxDepth": 0.005721130228500015,
-      "overlapColumns": 2,
-      "minHeight": -0.002548451809604585
-    },
-    {
-      "tick": 1124,
-      "poses": [
-        "impact",
-        "down",
-        "down"
+        "fall",
+        "fall",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0037560558980432868
+      "minHeight": 0.1755521641115346
     },
     {
-      "tick": 1132,
+      "tick": 856,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "fall",
+        "fall",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0019095158805287338
+      "minHeight": 0.20833424265656308
     },
     {
-      "tick": 1140,
+      "tick": 864,
       "poses": [
-        "impact",
-        "down",
-        "down"
+        "fall",
+        "fall",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.00041056000450226393
+      "minHeight": 0.33302642216094674
     },
     {
-      "tick": 1156,
+      "tick": 872,
       "poses": [
         "impact",
-        "down",
-        "down"
-      ],
-      "maxDepth": 0.0013628059186370223,
-      "overlapColumns": 1,
-      "minHeight": -1.3563932778348775e-7
-    },
-    {
-      "tick": 1176,
-      "poses": [
         "impact",
-        "down",
-        "down"
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -7.108673828748469e-8
+      "minHeight": 9.028513610516431e-8
     },
     {
-      "tick": 1208,
+      "tick": 888,
       "poses": [
         "impact",
-        "down",
-        "down"
+        "impact",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -6.851835843146858e-8
+      "minHeight": 1.210646338204932e-7
     },
     {
-      "tick": 1256,
+      "tick": 908,
       "poses": [
         "impact",
-        "down",
-        "down"
+        "impact",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0008422520475117046
+      "minHeight": 1.3566623913380607e-7
     },
     {
-      "tick": 1548,
+      "tick": 940,
       "poses": [
-        "aching",
-        "down",
-        "down"
+        "impact",
+        "impact",
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -0.0019368703764360284
+      "minHeight": 5.990091444575425e-8
+    },
+    {
+      "tick": 988,
+      "poses": [
+        "impact",
+        "impact",
+        "jump"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": 2.8234002034390696e-9
+    },
+    {
+      "tick": 1043,
+      "poses": [
+        "relief",
+        "relief",
+        "fall"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -9.404690362229209e-8
     }
   ]
 }

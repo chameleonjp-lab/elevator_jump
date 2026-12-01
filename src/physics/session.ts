@@ -185,12 +185,12 @@ export function createSimulation(
     )
       return "closed" as const;
     h.spent = true;
-    h.attached = false;
-    h.supportId = null;
     if (!h.supported || Math.abs(h.y - cabinY) > 0.04)
       return "no_contact" as const;
     const j = impulse(h.forceN, effectiveRatio(h.injury));
     if (j <= 0) return "no_contact" as const;
+    h.attached = false;
+    h.supportId = null;
     // The rigid translation is the sum of the segment impulses, not a separate push per limb.
     const distributed = distributeImpulse(j, massShares);
     h.vy += distributed.reduce((sum, segment) => sum + segment, 0) / h.massKg;
@@ -236,6 +236,10 @@ export function createSimulation(
           : null,
         returnAge: tick - h.returnTick,
         pose: h.pose,
+        grippingRail: h.attached && h.alive,
+        railReleaseAge: h.attached
+          ? undefined
+          : tick - (h.launchTick >= 0 ? h.launchTick : end),
         // Keep the visual preload on the recorded frame, including an immediate launch.
         load:
           h === player &&

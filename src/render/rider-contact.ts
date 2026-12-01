@@ -113,20 +113,17 @@ export function fitRiderPoses(
         if (travel < 0.001) continue;
         const rear = sign === 1 ? i : j,
           front = sign === 1 ? j : i;
-        // Keep the rear rider in front of the rail and give a braced hand priority.
-        const roomBack = Math.max(0, riders[rear].hull.minZ + dz[rear] + 0.79);
-        const roomFront = Math.max(
-          0,
-          0.94 - riders[front].hull.maxZ - dz[front],
-        );
-        const share = riders[rear].gripping
+        // A rider with planted hands cannot move away from the rail.
+        const roomBack = riders[rear].gripping
           ? 0
-          : riders[front].gripping
-            ? 1
-            : 0.5;
+          : Math.max(0, riders[rear].hull.minZ + dz[rear] + 0.79);
+        const roomFront = riders[front].gripping
+          ? 0
+          : Math.max(0, 0.94 - riders[front].hull.maxZ - dz[front]);
+        if (roomBack === 0 && roomFront === 0) continue;
         const forward = Math.min(
           roomFront,
-          travel - Math.min(roomBack, travel * share),
+          travel - Math.min(roomBack, travel * 0.5),
         );
         dz[front] += forward;
         dz[rear] -= Math.min(roomBack, travel - forward);

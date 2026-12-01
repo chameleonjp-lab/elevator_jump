@@ -31,6 +31,7 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   const speech = page.locator("#speech"),
     jump = page.locator("#jump");
   await expect(speech).toHaveText("エレベーター止まった...？?");
+  const warningFont = await speech.evaluate((el) => getComputedStyle(el).fontFamily);
   await expect(jump).toBeDisabled();
   await page.keyboard.press("Space");
   await jump.dispatchEvent("pointerdown", {
@@ -56,6 +57,10 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   ).toBeLessThan(2);
   expect(box.height).toBeGreaterThanOrEqual(60);
   await expect(speech).toHaveAttribute("data-shape", "burst");
+  const screamSize = await speech.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(screamSize).toBeGreaterThanOrEqual(24);
+  await expect(speech).not.toHaveCSS("font-family", warningFont);
+  await expect(speech).toHaveCSS("font-weight", "900");
   await page.clock.fastForward(1000);
   await expect(speech).toHaveAttribute("data-line", "fallRemark");
   const remark = await speech.textContent();
@@ -64,6 +69,9 @@ test("one-second warning, blocked repeat input, scream and random fall dialogue 
   await expect(speech).toHaveText(remark!);
   await page.keyboard.press("Space");
   await expect(speech).toHaveText("そりゃっ！");
+  const jumpSize = await speech.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(jumpSize).toBeGreaterThanOrEqual(18);
+  expect(jumpSize).toBeLessThan(screamSize);
   await page.keyboard.press("Space");
   await page.clock.fastForward(200);
   await expect(page.locator("#altitude")).toBeVisible();

@@ -61,9 +61,26 @@ assert(statSync(resolve(root,review+'gestures.mp4')).size>10000)
 const contacts=json(review+'contacts.json')
 for(const sample of contacts)near(sample.minY,0,.003)
 assert.equal(contacts.length,12)
-for(const grip of contacts.filter((s:{pose:string})=>s.pose==='brace')){
-  assert(grip.handToRailSkin<.006 && grip.maxRailDepth<.007,'hand contact '+JSON.stringify(grip))
+const grips=contacts.filter((s:{pose:string})=>s.pose==='brace')
+assert.equal(grips.length,6)
+for(const grip of grips){
+  assert.deepEqual(grip.hands.map((h:{side:number})=>h.side),[-1,1])
+  for(const hand of grip.hands)
+    assert(hand.vertices>0 && hand.gap<.006 && hand.depth<.007,'hand contact '+JSON.stringify(grip))
 }
+const visibility=json(review+'rail-visibility.json')
+const cases=new Set<string>()
+for(const sample of visibility){
+  const {quality,width,height,count,t,seen,alone}=sample
+  cases.add([quality,width,height,count,t].join('/'))
+  assert.equal(seen.length,2*count)
+  assert.equal(alone.length,2*count)
+  for(let i=0;i<seen.length;i++)
+    assert(seen[i]>=40 && seen[i]>=.60*alone[i] && seen[i]<=alone[i], 'hidden hand '+JSON.stringify(sample))
+}
+for(const quality of ['standard','low']) for(const [w,h] of [[402,700],[700,402],[320,568]])
+  for(const count of [1,2,3]) for(const t of [15,80,184])
+    assert(cases.has([quality,w,h,count,t].join('/')), 'missing hand visibility sample')
 const crowd=json(review+'rider-contacts.json')
 assert(crowd.samples.length>=12)
 for(const sample of crowd.samples){
