@@ -11,7 +11,7 @@ test("practice is isolated, Back pauses, and enabling guidance again never gives
   await expect(page.locator("#gameBar")).toContainText("練習");
   await expect(page.locator("#lessonText")).toContainText("脚力");
   await page.keyboard.press("Enter");
-  await expect(page.locator("#lessonText")).toHaveText("落下を開始");
+  await expect(page.locator("#lessonText")).toContainText("落ち始めます");
   await page.keyboard.press("Escape");
   await page.clock.pauseAt(new Date(+clock + 600000));
   await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
@@ -70,7 +70,7 @@ test("Back during guidance resumes the same step and practice survives a same-ta
   await page.locator("#resume").click();
   await expect(page.locator("#lessonText")).toContainText("脚力");
   await page.locator("#lessonNext").click();
-  await expect(page.locator("#lessonText")).toHaveText("落下を開始");
+  await expect(page.locator("#lessonText")).toContainText("落ち始めます");
   await page.locator("#lessonNext").click();
   // Advance the warning on the game clock. Shader compilation on a busy runner
   // can otherwise trigger the intentional five-second background pause.

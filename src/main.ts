@@ -999,8 +999,8 @@ function beginLesson(step: Lesson, warning = false) {
     advice: ".advice",
   };
   const copy = {
-    force: "forceHelp",
-    drop: "drop",
+    force: "forceTip",
+    drop: "dropTip",
     floors: "floorTip",
     pink: warning ? "noCandidate" : "pinkTip",
     advice: "adviceTip",
@@ -1040,7 +1040,8 @@ function finishLesson(skip: boolean) {
 function showRules() {
   dialog(
     t("guide"),
-    ruleCards(t) +
+    `<p class="rule-goal">${esc(t("goal"))}</p>` +
+      ruleCards(t) +
       `<details><summary>${esc(t("detailsRules"))}</summary><p>${esc(t("instructions"))}</p>
     ${(["normal", "hard", "experiment"] as const).map((m) => `<p><b>${esc(t(m))}</b> · ${esc(t(m + "Note"))}</p>`).join("")}
     <table class="rule-scores"><thead><tr><th>${esc(t("injuries"))}</th><th>${esc(t("normal"))}</th><th>${esc(t("hard"))}</th></tr></thead>

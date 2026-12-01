@@ -64,10 +64,10 @@ const pictures = [
 ];
 export function ruleCards(t: T) {
   const cards = [
-    ["force", "forceHelp"],
-    ["floor", "floorTip"],
-    ["jump", "pinkGuide"],
-    ["attemptResult", "adviceTip"],
+    ["cardForce", "forceHelp"],
+    ["cardFloor", "floorTip"],
+    ["cardJump", "pinkGuide"],
+    ["cardAdvice", "adviceTip"],
   ];
   return `<div class="rule-carousel">${cards.map(([title, body], i) => `<article><svg viewBox="0 0 120 64" aria-hidden="true" fill="none" stroke="#8da69d" stroke-width="2">${pictures[i]}</svg><h3>${i + 1} · ${esc(t(title))}</h3><p>${esc(t(body))}</p></article>`).join("")}</div>
     <nav class="card-nav"><button id="cardPrev" aria-label="${esc(t("back"))}">◀</button><output id="cardPage">1 / 4</output><button id="cardNext" aria-label="${esc(t("continueStep"))}">▶</button></nav>`;
