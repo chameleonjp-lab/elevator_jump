@@ -29,10 +29,15 @@ test("desktop mouse pause and resume keep Space assigned to the jump", async ({
   await expect(page.locator("#advance")).toBeVisible();
   await page.keyboard.press("r");
   await expect(page.locator("#seek")).toBeVisible();
+  const timeline = page.locator("#seek");
+  const belt = await page.locator(".playback .hud-bottom").boundingBox();
+  expect((await timeline.boundingBox())!.width).toBeGreaterThan(belt!.width * 0.9);
+  await timeline.focus();
   await page.keyboard.press("Space");
+  await expect(timeline).toBeFocused();
   await expect(page.locator("#replayPlay")).toHaveText("再生");
   await page.keyboard.press("ArrowRight");
-  expect(Number(await page.locator("#seek").inputValue())).toBeGreaterThan(0);
+  expect(Number(await timeline.inputValue())).toBeGreaterThanOrEqual(120);
   const duration = await page.locator("#seek").getAttribute("max");
   const press = (id: string) =>
     page.locator(id).evaluate((el: HTMLButtonElement) => el.click());

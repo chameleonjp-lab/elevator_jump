@@ -45,7 +45,7 @@ import {
 } from "./game/run";
 import type { Run, Mode, Experiment, Stage } from "./game/types";
 import { GameAudio } from "./audio/events";
-import { Recording, type Simulation, type Frame } from "./replay/record";
+import { Recording, restoreRecording, type Simulation, type Frame } from "./replay/record";
 import { locales, chooseLanguage, translate } from "./i18n";
 import {
   loadSettings,
@@ -130,6 +130,8 @@ let guided = false,
   pendingFloors = false,
   pendingPink = false,
   lesson: Lesson | null = null;
+let lessonWarning = false;
+let pausedLesson: { step: Lesson; warning: boolean } | undefined;
 let arrangeLesson: (() => void) | undefined;
 let scene: Awaited<ReturnType<typeof createScene>> | null = null,
   pendingStart = false,
@@ -203,9 +205,9 @@ function draw() {
     const strength = (1 - impactAge / 0.45) ** 2;
     const x = 5 * strength * Math.sin(impactAge * 66);
     const y = 11 * strength * Math.cos(impactAge * 54);
-    app.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-  } else if (app.style.transform) {
-    app.style.removeProperty("transform");
+    canvas.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  } else if (canvas.style.transform) {
+    canvas.style.removeProperty("transform");
   }
   if (scene)
     scene.draw(
@@ -269,6 +271,12 @@ function dialog(title: string, content: string) {
   modal.showModal();
 }
 function navigate(next: Screen) {
+  const checkpoint = history.state?.elevatorShare;
+  if (checkpoint && checkpoint.screen !== next) {
+    if (checkpoint.tabKey) sessionStorage.removeItem(checkpoint.tabKey);
+    const { elevatorShare, ...state } = history.state;
+    history.replaceState(state, "");
+  }
   if (next === "home" || next === "replay") audio.stop();
   if (screen === "attempt") resultSpeech.hide();
   if (screen === "live") stopFallVoice();
@@ -280,8 +288,9 @@ function navigate(next: Screen) {
   if (screen === "home" && next === "prepare" && !history.state?.elevatorGame)
     history.pushState({ elevatorGame: true }, "");
   screen = next;
+  pausedLesson = undefined;
   paused = false;
-  app.style.removeProperty("transform");
+  canvas.style.removeProperty("transform");
   activePointer = null;
   window.scrollTo(0, 0);
   app.className =
@@ -990,15 +999,17 @@ function beginLesson(step: Lesson, warning = false) {
   };
   const target = document.querySelector<HTMLElement>(source[step]);
   if (!target) return;
-  freeze();
+  if (step === "advice") paused = true;
+  else freeze();
   lesson = step;
+  lessonWarning = warning;
   draw();
   arrangeLesson = spotlight(
     modal,
     target,
     t(copy[step]),
     t,
-    step === "floors" ? scene?.anchors().sign : undefined,
+    step === "floors" ? () => scene?.anchors().sign : undefined,
   );
 }
 function finishLesson(skip: boolean) {
@@ -1197,7 +1208,7 @@ function skipToResult() {
     return;
   audio.play("skip");
   skipping = true;
-  app.style.removeProperty("transform");
+  canvas.style.removeProperty("transform");
   updateHud();
 }
 function step() {
@@ -1400,7 +1411,12 @@ function freeze() {
   audio.play("pause");
 }
 function pauseGame() {
-  if (screen === "home" || screen === "summary" || lesson) return;
+  if (screen === "home" || screen === "summary") return;
+  if (lesson) {
+    pausedLesson = { step: lesson, warning: lessonWarning };
+    lesson = null;
+    close();
+  }
   freeze();
   dialog(
     t("pause"),
@@ -1419,6 +1435,12 @@ function resume() {
   lastTime = performance.now();
   audio.unlock();
   audio.play("resume");
+  if (pausedLesson) {
+    const { step, warning } = pausedLesson;
+    pausedLesson = undefined;
+    beginLesson(step, warning);
+    return;
+  }
   if (screen === "live")
     get(simulation?.inputClosed ? "skip" : "jump")?.focus({
       preventScroll: true,
@@ -1600,14 +1622,35 @@ document.addEventListener("click", (e) => {
       const attempt = screen === "attempt" ? currentRow() : undefined;
       url.searchParams.set(
         "text",
-        shareText(t, result?.mode ?? mode, result, attempt),
+        shareText(t, result?.mode ?? mode, result, attempt, Boolean(practice)),
       );
       // noopener returns null even on success. Detach the blank page before navigating.
       const tab = window.open("about:blank", "_blank");
       if (tab) {
         tab.opener = null;
         tab.location.replace(url.href);
-      } else window.location.assign(url.href);
+      } else {
+        if (run && (screen === "attempt" || screen === "summary")) {
+          // Associate this snapshot with this exact history entry, so a fresh
+          // visit to the game never resumes an older result or starts a run.
+          const saved = {
+            version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt,
+            motionTick: recording.frames[0]?.motionTick ?? 0,
+            power: recording.power, fallLine: recording.fallLine,
+          };
+          try {
+            history.replaceState({ ...history.state, elevatorShare: saved }, "");
+          } catch {
+            // Some browsers cap the size of an individual history entry.
+            const tabKey = "elevator-jump:1:share:" + run.id;
+            try {
+              sessionStorage.setItem(tabKey, JSON.stringify(saved));
+              history.replaceState({ ...history.state, elevatorShare: { screen, tabKey } }, "");
+            } catch { /* The same-tab composer also works with storage disabled. */ }
+          }
+        }
+        window.location.assign(url.href);
+      }
       break;
     }
     case "guide":
@@ -1953,15 +1996,19 @@ document.addEventListener("keydown", (e) => {
   )
     return;
   const target = e.target as HTMLElement;
+  const seekShortcut = screen === "replay" && target.id === "seek" &&
+    (e.code === "Space" || e.key === "ArrowLeft" || e.key === "ArrowRight");
   const field = target.closest("input,textarea,select,[contenteditable=true]");
   if (
-    field &&
+    field && !seekShortcut &&
     !(screen === "prepare" && target.id === "force" && e.key === "Enter")
   )
     return;
   if (screen === "live" && e.code === "Space") jump();
-  else if (screen === "replay" && e.code === "Space")
+  else if (screen === "replay" && e.code === "Space") {
     get("replayPlay")?.click();
+    if (seekShortcut) get("seek")?.focus({ preventScroll: true });
+  }
   else if (screen === "replay" && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
     replayTick = Math.max(
       0,
@@ -2016,7 +2063,7 @@ window.addEventListener("pagehide", () => {
   resultSpeech.stop();
   activePointer = null;
   audio.stop();
-  pauseGame();
+  if (!history.state?.elevatorShare) pauseGame();
 });
 window.addEventListener("orientationchange", () => {
   if (screen === "live") pauseGame();
@@ -2074,12 +2121,42 @@ async function load() {
     if (pendingStart && scene) start();
     else {
       pendingStart = false;
-      if (loadError || screen !== "home") render();
+      if (loadError || screen !== "home") {
+        render();
+        if (scene) draw();
+      }
     }
     if (loadError && screen !== "home")
       dialog(t("renderError"), btn("recover", "reload", "primary"));
   }
 }
+function restoreSharedResult() {
+  let saved = history.state?.elevatorShare;
+  if (saved?.tabKey) {
+    try {
+      saved = JSON.parse(sessionStorage.getItem(saved.tabKey) ?? "null");
+    } catch { return; }
+  }
+  if (saved?.version !== 1 || !["attempt", "summary"].includes(saved.screen)) return;
+  const restored: Run = saved.run;
+  const rehearsal: Run | undefined = saved.practice;
+  const row = (rehearsal ?? restored).history.at(-1);
+  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallLine);
+  run = restored;
+  practice = rehearsal;
+  lastFinished = !practice && row ? recording : undefined;
+  experiment = { ...restored.experiment };
+  mode = restored.mode;
+  resultLine = saved.resultLine;
+  resultGroup = saved.resultGroup;
+  best = saved.best;
+  newBest = saved.newBest;
+  receipt = saved.receipt;
+  shown = recording.frames.at(-1) ?? preview(currentStage(), restored.entry);
+  navigate(saved.screen);
+  if (saved.screen === "attempt") showResultLine(false);
+}
+restoreSharedResult();
 void load();
 void retryPending().catch(() => {});
 requestAnimationFrame(tick);

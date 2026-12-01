@@ -6,7 +6,7 @@ export function spotlight(
   element: HTMLElement,
   text: string,
   t: T,
-  second?: Box,
+  secondBounds?: () => Box | undefined,
 ) {
   element.scrollIntoView({ block: "nearest", inline: "nearest" });
   dialog.classList.add("spotlight");
@@ -17,6 +17,7 @@ export function spotlight(
   const arrange = () => {
     const rect = element.getBoundingClientRect(),
       card = dialog.querySelector<HTMLElement>(".lesson")!;
+    const second = secondBounds?.();
     const holes = [rect, ...(second ? [second] : [])].map((box) => {
       const x = Math.max(0, box.left - 4),
         y = Math.max(0, box.top - 4);

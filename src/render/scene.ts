@@ -96,6 +96,8 @@ export async function createScene(canvas:HTMLCanvasElement){
   const label=plane(sign(),.425,.214);label.position.set(-.669,1.605,-.963);cabinRig.add(label)
   const ruler=plane(gauge(),.164,1.88);ruler.position.set(.802,1.111,-.962);cabinRig.add(ruler)
   const roofs=Array.from({length:3},()=>{const roof=roofFile.scene.clone();cabinRig.add(roof);return roof})
+  const roofBounds = new T.Box3().setFromObject(roofFile.scene)
+  const roofInverse = new T.Matrix4(), bodySample = new T.Sphere()
   const subjects=[0,1,2].map(i=>{const s=createSubject(i===0?body.scene:compact.scene,i);cabinRig.add(s.root);return s})
   const lowHero=createSubject(compact.scene,0);cabinRig.add(lowHero.root)
   const shade=texture(64,64,c=>{
@@ -254,6 +256,19 @@ export async function createScene(canvas:HTMLCanvasElement){
         }
         if(i===0) personBounds.copy(bounds)
         groupBounds.union(bounds)
+      })
+      // Broken sheets can settle on the floor with their edges inside a body.
+      // Occlude only that sheet in the result tableau. Replay shows the record.
+      roofs.forEach((roof, i) => {
+        if (!frame.panels[i]?.broken) return
+        roof.updateWorldMatrix(true, false)
+        roofInverse.copy(roof.matrixWorld).invert()
+        roof.visible = !active.some(({hull}) => hull.all.some(sample => {
+          bodySample.center.copy(sample.center)
+          bodySample.radius = sample.radius * hull.scale()
+          bodySample.applyMatrix4(roofInverse)
+          return roofBounds.intersectsSphere(bodySample)
+        }))
       })
       groupBounds.getCenter(center)
       const radius=groupBounds.getSize(point).length()/2

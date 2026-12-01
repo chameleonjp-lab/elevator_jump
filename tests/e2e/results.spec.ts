@@ -181,5 +181,9 @@ test(
     const result = await openPost(page, true);
     expect(result).toContain("#エレベータージャンプ");
     expect(result).toContain("0");
+    await page.goBack();
+    await page.reload(); // Also cover browsers that evict the old document.
+    await expect(page.locator("#history")).toHaveText("挑戦履歴 (3)");
+    await expect(page.locator("#ui h1")).toHaveText("3回失敗");
   },
 );

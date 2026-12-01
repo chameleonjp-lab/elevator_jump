@@ -134,3 +134,32 @@ jobs:
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the files served by the public game URL
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import { readFile, readdir } from "node:fs/promises";
+          const base = new URL(process.env.PAGE_URL.replace(/\/?$/, "/"));
+          const files = ["index.html", ...(await readdir("dist/assets")).filter(name => /\.(js|css)$/.test(name)).map(name => "assets/" + name)];
+          for (let attempt = 1; attempt <= 8; attempt++) {
+            try {
+              await Promise.all(files.map(async file => {
+                const url = new URL(file === "index.html" ? "./" : file, base);
+                url.searchParams.set("verify", process.env.GITHUB_SHA);
+                const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                if (!response.ok || !Buffer.from(await response.arrayBuffer()).equals(await readFile("dist/" + file))) {
+                  throw Error("Public file differs from the verified build: " + file);
+                }
+              }));
+              console.log("Public HTML, scripts and styles match the verified build.");
+              break;
+            } catch (error) {
+              if (attempt === 8) throw error;
+              console.log(error.message);
+              await new Promise(resolve => setTimeout(resolve, 10000));
+            }
+          }
+          JS
