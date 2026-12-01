@@ -57,10 +57,11 @@ async function resultFits(page: Page) {
   }
 }
 test(
-  "five-digit kg values fit and three failures end normal play; home and result open prefilled posts",
+  "five-digit kg values fit and three failures end normal play; attempt and summary open prefilled posts",
   { tag: "@repeated-play" },
   async ({ page }, info) => {
     test.setTimeout(80000);
+    await page.addInitScript(() => { const key="elevator-jump:1:settings"; localStorage.setItem(key, JSON.stringify({...JSON.parse(localStorage.getItem(key) || "{}"),quality:"low"})); });
     await page.goto("./");
     await expect(page.locator("#start")).toHaveText("ゲームを開始");
     await expect(page.locator("#postToX")).toHaveCount(0);

@@ -932,3 +932,12 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 [data-screen=attempt] #advance { grid-column:1/-1; white-space:nowrap; }
 [data-screen=attempt] :is(#retire,#endExperiment) { grid-column:1/-1; justify-self:center; min-height:24px; padding:2px 6px; background:transparent; border:0; text-decoration:underline; }
 .actions button { overflow-wrap:normal; word-break:normal; }
+
+/* Keep both strength inputs on one row on very short landscape phones. */
+@media (orientation:landscape) and (max-height:375px) and (min-width:620px) {
+  [data-screen=prepare] .sheet > .force-scale { grid-column:2; grid-row:auto; }
+  [data-screen=prepare] .sheet > label:has(#force) { grid-column:1; }
+  [data-screen=attempt] .actions { column-gap:6px; row-gap:2px; }
+  [data-screen=attempt] .actions button { min-height:22px; padding:.12rem .35rem; }
+  [data-screen=attempt] .sheet { gap:2px; padding-block:3px; }
+}

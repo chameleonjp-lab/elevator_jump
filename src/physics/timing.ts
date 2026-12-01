@@ -19,9 +19,11 @@ export function survivesAt(input: TimingInput, tick: number) {
     { ...input, forceN: Math.round(input.effectiveForceN / effectiveRatio(input.injury)) },
     reference,
   );
-  sim.advanceAttached(tick);
-  while (sim.tick < tick && !sim.inputClosed) sim.step();
-  if (sim.tick !== tick || sim.jump() !== "accepted") return false;
-  while (sim.alive && !sim.closed) sim.step();
-  return sim.outcome?.alive === true;
+  try {
+    sim.advanceAttached(tick);
+    while (sim.tick < tick && !sim.inputClosed) sim.step();
+    if (sim.tick !== tick || sim.jump() !== "accepted") return false;
+    while (sim.alive && !sim.closed) sim.step();
+    return sim.outcome?.alive === true;
+  } finally { sim.dispose(); }
 }
