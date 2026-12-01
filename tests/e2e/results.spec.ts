@@ -92,6 +92,8 @@ test(
       await page.locator("#skip").click();
       await expect(page.locator(".trial-title")).toContainText("失敗");
       await expect(bubble).toBeVisible();
+      await expect(bubble).toHaveAttribute("data-shape", "burst");
+      await expect(bubble.locator("svg path")).toHaveCount(1);
       const line = (await bubble.textContent())!;
       const returned =
         (await page.locator(".result-notes dd").last().textContent()) ===
@@ -101,7 +103,9 @@ test(
           .getByText("天井突破", { exact: true })
           .count()) > 0;
       expect(
-        returned ? japaneseLines.returnFall : japaneseLines.early,
+        (returned ? japaneseLines.returnFall : japaneseLines.early).map((s) =>
+          s.replaceAll("¦", ""),
+        ),
       ).toContain(line);
       expect(heard.has(line)).toBe(false);
       heard.add(line);

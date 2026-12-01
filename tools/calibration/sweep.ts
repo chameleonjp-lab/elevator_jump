@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { G, height, stopTick, HZ } from "../../src/physics/clock";
+import { fallGravity, height, stopTick } from "../../src/physics/clock";
 import { ratios, healthyInjury } from "../../src/physics/contacts";
 import { physicsVersion } from "../../src/physics/calibration";
 import { createSimulation, type Outcome } from "../../src/physics/session";
@@ -8,19 +8,29 @@ function option(key: string) {
     .find((a) => a.startsWith("--" + key + "="))
     ?.split("=")[1];
 }
-const floors = (option("floors") ?? "2-300").split(",").flatMap((range) => {
-  const [a, b] = range.split("-").map(Number);
-  return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i);
-});
-const tablePath = new URL("../../src/physics/table.json", import.meta.url);
+const hardOccupants = process.argv.includes("--hard-three") ? 3 : undefined;
+const firstFloor = hardOccupants ? 15 : 2;
+const floors = (option("floors") ?? (hardOccupants ? "15-215" : "2-300"))
+  .split(",")
+  .flatMap((range) => {
+    const [a, b] = range.split("-").map(Number);
+    return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i);
+  });
+const tablePath = new URL(
+  hardOccupants
+    ? "../../src/physics/hard-three-table.json"
+    : "../../src/physics/table.json",
+  import.meta.url,
+);
 const { rows } = JSON.parse(readFileSync(tablePath, "utf8")) as {
   rows: number[][];
 };
 function run(floor: number, injury: number[], forceN: number, tick: number) {
   const s = createSimulation(
-    { floor, forceN, injury, passengers: [] },
+    { floor, forceN, injury, passengers: [], hardOccupants },
     { tick },
   );
+  s.advanceAttached(tick);
   while (!s.closed) {
     if (s.tick === tick) s.jump();
     s.step();
@@ -55,8 +65,10 @@ for (const floor of floors)
   for (const [profile, q] of ratios.entries()) {
     const injury = healthyInjury();
     injury[14] = [0, 15, 40, 70][profile];
-    const end = stopTick(floor);
-    const target = (Math.sqrt(2 * G * height(floor)) * 70) / (0.12 * q);
+    const end = stopTick(floor, hardOccupants);
+    const target =
+      (Math.sqrt(2 * fallGravity(hardOccupants) * height(floor)) * 70) /
+      (0.12 * q);
     let best: Candidate | undefined;
     const candidates = [0.84, 0.92, 0.97, 1, 1.03, 1.08].map((v) =>
       Math.min(200000, Math.round(v * target)),
@@ -80,13 +92,13 @@ for (const floor of floors)
       t--
     )
       width++;
-    if (floor <= 103) {
+    if (floor <= 215) {
       officialWidth = Math.min(width, officialWidth);
       if (!o.alive) officialMissing++;
     }
     worstWidth = Math.min(width, worstWidth);
     if (!o.alive) missing++;
-    rows[(floor - 2) * 4 + profile] = [
+    rows[(floor - firstFloor) * 4 + profile] = [
       floor,
       profile,
       tick,
@@ -95,7 +107,7 @@ for (const floor of floors)
       +o.newDamage.toFixed(6),
       +o.landingImpulse.toFixed(6),
     ];
-    if ([2, 5, 30, 103, 300].includes(floor))
+    if ([2, 15, 30, 103, 215, 300].includes(floor))
       evidence.push({
         floor,
         q,
@@ -126,4 +138,4 @@ console.log(
     2,
   ),
 );
-if (floors.includes(103) && officialWidth < 2) process.exitCode = 1;
+if (officialWidth < 2 || officialMissing) process.exitCode = 1;

@@ -30,7 +30,7 @@ it("speaks the displayed line at game volume and supports tap-to-repeat", () => 
   speech.show("待って！", "衝突直前", "ja", 0.45, true);
   expect(synth.speak).toHaveBeenCalledWith(
     expect.objectContaining({
-      text: button.textContent,
+      text: "待って！",
       volume: 0.45,
       lang: "ja-JP",
     }),

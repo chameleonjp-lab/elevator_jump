@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function prepare(page: Page, floor: number, kg: string) {
+async function prepare(page: Page, floor: number, kg: string, count = 1) {
   await page.goto("./");
   await expect(page.locator("#start")).toHaveText("ゲームを開始");
   await page.locator("#settings").click();
@@ -12,6 +12,7 @@ async function prepare(page: Page, floor: number, kg: string) {
   await page.locator("#saveExperiment").click();
   await expect(page.locator("#expError")).not.toBeEmpty();
   await page.locator("#expFloor").fill(String(floor));
+  await page.locator("#expCount").fill(String(count));
   await page.locator("#saveExperiment").click();
   await page.locator("#start").click();
   await page.locator("#force").fill(kg);
@@ -23,7 +24,7 @@ async function prepare(page: Page, floor: number, kg: string) {
   await page.clock.runFor(16); // first painted live frame
 }
 
-test("one-second warning, blocked repeat input, five-second scream and exterior flight", async ({
+test("one-second warning, blocked repeat input, scream and random fall dialogue and exterior flight", async ({
   page,
 }, info) => {
   await prepare(page, 103, "3569.01");
@@ -54,10 +55,13 @@ test("one-second warning, blocked repeat input, five-second scream and exterior 
     Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2),
   ).toBeLessThan(2);
   expect(box.height).toBeGreaterThanOrEqual(60);
-  await page.clock.fastForward(4750);
-  await expect(speech).toHaveText("うわぁぁあああ！！");
-  await page.clock.fastForward(300);
-  await expect(speech).toBeHidden();
+  await expect(speech).toHaveAttribute("data-shape", "burst");
+  await page.clock.fastForward(1000);
+  await expect(speech).toHaveAttribute("data-line", "fallRemark");
+  const remark = await speech.textContent();
+  expect(remark?.length).toBeGreaterThan(0);
+  await page.clock.fastForward(4050);
+  await expect(speech).toHaveText(remark!);
   await page.keyboard.press("Space");
   await expect(speech).toHaveText("そりゃっ！");
   await page.keyboard.press("Space");
@@ -80,19 +84,36 @@ test("one-second warning, blocked repeat input, five-second scream and exterior 
     await page.clock.fastForward(1300);
   await expect(page.locator("#watch")).toBeVisible();
   await expect(page.locator("#ui")).toContainText("天井突破");
+  await page.locator("#watch").evaluate((el: HTMLButtonElement) => el.click());
+  await page.clock.fastForward(1200);
+  await expect(speech).toHaveText(remark!);
+  await expect(speech).toHaveAttribute("data-line", "fallRemark");
 });
 
 for (const kg of ["0", "20394.32"]) {
   test(
     "pink timing is available with " + kg + " kg",
     async ({ page }, info) => {
+      const reduceMotion = kg === "20394.32";
+      await page.emulateMedia({
+        reducedMotion: reduceMotion ? "reduce" : "no-preference",
+      });
       await prepare(page, 6, kg);
       // Simulate a slow render that would consume the entire 6F fall.
       await page.clock.fastForward(kg === "0" ? 1000 : 3100);
       const jump = page.locator("#jump");
       await expect(page.locator("#floor")).toHaveText("6 F");
       await expect(jump).toBeEnabled();
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(214, 250, 118)",
+      );
       await page.clock.fastForward(1680);
+      await expect(page.locator("#floor")).toHaveText("2 F");
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(255, 216, 74)",
+      );
       await expect(jump).toBeEnabled();
       await expect(jump).toHaveClass(/survival-time/);
       await expect(page.locator("#phase")).toHaveText("今ジャンプ！");
@@ -100,6 +121,192 @@ for (const kg of ["0", "20394.32"]) {
       await page.clock.fastForward(100);
       await expect(jump).toBeHidden();
       await expect(page.locator("#floor")).toHaveText("1 F");
+      await expect(page.locator("#floor")).toHaveCSS(
+        "color",
+        "rgb(255, 115, 123)",
+      );
+      const app = page.locator("#app");
+      const transform = await app.evaluate(
+        (el) => getComputedStyle(el).transform,
+      );
+      if (reduceMotion) expect(transform).toBe("none");
+      else expect(transform).not.toBe("none");
+      await page.clock.fastForward(600);
+      await expect(app).toHaveCSS("transform", "none");
     },
   );
 }
+
+test("adjusts the selected force by 10 and 300 kg in either direction and clamps at both limits", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator("#start").click();
+  await page.locator("#force").fill("350");
+  for (const [delta, result] of [
+    [300, 650],
+    [-10, 640],
+    [-300, 340],
+    [10, 350],
+  ]) {
+    await page.locator(`[data-delta="${delta}"]`).click();
+    await expect(page.locator("#force")).toHaveValue(String(result));
+  }
+  await page.locator("#force").fill("0");
+  await page.locator('[data-delta="-10"]').click();
+  await expect(page.locator("#force")).toHaveValue("0");
+  await page.locator("#force").fill("20390.32");
+  await page.locator('[data-delta="300"]').click();
+  await expect(page.locator("#force")).toHaveValue("20394.32");
+});
+
+for (const skip of [false, true]) {
+  test(
+    "three riders finish the stalled 30-floor trial " +
+      (skip ? "with skip" : "naturally"),
+    async ({ page }) => {
+      // Recreate the passenger draw without changing game code or UUID generation.
+      await page.addInitScript(() => {
+        const random = crypto.getRandomValues.bind(crypto);
+        crypto.getRandomValues = (array) => {
+          if (array instanceof Uint32Array && array.length === 1) {
+            array[0] = 13;
+          } else {
+            random(array);
+          }
+          return array;
+        };
+      });
+      await prepare(page, 30, "3071.9", 3);
+      await page.clock.fastForward(1010);
+      await page.clock.fastForward(4084); // jump on physics tick 490
+      await page.keyboard.press("Space");
+      await expect(page.locator("#phase")).toHaveText("衝突を追跡中");
+      if (skip)
+        await page
+          .locator("#skip")
+          .evaluate((el: HTMLButtonElement) => el.click());
+      for (
+        let step = 0;
+        step < 15 && !(await page.locator("#watch").isVisible());
+        step++
+      )
+        await page.clock.fastForward(skip ? 32 : 750);
+      await expect(page.locator(".trial-title")).toContainText("生還");
+      await expect(page.locator(".trial-title")).toContainText("500 pt");
+    },
+  );
+}
+
+for (const [seed, occupants, factor, atGround] of [
+  [0, 2, "×1", false],
+  [1, 3, "×1.12", true],
+] as const) {
+  test(`hard starts at 15F and follows the displayed fall speed with ${occupants} riders`, async ({
+    page,
+  }) => {
+    await page.addInitScript((seed) => {
+      const original = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (array) => {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = seed;
+          return array;
+        }
+        return original(array);
+      };
+    }, seed);
+    await page.goto("./");
+    await expect(page.locator("#start")).toHaveText("ゲームを開始");
+    await page.locator("#settings").click();
+    await page.locator("#quality").selectOption("low");
+    await page.locator("#dismiss").click();
+    await page.locator("[data-mode=hard]").click();
+    await page.locator("#start").click();
+    const stat = (label: string) =>
+      page
+        .locator(".stats .fact")
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .locator("strong");
+    await expect(stat("落下速度")).toHaveText(factor);
+    await expect(page.locator(".stats")).toContainText("15 F");
+    await expect(page.locator("#drop")).toBeEnabled();
+    const time = new Date("2030-01-01T00:00:00Z");
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(+time + 60_000));
+    await page.locator("#drop").evaluate((el: HTMLButtonElement) => el.click());
+    await page.clock.runFor(16);
+    await page.clock.fastForward(1010);
+    await expect(page.locator("#jump")).toBeEnabled();
+    await page.clock.fastForward(2750);
+    if (atGround) {
+      await expect(page.locator("#floor")).toHaveText("1 F");
+      await expect(page.locator("#jump")).toBeHidden();
+    } else {
+      await expect(page.locator("#floor")).toHaveText("3 F");
+      await expect(page.locator("#jump")).toBeEnabled();
+    }
+  });
+}
+
+test("hard 35F blanks both the floor and its progress bar for floors 17 through 13", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    const original = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (array) => {
+      if (array instanceof Uint32Array && array.length === 1) array[0] = 0;
+      else original(array);
+      return array;
+    };
+  });
+  await page.goto("./");
+  await page.locator("#settings").click();
+  await page.locator("#quality").selectOption("low");
+  await page.locator("#dismiss").click();
+  await page.locator("[data-mode=hard]").click();
+  await page.locator("#start").click();
+  await page.locator("#force").fill("1707.51");
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(+time + 60000));
+  const press = (id: string) =>
+    page.locator(id).evaluate((el: HTMLButtonElement) => el.click());
+  const drop = async () => {
+    await expect(page.locator("#drop")).toBeEnabled();
+    await press("#drop");
+    await page.clock.runFor(16);
+    await page.clock.fastForward(1010);
+    await expect(page.locator("#jump")).toBeEnabled();
+  };
+  await drop();
+  await page.clock.fastForward(2925);
+  await page.keyboard.press("Space");
+  await press("#skip");
+  for (let i = 0; i < 50 && !(await page.locator("#advance").isVisible()); i++)
+    await page.clock.fastForward(32);
+  await expect(page.locator(".trial-title")).toContainText("500 pt");
+  await press("#advance");
+  await expect(page.locator(".stats")).toContainText("35 F");
+  await drop();
+  const number = page.locator("#floor"),
+    bar = page.locator(".floor-track");
+  let elapsed = 0;
+  for (const floor of [18, 17, 16, 15, 14, 13, 12, 10]) {
+    const ms = Math.round(
+      1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / 9.81),
+    );
+    await page.clock.fastForward(ms - elapsed);
+    elapsed = ms;
+    await expect(number).toHaveText(floor + " F");
+    if (floor <= 17 && floor >= 13) {
+      await expect(number).toBeHidden();
+      await expect(bar).toBeHidden();
+      await expect(page.locator("#jump")).toBeEnabled();
+      if (floor === 15)
+        await page.screenshot({ path: info.outputPath("power-cut.png") });
+    } else {
+      await expect(number).toBeVisible();
+      await expect(bar).toBeVisible();
+    }
+  }
+});

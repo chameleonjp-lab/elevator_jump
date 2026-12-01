@@ -1,6 +1,6 @@
 import { G, HZ, height } from "./clock";
-export const cabinAt = (floor: number, tick: number) =>
-  Math.max(0, height(floor) - (G * (tick / HZ) ** 2) / 2);
+export const cabinAt = (floor: number, tick: number, gravity = G) =>
+  Math.max(0, height(floor) - (gravity * (tick / HZ) ** 2) / 2);
 export const GEOMETRY = {
   width: 2.4,
   depth: 2,

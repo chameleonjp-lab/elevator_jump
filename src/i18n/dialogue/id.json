@@ -2,45 +2,45 @@
   "unhurt": [
     "Lho? Kok nggak ada yang sakit?",
     "Lantai dasar. Fiuh.",
-    "Ada yang lihat aku mendarat tadi?",
+    "Ada yang lihat¦ aku mendarat tadi?",
     "Kaki kanan, kaki kiri. Lengkap.",
-    "Baru kali ini senang sekali lihat lantai.",
+    "Baru kali ini senang sekali¦ lihat lantai.",
     "Nggak lecet. Cuma dasinya miring.",
     "Bagus. Dua kaki ini masih menurut.",
     "Sejak kapan aku menahan napas?",
-    "Hari ini pulang lewat tangga saja.",
+    "Hari ini pulang¦ lewat tangga saja.",
     "Sampai. Pasang muka biasa saja.",
-    "Jantungku kayaknya masih di lantai atas.",
+    "Jantungku kayaknya masih¦ di lantai atas.",
     "Jatuh sejauh itu, kok nggak lecet?"
   ],
   "mild": [
     "Aduh! Oh, cuma sedikit.",
     "Aku bisa tetap terseny… aduh.",
     "Sekarang baru terasa perih.",
-    "Padahal ingin bilang «nggak lecet sama sekali».",
+    "Padahal ingin bilang¦ «nggak lecet sama sekali».",
     "Agak perih. Yang penting sudah sampai.",
     "Kalau ketawa, agak nyeri.",
     "Cuma lecet. Syukurlah.",
     "Sakit, sih. Sedikit saja.",
-    "Suaraku pecah waktu bilang «aku baik-baik saja».",
+    "Suaraku pecah¦ waktu bilang «aku baik-baik saja».",
     "Besok pasti perih saat mandi."
   ],
   "moderate": [
-    "Ugh… tarik napas dulu sebelum berdiri.",
+    "Ugh… tarik napas dulu¦ sebelum berdiri.",
     "Yang tadi terasa sekali. Duduk dulu, ya.",
     "Aku baik-baik saja? Tunggu sebentar.",
     "Sampai. Kok suaraku pelan banget.",
     "Buang napas. Nah, begitu.",
-    "Cek dulu bagian mana yang terbentur.",
+    "Cek dulu bagian mana¦ yang terbentur.",
     "Sebentar. Rasanya lantai masih goyang.",
     "Hari ini jangan suruh aku lari."
   ],
   "severe": [
-    "Tolong biarkan aku di sini sebentar.",
+    "Tolong biarkan aku¦ di sini sebentar.",
     "Aku bisa jawab. Aku dengar.",
     "Buat berdiri saja perlu usaha.",
     "Nanti aku bergerak. Sekarang begini dulu.",
-    "Aku belum bisa bilang aku baik-baik saja.",
+    "Aku belum bisa bilang¦ aku baik-baik saja.",
     "Bicara saja berat."
   ],
   "critical": [
@@ -52,13 +52,13 @@
     "Maaf… suaraku pelan."
   ],
   "roof": [
-    "Barusan aku lihat lift dari atas.",
-    "Tiketku bukan buat menembus atap.",
+    "Barusan aku lihat lift¦ dari atas.",
+    "Tiketku bukan buat¦ menembus atap.",
     "Lubang di atas itu… ulahku, ya?",
     "Aku kembali. Siapa sangka lewat atas.",
-    "Jadi di atas juga ada jalan keluar.",
+    "Jadi di atas juga¦ ada jalan keluar.",
     "Begitu lewat atap, mendadak sunyi.",
-    "Bukan begitu maksudku waktu bilang «naik».",
+    "Bukan begitu maksudku¦ waktu bilang «naik».",
     "Kembali ke lantai. Cukup lihat ke atasnya."
   ],
   "allClear": [
@@ -76,7 +76,7 @@
     "Tunggu, aku belum lompat…!",
     "Aku baru mau bilang «sekarang»!",
     "Lompat, ayo lompat…!",
-    "Kakiku masih menempel di lantai…!",
+    "Kakiku masih menempel¦ di lantai…!",
     "Aku baru bilang «siap»?!",
     "Tunggu sebentar lagi…!",
     "Baru kedip, sudah lantai dasar?!"
@@ -85,39 +85,39 @@
     "Wah, masih jauh ke bawah!",
     "Bukan sekarang, tapi aku telanjur lompat!",
     "Lantainya belum juga datang?!",
-    "Kenapa malah sekarang nggak sabaran!",
+    "Kenapa malah sekarang¦ nggak sabaran!",
     "Mestinya tunggu sedikit lagi!",
     "Kecepetan! Kakiku jalan duluan!",
     "Angkanya masih turun…!",
-    "Andai aku bisa lompat sekali lagi!"
+    "Andai aku bisa lompat¦ sekali lagi!"
   ],
   "returnFall": [
     "Tunggu, aku jatuh lagi?!",
     "Atap sudah lewat. Sekarang lantainya…!",
     "Lantainya malah makin jauh!",
-    "Cepat sekali perjalanan pulangnya!",
-    "Terbang setinggi itu cuma buat ketemu lantai?!",
+    "Cepat sekali¦ perjalanan pulangnya!",
+    "Terbang setinggi itu¦ cuma buat ketemu lantai?!",
     "Waduh, lantainya mendekat lagi!"
   ],
   "weak": [
     "Lho, cuma setinggi ini?!",
     "Mestinya menolak lebih kuat…!",
     "Ayo, kaki, sedikit lagi!",
-    "Kok lantainya masih sedekat ini?!",
+    "Kok lantainya masih¦ sedekat ini?!",
     "Tolakanku kurang kuat!",
-    "Andai kakiku lebih kuat sedikit…!",
+    "Andai kakiku lebih kuat¦ sedikit…!",
     "Tolong, sedikit lebih tinggi!",
     "Sudah lompat, tapi kurang tenaga!"
   ],
   "strong": [
     "Terlalu kuat, terlalu kuat!",
     "Lho, masih naik juga?!",
-    "Bukan maksudku terbang setinggi ini!",
+    "Bukan maksudku¦ terbang setinggi ini!",
     "Kebanyakan tenaga kaki!",
     "Nggak perlu sekuat tenaga tadi!",
     "Sudah cukup tingginya!",
     "Harusnya menolak lebih pelan…!",
-    "Sekarang masih bisa dikurangi separuh?!"
+    "Sekarang masih bisa¦ dikurangi separuh?!"
   ],
   "impact": [
     "Waduh, tahan…!",

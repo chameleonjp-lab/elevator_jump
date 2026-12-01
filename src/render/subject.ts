@@ -230,7 +230,9 @@ export function createSubject(template: T.Object3D, index: number) {
     const phase = (name: string) =>
       lerp(Number(previous === name), Number(p.pose === name), blend);
     const grounded = supported(p.pose);
-    const air = lerp(Number(!supported(previous)), Number(!grounded), blend);
+    // Once support is measured, plant the soles on that frame. A blended
+    // airborne leg target otherwise leaves the shoes lifted after impact.
+    const air = grounded ? 0 : lerp(Number(!supported(previous)), 1, blend);
     const brace = phase("brace"),
       settle = phase("aching") + phase("relief");
     const pain = phase("aching"),

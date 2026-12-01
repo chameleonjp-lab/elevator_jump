@@ -1,9 +1,9 @@
+import { seededRandom } from "./random";
 import {
   effectiveRatio,
   generatePassengers,
   getReference,
   healthyInjury,
-  severity,
 } from "../physics/session";
 import type {
   Experiment,
@@ -15,7 +15,9 @@ import type {
   Trial,
 } from "./types";
 
-export const RULESET = "ej-2";
+export const RULESET = "ej-3";
+export const CLEAR_POINTS = 500;
+export const MAX_SCORE = CLEAR_POINTS * 9;
 export { physicsVersion as PHYSICS } from "../physics/calibration";
 export const MIN_FLOOR = 6;
 export const BASES = [6, 7, 8, 10, 20, 30, 50, 80, 100];
@@ -49,15 +51,6 @@ export const DEFAULT_EXPERIMENT: Experiment = {
 export function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
-function random(seed: number) {
-  let n = seed >>> 0;
-  return () => {
-    n = (n + 0x6d2b79f5) >>> 0;
-    let x = Math.imul(n ^ (n >>> 15), 1 | n);
-    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export function validExperiment(e: Experiment) {
   const between = (v: number, min: number, max: number) =>
     Number.isInteger(v) && v >= min && v <= max;
@@ -77,16 +70,31 @@ function experimentStage(e: Experiment, seed: number): Stage {
   };
 }
 export function makeStages(mode: "normal" | "hard", seed: number): Stage[] {
-  const next = random(seed);
+  const next = seededRandom(seed);
+  if (mode === "hard") {
+    let floor = 15;
+    return BASES.map((_, index) => {
+      if (index > 0) floor += 20 + Math.floor(next() * 6);
+      const hardOccupants = next() < 0.5 ? 2 : 3;
+      return {
+        index,
+        base: floor,
+        floor,
+        hardOccupants,
+        passengers: generatePassengers(
+          seed, index, hardOccupants, floor, hardOccupants,
+        ),
+      };
+    });
+  }
   return BASES.map((base, index) => {
     const low = Math.max(MIN_FLOOR, base - 3),
-      floor = low + Math.floor(next() * (base + 4 - low)),
-      count = mode === "hard" ? 2 + Math.floor(next() * 2) : 1;
+      floor = low + Math.floor(next() * (base + 4 - low));
     return {
       index,
       base,
       floor,
-      passengers: generatePassengers(seed, index, count, floor),
+      passengers: [],
     };
   });
 }
@@ -159,7 +167,7 @@ export function beginAttempt(r: Run, forceN: number): Trial {
     entry: [...r.entry],
     forceN,
     effectiveForceN: forceN * effectiveRatio(r.entry),
-    reference: getReference(stage.floor, r.entry),
+    reference: getReference(stage.floor, r.entry, stage.hardOccupants),
   };
   return r.active;
 }
@@ -172,7 +180,7 @@ export function totalScore(points: number, failures: number) {
   return Math.max(0, points - 500 * failures);
 }
 export function scoreTitle(n: number) {
-  return "title" + [2000, 4000, 6000, 8000, 9000].filter((b) => n >= b).length;
+  return "title" + [1000, 2000, 3000, 4000, MAX_SCORE].filter((b) => n >= b).length;
 }
 export function retire(r: Run) {
   if (r.endReason) return;
@@ -203,8 +211,7 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
     return true;
   }
   const diff = o.timingErrorTicks,
-    timingPoints = pointsForTiming(diff),
-    injuryPoints = [600, 500, 350, 200, 50][severity(o.newDamage)];
+    timingPoints = pointsForTiming(diff);
   const timingHint =
     diff === null
       ? "noInput"
@@ -219,13 +226,12 @@ export function applyOutcome(r: Run, key: Key, o: PhysicalOutcome): boolean {
             : "slightlyLate";
   const ratio = t.forceN / Math.max(1, t.reference.forceN);
   const forceHint = forceGuidance(ratio);
-  const score = o.alive ? timingPoints + injuryPoints : 0;
+  const score = o.alive ? CLEAR_POINTS : 0;
   r.history.push({
     trial: t,
     outcome: o,
     score,
     timingPoints,
-    injuryPoints,
     timingHint,
     forceHint,
   });

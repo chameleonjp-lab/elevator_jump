@@ -1,9 +1,11 @@
+import { localVoice, speakLine } from "../audio/spoken-line";
 import type { Language } from "../i18n";
 
 export function createResultSpeech(button: HTMLButtonElement) {
   const synth = window.speechSynthesis;
   let language: Language = "ja";
   let volume = 0;
+  let spoken = "";
   let voice: SpeechSynthesisVoice | undefined;
   let pending = false;
 
@@ -11,32 +13,12 @@ export function createResultSpeech(button: HTMLButtonElement) {
     if (!voice || button.hidden || document.hidden || !volume) return;
     pending = false;
     synth.cancel();
-    const line = new SpeechSynthesisUtterance(button.textContent ?? "");
-    line.voice = voice;
-    line.lang = voice.lang;
-    line.volume = volume;
-    synth.speak(line);
+    speakLine(spoken, voice, volume);
   }
 
   function refresh() {
     if (button.hidden) return;
-    const wanted = new Intl.Locale(language).maximize();
-    const voices = synth?.getVoices().filter((v) => v.localService) ?? [];
-    voice =
-      voices.find((v) => v.lang === language) ??
-      voices.find((v) => {
-        try {
-          const locale = new Intl.Locale(
-            v.lang.replaceAll("_", "-"),
-          ).maximize();
-          return (
-            locale.language === wanted.language &&
-            locale.script === wanted.script
-          );
-        } catch {
-          return false;
-        }
-      });
+    voice = localVoice(language);
     button.disabled = !voice || !volume;
     if (pending && !button.disabled) speak();
   }
@@ -57,7 +39,7 @@ export function createResultSpeech(button: HTMLButtonElement) {
       level: number,
       autoplay: boolean,
     ) {
-      button.textContent = text;
+      spoken = text;
       button.dataset.caption = caption;
       button.setAttribute(
         "aria-label",

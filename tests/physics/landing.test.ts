@@ -64,3 +64,39 @@ it("latches the long-flight state at 20 m from the exterior of the roof", () => 
     if (far) expect(returned).toBe(true);
   }
 });
+
+it("absorbs a two-metre roof overshoot on the feet and stands after a moderate injury", () => {
+  const s = createSimulation({
+    floor: 6,
+    forceN: 14800,
+    injury: healthyInjury(),
+    passengers: [],
+  });
+  let peak = -Infinity,
+    deepest = 0;
+  const events = new Set<string>();
+  while (!s.closed) {
+    if (s.tick === 203) s.jump();
+    s.step();
+    const f = s.frame(),
+      rider = f.people[0];
+    peak = Math.max(peak, rider.y - f.cabinY - 2.45);
+    if (rider.returnAge < 120 && rider.y === 0)
+      deepest = Math.max(deepest, rider.knee);
+    f.events.forEach((e) => events.add(e));
+  }
+  const end = s.frame().people[0];
+  expect(peak).toBeCloseTo(2, 1);
+  expect(s.outcome?.alive).toBe(true);
+  expect(s.outcome!.newDamage).toBeGreaterThanOrEqual(15);
+  expect(s.outcome!.newDamage).toBeLessThan(45);
+  expect(
+    [...events].filter((e) =>
+      ["kneeContact", "elbowContact", "palmContact"].includes(e),
+    ),
+  ).toEqual([]);
+  expect(deepest).toBeGreaterThan(0.85);
+  expect(end.knee).toBeLessThan(0.2);
+  expect(Math.abs(end.tilt)).toBeLessThan(0.06);
+  expect(end.pose).toBe("aching");
+});

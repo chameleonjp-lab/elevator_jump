@@ -1,6 +1,7 @@
 import "./ui/styles.css";
+import { normalPower, planCabinPower, readCabinPower } from "./game/cabin-power";
 import { timingGuide } from "./ui/timing-guide";
-import { HZ } from "./physics/clock";
+import { HZ, fallSpeedFactor } from "./physics/clock";
 import { adjustmentKg, forceKg, forceNewtons, maxForceKg } from "./ui/force";
 import { createScene } from "./render/scene";
 import {
@@ -8,8 +9,10 @@ import {
   effectiveRatio,
   getReference,
   totalSeverity,
+  severity,
 } from "./physics/session";
 import {
+  CLEAR_POINTS,
   createRun,
   beginAttempt,
   applyOutcome,
@@ -22,7 +25,7 @@ import {
   STATES,
   validExperiment,
 } from "./game/run";
-import type { Run, Mode, Experiment, Stage, RecordRow } from "./game/types";
+import type { Run, Mode, Experiment, Stage } from "./game/types";
 import { GameAudio } from "./audio/events";
 import { Recording, type Simulation, type Frame } from "./replay/record";
 import { locales, chooseLanguage, translate } from "./i18n";
@@ -35,6 +38,18 @@ import {
   retryPending,
 } from "./integration/lab";
 import { createDialoguePicker, dialogueGroup } from "./game/result-dialogue";
+import {
+  createFallPicker,
+  loadFallCatalog,
+  type FallCatalog,
+} from "./game/fall-dialogue";
+import {
+  fallShapes,
+  resultShapes,
+  paintBalloon,
+  spokenText,
+} from "./ui/speech-balloon";
+import { localVoice, speakLine } from "./audio/spoken-line";
 import { createResultSpeech } from "./ui/result-speech";
 import { imageCard, shareText } from "./integration/share";
 import { button, esc, fact, damageView, affectedParts } from "./ui/template";
@@ -52,6 +67,25 @@ const resultSpeech = createResultSpeech(
   document.querySelector<HTMLButtonElement>("#resultSpeech")!,
 );
 let resultLine = "";
+let resultGroup: keyof typeof resultShapes = "unhurt";
+const pickFall = createFallPicker();
+let fallCatalog: FallCatalog | undefined;
+let fallSpoken = false;
+function prepareFallCatalog() {
+  const lang = settings.lang;
+  fallCatalog = undefined;
+  void loadFallCatalog(lang)
+    .then((lines) => {
+      if (settings.lang === lang) fallCatalog = lines;
+    })
+    .catch(() => {}); // The fixed, translated fall cue remains available offline.
+}
+prepareFallCatalog();
+function stopFallVoice() {
+  if (fallSpoken) window.speechSynthesis?.cancel();
+  fallSpoken = false;
+}
+
 const t = (key: string) => translate(settings.lang, key);
 const btn = (id: string, key: string, style?: string, disabled = false) =>
   button(id, t(key), style, disabled);
@@ -95,6 +129,7 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   const f = s?.floor ?? 30,
     sim = createSimulation({
       floor: f,
+      hardOccupants: s?.hardOccupants,
       injury,
       forceN: 0,
       passengers: s?.passengers ?? [],
@@ -105,10 +140,26 @@ function preview(s?: Stage, injury = Array<number>(18).fill(0)): Frame {
   return frame;
 }
 shown = preview();
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function shownPower() {
+  return readCabinPower(
+    recording.power, shown.tick, shown.floor, reducedMotion.matches,
+  );
+}
 function draw() {
   const flying =
     screen === "replay" || (screen === "live" && introSeconds <= 0);
-  if (scene) scene.draw(shown, settings.quality, camera, flying);
+  const impactAge = (shown.tick - shown.stopTick) / HZ;
+  if (flying && !reducedMotion.matches && impactAge >= 0 && impactAge < 0.45) {
+    const strength = (1 - impactAge / 0.45) ** 2;
+    const x = 5 * strength * Math.sin(impactAge * 66);
+    const y = 11 * strength * Math.cos(impactAge * 54);
+    app.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  } else if (app.style.transform) {
+    app.style.removeProperty("transform");
+  }
+  if (scene)
+    scene.draw(shown, settings.quality, camera, flying, flying ? shownPower() : normalPower);
   if (screen === "replay") updateFlightDisplay();
 }
 function close() {
@@ -132,12 +183,14 @@ function dialog(title: string, content: string) {
 }
 function navigate(next: Screen) {
   if (screen === "attempt") resultSpeech.hide();
+  if (screen === "live") stopFallVoice();
   close();
   if (next !== "prepare" && next !== "live") {
     guide?.dispose();
     guide = undefined;
   }
   screen = next;
+  app.style.removeProperty("transform");
   activePointer = null;
   window.scrollTo(0, 0);
   app.className =
@@ -413,17 +466,52 @@ function updateFlightDisplay() {
   if (!speech || !altitude) return;
   const intro = screen === "live" && introSeconds > 0;
   const age = shown.jumpTick === null ? Infinity : shown.tick - shown.jumpTick;
+  const selected = recording.fallLine;
+  const falling = shown.jumpTick === null && shown.cabinY > 0;
   const line = intro
     ? "stoppedLine"
     : age < HZ
       ? "jumpLine"
-      : shown.jumpTick === null && shown.tick < 5 * HZ && shown.cabinY > 0
-        ? "fallLine"
-        : "";
+      : !falling
+        ? ""
+        : shown.tick < 0.7 * HZ
+          ? "fallLine"
+          : selected && fallCatalog
+            ? "fallRemark"
+            : shown.tick < 5 * HZ
+              ? "fallLine"
+              : "";
   if (speech.dataset.line !== line) {
+    if (screen === "live") stopFallVoice();
     speech.dataset.line = line;
-    speech.textContent = line ? t(line) : "";
     speech.hidden = !line;
+    if (line === "fallRemark" && selected && fallCatalog) {
+      const phrase = fallCatalog[selected.mood][selected.index];
+      paintBalloon(speech, phrase, fallShapes[selected.mood]);
+      if (
+        screen === "live" &&
+        settings.sound &&
+        settings.volume &&
+        !paused &&
+        !document.hidden
+      ) {
+        const voice = localVoice(settings.lang);
+        if (voice) {
+          speakLine(spokenText(phrase), voice, settings.volume);
+          fallSpoken = true;
+        }
+      }
+    } else if (line) {
+      paintBalloon(
+        speech,
+        t(line),
+        line === "fallLine"
+          ? "burst"
+          : line === "jumpLine"
+            ? "angular"
+            : "wavering",
+      );
+    }
   }
   const hero = shown.people[0];
   altitude.hidden = !hero.outside;
@@ -523,6 +611,9 @@ function render() {
       '</div><div class="stats">' +
       fact(t("entryFloor"), stage.floor + " F") +
       fact(t("occupants"), stage.passengers.length + 1) +
+      (stage.hardOccupants
+        ? fact(t("fallSpeed"), "×" + fallSpeedFactor(stage.hardOccupants).toLocaleString(settings.lang))
+        : "") +
       fact(
         r.mode === "experiment" ? t("attempts") : t("chances"),
         r.mode === "experiment" ? "∞" : 3 - r.failures,
@@ -566,7 +657,7 @@ function render() {
       '" step="0.01" value="' +
       forceKg(settings.force) +
       '"><div class="delta">' +
-      [-500, -10, 10, 500]
+      [-300, -10, 10, 300]
         .map(
           (n) =>
             '<button data-delta="' +
@@ -680,7 +771,10 @@ function render() {
       row.score +
       ' pt</span></div><div class="stats">' +
       fact(t("timing"), grade) +
-      fact(t("newInjury"), t(o.alive ? STATES[severityFor(row)] : "dead")) +
+      fact(
+        t("newInjury"),
+        t(o.alive ? STATES[severity(o.newDamage)] : "dead"),
+      ) +
       fact(t("force"), formatForce(row.trial.forceN)) +
       fact(t("effective"), formatForce(row.trial.effectiveForceN)) +
       "</div>" +
@@ -770,9 +864,6 @@ function render() {
     if (!exp) updateRankPreview(r.mode === "hard" ? "hard" : "normal");
   }
 }
-function severityFor(row: RecordRow) {
-  return [600, 500, 350, 200, 50].indexOf(row.injuryPoints);
-}
 function updateEffective() {
   const field = get<HTMLInputElement>("force");
   if (!field || !run) return;
@@ -792,6 +883,7 @@ function start() {
   if (!scene || busy) return;
   audio.unlock();
   audio.play("start");
+  if (!fallCatalog) prepareFallCatalog();
   run = createRun(mode, settings.name, randomSeed(), experiment);
   receipt = "";
   void recordRunStart(run).catch(() => {});
@@ -808,6 +900,7 @@ function prepare() {
   guide?.dispose();
   guide = timingGuide({
     floor: stage.floor,
+    hardOccupants: stage.hardOccupants,
     passengers: stage.passengers,
     injury: run!.entry,
   });
@@ -833,13 +926,14 @@ function drop() {
   const trial = beginAttempt(run, force);
   simulation = createSimulation({
     floor: trial.stage.floor,
+    hardOccupants: trial.stage.hardOccupants,
     passengers: trial.stage.passengers,
     forceN: force,
     preparationTicks: 60,
     motionOffset: Math.floor(preparationTick) + HZ,
     injury: trial.entry,
   });
-  recording = new Recording();
+  recording = new Recording(planCabinPower(run.seed, trial.stage), pickFall());
   recording.sample(simulation);
   shown = simulation.frame();
   debt = 0;
@@ -883,7 +977,10 @@ function updateHud() {
           : "inFlight",
   );
   get("phase")!.hidden = introSeconds > 0;
-  get("floor")!.textContent = shown.floor + " F";
+  const floor = get("floor")!;
+  floor.parentElement!.classList.toggle("power-cut", !shownPower().floorVisible);
+  floor.textContent = shown.floor + " F";
+  floor.parentElement!.dataset.floor = String(shown.floor);
   const between = shown.cabinY / 3 - Math.max(0, shown.floor - 2);
   get("floorBand")!.style.transform =
     "scaleX(" + Math.max(0, Math.min(1, between)) + ")";
@@ -910,6 +1007,7 @@ function skipToResult() {
     return;
   audio.play("skip");
   skipping = true;
+  app.style.removeProperty("transform");
   updateHud();
 }
 function step() {
@@ -947,10 +1045,8 @@ function step() {
       summary();
       return;
     }
-    resultLine = pickDialogue(
-      dialogueGroup(currentRow()!, r.endReason === "allClear"),
-      settings.lang,
-    );
+    resultGroup = dialogueGroup(currentRow()!, r.endReason === "allClear");
+    resultLine = pickDialogue(resultGroup, settings.lang);
     navigate("attempt");
     showResultLine(true);
     return;
@@ -958,8 +1054,9 @@ function step() {
 }
 
 function showResultLine(autoplay: boolean) {
+  paintBalloon(get("resultSpeech")!, resultLine, resultShapes[resultGroup]);
   resultSpeech.show(
-    resultLine,
+    spokenText(resultLine),
     currentRow()?.outcome.alive ? "" : t("beforeImpact"),
     settings.lang,
     settings.sound ? settings.volume : 0,
@@ -1069,6 +1166,7 @@ function pauseGame() {
   }
   if (screen !== "live" || paused) return;
   paused = true;
+  stopFallVoice();
   activePointer = null;
   audio.stop();
   audio.play("pause");
@@ -1095,6 +1193,7 @@ function askRetire() {
   }
   if (screen === "live") {
     paused = true;
+    stopFallVoice();
     audio.stop();
     activePointer = null;
   }
@@ -1117,7 +1216,7 @@ function picture() {
       ? run.mode === "experiment"
         ? t("attempts") + " " + run.history.length
         : t("score") + " " + run.score
-      : shown.floor + " F",
+      : shownPower().floorVisible ? shown.floor + " F" : "",
   );
   if (content)
     dialog(
@@ -1204,6 +1303,7 @@ document.addEventListener("click", (e) => {
   }
   if (el.dataset.lang) {
     settings.lang = chooseLanguage(el.dataset.lang, []);
+    prepareFallCatalog();
     save();
     close();
     render();
@@ -1230,6 +1330,11 @@ document.addEventListener("click", (e) => {
           esc(t("instructions")) +
           " " +
           esc(t("pinkGuide")) +
+          "</p><p>" +
+          esc(t("survived")) +
+          " +" +
+          CLEAR_POINTS +
+          " pt" +
           '</p><p class="note">' +
           esc(t("fiction")) +
           "</p>",
