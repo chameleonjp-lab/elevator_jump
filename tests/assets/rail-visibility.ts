@@ -116,6 +116,7 @@ export async function measureRailVisibility() {
               },
               0,
               t,
+              count,
             );
           });
           fitRiderPoses(

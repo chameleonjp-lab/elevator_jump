@@ -180,7 +180,7 @@ export async function createScene(canvas:HTMLCanvasElement){
     subjects.forEach((standard,i)=>{
       const s=i===0 && quality==='low'?lowHero:standard
       const p=frame.people[i];s.root.visible=!!p;shadows[i].visible=!!p;wallShadows[i].visible=!!p
-      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick);active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
+      if(p){s.draw(p,frame.cabinY,frame.motionTick??frame.tick,frame.people.length);active.push({hull:s.hull,gripping:p.grippingRail ?? p.pose==='brace'});const rise=Math.max(0,p.y-frame.cabinY)
         wallShadows[i].position.set(p.x+.075,.91+rise,-.965);shadows[i].position.set(p.x,.009,p.z);shadows[i].material.opacity=Math.max(0,.78-rise*.55)}
     })
     const depthBefore = active.map(({hull})=>hull.root.position.z)
