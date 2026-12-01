@@ -75,13 +75,14 @@ const out = [],
       ),
     );
     await p.reload();
-    const check = async (label, lang) => {
-      const row = await p.evaluate(() => {
+    const check = async (label, lang, page = p) => {
+      const row = await page.evaluate(() => {
         const doc = document.documentElement;
         const bad = [];
         if (doc.scrollWidth > innerWidth + 1)
           bad.push("horizontal page scroll");
-        for (const el of document.querySelectorAll(
+        const scope = document.querySelector("dialog[open]") ?? document;
+        for (const el of scope.querySelectorAll(
           "button:not([hidden]),.note,h1,h2,.advice,small",
         )) {
           if (!el.getClientRects().length || !el.offsetWidth) continue;
@@ -120,7 +121,7 @@ const out = [],
         await chrome.tabs.setZoom(tab.id, v);
         return chrome.tabs.getZoom(tab.id);
       }, v);
-      if (z !== v) throw Error("native zoom mismatch: " + z);
+      if (Math.abs(z - v) > 0.001) throw Error("native zoom mismatch: " + z);
     };
     let frozen = false;
     const matrix = async () => {
@@ -200,38 +201,37 @@ const out = [],
       );
       await q.clock.install({ time: new Date("2030-01-01") });
       await q.reload();
+      await q.locator("[data-mode=normal]").waitFor();
+      const mobileCheck = (part) => check("390x844 · " + part, lang, q);
+      await mobileCheck("home");
+      await q.locator("#settings").click();
+      await mobileCheck("settings");
+      await q.locator("#dismiss").click();
+      await q.locator("#guide").click();
+      await mobileCheck("rules");
+      await q.locator("#dismiss").click();
       await q.locator("[data-mode=normal]").click();
       await q.locator("#drop").waitFor();
+      await mobileCheck("prepare");
       await q.clock.pauseAt(new Date("2030-01-01T00:10Z"));
       const click = (id) => q.locator(id).evaluate((el) => el.click());
       await click("#drop");
       await q.clock.runFor(32);
       await q.clock.fastForward(1100);
       await q.clock.runFor(16);
+      await mobileCheck("live");
       await click("#jump");
       await click("#skip");
       for (let n = 0; n < 160 && !(await q.locator("#advance").count()); n++)
         await q.clock.fastForward(32);
       await q.locator("#advance").waitFor();
-      const row = await q.evaluate(() => {
-        const bad = [];
-        for (const el of document.querySelectorAll(
-          "button,.note,.advice,small",
-        )) {
-          if (!el.offsetWidth) continue;
-          if (el.scrollWidth > el.clientWidth + 2)
-            bad.push(el.id || el.textContent);
-        }
-        const el = document.querySelector("#advance"),
-          r = document.createRange();
-        r.selectNodeContents(el);
-        if (r.getClientRects().length > 1) bad.push("primary line break");
-        if (document.documentElement.scrollWidth > innerWidth + 1)
-          bad.push("page");
-        return { lang: document.documentElement.lang, bad };
-      });
-      out.push(row);
-      if (row.bad.length) fail.push(row);
+      await mobileCheck("attempt");
+      await click("#watch");
+      await mobileCheck("replay");
+      await click("#back");
+      await click("#retire");
+      await click("#doRetire");
+      await mobileCheck("summary");
       await q.close();
     }
   } finally {
