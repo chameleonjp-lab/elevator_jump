@@ -995,9 +995,10 @@ body:has(.gameplay, .playback) { overflow: hidden; }
 .advice-gauge i { position:relative; grid-column:1/-1; height:5px; margin:3px 6px 7px; border-radius:4px; background:linear-gradient(90deg,#8b7569,#e0efb2 50%,#8b7569); }
 .advice-gauge b { position:absolute; color:#fff; top:50%; transform:translate(-50%,-50%); text-shadow:0 0 3px #101810; }
 .timeline { width:100%; }
-.markers { position:relative; height:42px; }
-.markers button { position:absolute; left:clamp(0%,calc(var(--point) - 2.3em),calc(100% - 4.6em)); min-height:0!important; width:4.6em; font-size:.78em; padding:0!important; }
-.markers button:nth-child(2) { bottom:0; }
+.markers { position:relative; height:54px; }
+.markers button { position:absolute; top:0; left:var(--point); transform:translateX(calc(0% - var(--point))); min-height:24px!important; width:max-content; max-width:100%; white-space:nowrap; font-size:.78em; padding:0 .4em!important; }
+.markers button::after { content:""; position:absolute; top:100%; left:var(--point); height:3px; border-left:1px solid currentColor; }
+.markers button:nth-child(2) { top:27px; }
 .speeds { display:flex; gap:2px; }
 .speeds button { flex:1; min-width:0; }
 .speeds [aria-pressed=true] { border-color:var(--acid); color:var(--acid); }
@@ -1061,3 +1062,13 @@ body:has(.gameplay, .playback) { overflow: hidden; }
   dialog:has(#quality) .section-title { grid-column:1/-1; }
 }
 body:has(#app[data-screen]) { height:100dvh; overflow:hidden; }
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  #app :is(.kicker,.hud-hint,.result-notes dt), #modal :is(.note,small) { font-size:max(14px,.875rem); }
+  #modal :is(label,p,summary,button) { font-size:max(16px,1rem); }
+}
+
+@media (min-width:1024px) and (orientation:landscape) and (hover:hover) and (pointer:fine) {
+  #app .advice-gauge { font-size:max(14px,.875rem); }
+  #app .advice dd { font-size:max(16px,1rem); }
+}
