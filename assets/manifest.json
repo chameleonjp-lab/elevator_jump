@@ -25,6 +25,7 @@
       "path": "public/models/subject.glb",
       "sources": [
         "assets/build-models.py",
+        "assets/tailored_jacket.py",
         "assets/source"
       ],
       "author": "MakeHuman core asset authors and Elevator Jump project",
@@ -34,6 +35,7 @@
       "path": "public/models/subject-low.glb",
       "sources": [
         "assets/build-models.py",
+        "assets/tailored_jacket.py",
         "assets/source"
       ],
       "author": "MakeHuman core asset authors and Elevator Jump project",

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
-import { MathUtils, Vector3 } from "three";
+import { MathUtils, SkinnedMesh, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createSubject } from "../../src/render/subject";
 
@@ -32,6 +32,57 @@ async function loadGeometry(name: string) {
     )
   ).scene;
 }
+
+it.each(["subject", "subject-low"])(
+  "keeps the jacket underarms from stretching into spikes on %s",
+  async (name) => {
+    const rider = createSubject(await loadGeometry(name), 0);
+    try {
+      const wool = rider.root.getObjectsByProperty("isSkinnedMesh", true).find(
+        (mesh) => mesh instanceof SkinnedMesh && mesh.material.name === "Suit wool",
+      ) as SkinnedMesh;
+      const position = wool.geometry.getAttribute("position");
+      const triangles = wool.geometry.index!;
+      const rest = Array.from({ length: position.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(position, i));
+      const edges: { a: number; b: number; length: number }[] = [];
+      for (let t = 0; t < triangles.count; t += 3) {
+        for (let j = 0; j < 3; j++) {
+          const a = triangles.getX(t + j), b = triangles.getX(t + (j + 1) % 3);
+          const mid = rest[a].clone().lerp(rest[b], .5);
+          if (Math.abs(mid.x) >= .115 && Math.abs(mid.x) <= .31 && mid.y >= 1.20 && mid.y <= 1.47)
+            edges.push({ a, b, length: rest[a].distanceTo(rest[b]) });
+        }
+      }
+      expect(edges.length).toBeGreaterThan(0);
+
+      function checkSleeves() {
+        rider.root.updateMatrixWorld(true);
+        const posed = rest.map((_, i) => wool.getVertexPosition(i, new Vector3()));
+        const maxStretch = edges.reduce((max, { a, b, length }) =>
+          Math.max(max, posed[a].distanceTo(posed[b]) - length), 0);
+        // In the old suit a single edge gained 9–20 cm, pulling a triangle out of the armpit.
+        expect(maxStretch).toBeLessThan(.060);
+      }
+
+      const base = { x: 0, y: 0, z: -.42, tilt: 0, heightM: 1.75, knee: .08, arm: .16 };
+      for (const frame of [
+        { ...base, pose: "stand" }, { ...base, pose: "brace", grippingRail: true },
+        { ...base, pose: "jump", launchAge: 17 },
+        { ...base, pose: "fall", y: 15, trackingFlight: true, longFlight: true, relativeSpeed: -30 },
+      ]) {
+        rider.draw(frame, 0, 30);
+        checkSleeves();
+      }
+      for (const time of [.25, 4.25, 8.25, 12.25, 12.75]) {
+        rider.dance(time);
+        checkSleeves();
+      }
+    } finally {
+      rider.dispose();
+    }
+  },
+);
 
 it.each(["subject", "subject-low"])(
   "keeps healthy hinges on their side of the bend plane and reproduces local injury on %s",
