@@ -1,7 +1,6 @@
 {
   "title": "Elevator Jump",
   "tagline": "You're in a falling elevator. You can jump only once.",
-  "homeDance": "Dance",
   "name": "Player name",
   "optionalName": "Name (optional)",
   "publicNote": "Enter a name to publish your results.",

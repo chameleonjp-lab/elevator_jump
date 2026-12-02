@@ -206,24 +206,6 @@ const sidePanelLayout = window.matchMedia(
 );
 let replayOrigin: "attempt" | "summary" = "attempt";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-function homeDancePlaying() {
-  return settings.homeDance ?? !reducedMotion.matches;
-}
-function updateHomeDanceButton() {
-  const control = get<HTMLButtonElement>("homeDance");
-  if (!control) return;
-  const playing = homeDancePlaying();
-  control.textContent = (playing ? "Ⅱ " : "▶ ") + t("homeDance");
-  control.setAttribute("aria-label", t("homeDance"));
-  control.setAttribute("aria-pressed", String(playing));
-}
-reducedMotion.addEventListener("change", () => {
-  if (screen !== "home") return;
-  if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
-  lastTime = performance.now();
-  updateHomeDanceButton();
-  draw();
-});
 function shownPower() {
   return readCabinPower(
     recording.power,
@@ -233,7 +215,7 @@ function shownPower() {
   );
 }
 const homeFrame = preview();
-let danceSeconds = .24, drawnDanceSeconds = .24, lastDanceFrame = 0;
+let danceSeconds = .24, lastDanceFrame = 0;
 function draw() {
   if (screen === "home") {
     if (scene) {
@@ -248,7 +230,6 @@ function draw() {
         bottom: wide ? bounds.height - 12 : controls.top - bounds.top - 12,
       } : undefined;
       scene.draw(homeFrame, settings.quality, 0, false, normalPower, 0, false, false, danceSeconds, homeArea);
-      drawnDanceSeconds = danceSeconds;
       app.dataset.sceneReady = "true";
     } else delete app.dataset.sceneReady;
     return;
@@ -687,7 +668,7 @@ function render() {
       `<aside id="shortcuts">${keys[screen]!.map(([key, label]) => `<span><kbd>${key}</kbd> ${esc(t(label))}</span>`).join("")}</aside>`,
     );
   if (screen === "home") {
-    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language", "🌏language")}${button("homeDance", t("homeDance"), "ghost")}${button("settings", "⚙ " + t("settings"), "ghost")}</nav>
+    ui.innerHTML = `<section class="home sheet"><nav class="home-nav">${button("language", "🌏language")}${button("settings", "⚙ " + t("settings"), "ghost")}</nav>
       <div class="home-content"><header><h1>${esc(t("title"))}</h1><p class="sub">${esc(t("tagline"))}</p></header>
       ${
         pendingStart
@@ -706,7 +687,6 @@ function render() {
         ${shareActions()}`
       }
       ${loadError ? `<p role="alert">${esc(t("renderError"))}</p>${btn("recover", "reload")}` : ""}</div></section>`;
-    updateHomeDanceButton();
     draw();
     return;
   }
@@ -1333,7 +1313,7 @@ function tick(now: number) {
   audio.updateMusic(silence ? null : quiet ? "game" : "menu");
   if (!document.hidden && !paused) {
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
-    if (screen === "home" && scene && !modal.open && homeDancePlaying()) {
+    if (screen === "home" && scene && !modal.open) {
       danceSeconds += Math.min(dt, .1);
       if (now - lastDanceFrame >= 1000 / 24) {
         lastDanceFrame = now;
@@ -1607,14 +1587,6 @@ document.addEventListener("click", (e) => {
     return;
   }
   switch (el.id) {
-    case "homeDance":
-      settings.homeDance = !homeDancePlaying();
-      if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
-      save();
-      lastTime = performance.now();
-      updateHomeDanceButton();
-      draw();
-      break;
     case "postToX": {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
