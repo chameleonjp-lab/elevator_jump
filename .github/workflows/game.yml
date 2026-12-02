@@ -14,6 +14,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      browser_image: ${{ steps.playwright.outputs.image }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,6 +23,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Select the browser image matching the installed Playwright version
+        id: playwright
+        run: node -p '"image=mcr.microsoft.com/playwright:v" + require("playwright/package.json").version + "-noble"' >> "$GITHUB_OUTPUT"
       - name: Read the configured public URL
         id: pages
         if: github.event_name == 'push'
@@ -35,6 +40,13 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 5
+      # Prepare the Pages artifact before the verification jobs. Listing it
+      # immediately after upload can miss a successfully finalized artifact.
+      - name: Prepare the game for Pages
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
 
   checks:
     name: Types, game rules, physics and assets
@@ -52,14 +64,21 @@ jobs:
       - run: npm run test:assets
 
   browser:
-    name: ${{ matrix.engine }} / ${{ matrix.suite }}
+    name: ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.build.outputs.browser_image }}
+      options: --shm-size=1g
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit]
-        suite: [controls, repeated-play]
+        include:
+          - { name: chromium-1, engine: chromium, shard: 1/2 }
+          - { name: chromium-2, engine: chromium, shard: 2/2 }
+          - { name: webkit, engine: webkit, shard: 1/1 }
+          - { name: desktop-layout }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,32 +90,27 @@ jobs:
         with:
           name: elevator-jump-game
           path: dist/
-      - run: npx playwright install --with-deps "${{ matrix.engine }}"
-      - name: Test the assigned browser and scenarios
+      - name: Test the assigned browser scenarios
+        if: matrix.shard
         env:
           ENGINE: ${{ matrix.engine }}
-          SUITE: ${{ matrix.suite }}
-        run: |
-          if [[ "$SUITE" == "repeated-play" ]]; then
-            npm run test:e2e -- --project="$ENGINE" --grep '@repeated-play'
-          else
-            npm run test:e2e -- --project="$ENGINE" --grep-invert '@repeated-play'
-          fi
+          SHARD: ${{ matrix.shard }}
+        run: npm run test:e2e -- --project="$ENGINE" --shard="$SHARD"
       - name: Check desktop zoom and all result languages
-        if: matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        if: matrix.name == 'desktop-layout'
         run: node tests/assets/ui-layout.mjs
       - name: Keep measured layout results
-        if: always() && matrix.engine == 'chromium' && matrix.suite == 'repeated-play'
+        if: always() && matrix.name == 'desktop-layout'
         uses: actions/upload-artifact@v4
         with:
           name: desktop-language-layout
           path: test-results/desktop-locales.json
           if-no-files-found: ignore
-      - name: Keep traces from this browser and suite
-        if: failure()
+      - name: Keep traces from the failed browser tests
+        if: failure() && matrix.shard
         uses: actions/upload-artifact@v4
         with:
-          name: browser-traces-${{ matrix.engine }}-${{ matrix.suite }}
+          name: browser-traces-${{ matrix.name }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 5
@@ -126,21 +140,18 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: elevator-jump-game
-          path: dist/
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/
       - name: Deploy verified game
         id: deployment
         uses: actions/deploy-pages@v4
 
   verify-public:
     name: Verify the deployed files and start practice
-    needs: deploy
+    needs: [build, deploy]
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ${{ needs.build.outputs.browser_image }}
+      options: --shm-size=1g
     permissions:
       contents: read
     steps:
@@ -188,7 +199,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
       - name: Open the deployed game and start practice in WebKit
         env:
           PAGES_SMOKE_URL: ${{ needs.deploy.outputs.page_url }}
