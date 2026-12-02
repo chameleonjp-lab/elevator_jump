@@ -96,7 +96,7 @@ for (const viewport of [
 
       // On short screens the replay controls are reached by scrolling the result panel.
       const replay = page.locator("#watch");
-      await replay.scrollIntoViewIfNeeded();
+      await replay.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
       await expect(replay).toBeInViewport({ ratio: 1 });
       await visibleShare(page);
       const replayBox = (await replay.boundingBox())!;
