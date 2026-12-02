@@ -496,12 +496,15 @@ function rankingStatus(status: string) {
           : "rejected",
   );
 }
+let rankPreviewRequest: symbol;
 function updateRankPreview(mode: "hard" | "normal") {
   const target = get("rankPreview");
   if (!target) return;
+  const request = Symbol();
+  rankPreviewRequest = request;
   void fetchTop30(mode)
     .then((value) => {
-      if (!target.isConnected) return;
+      if (!target.isConnected || rankPreviewRequest !== request) return;
       const first = value.entries[0];
       target.textContent =
         value.status === "accepted" && first
@@ -509,7 +512,7 @@ function updateRankPreview(mode: "hard" | "normal") {
           : rankingStatus(value.status);
     })
     .catch(() => {
-      if (target.isConnected) target.textContent = t("pending");
+      if (target.isConnected && rankPreviewRequest === request) target.textContent = t("pending");
     });
 }
 function rankPanel(mode: "hard" | "normal", full: boolean) {
@@ -1058,7 +1061,7 @@ function start() {
   pendingPink = false;
   pendingFloors = false;
   receipt = "";
-  void recordRunStart(run).catch(() => {});
+  if (!practice) void recordRunStart(run).catch(() => {});
   prepare();
   if (practice) {
     const ref = getReference(currentStage().floor, run.entry, 1);
@@ -1303,6 +1306,7 @@ function saveFinishedRun(r: Run) {
             : t(res.status === "pending_retry" ? "pending" : res.status);
         const el = get("receipt");
         if (el) el.textContent = receipt;
+        if (res.status === "accepted") updateRankPreview(r.mode === "hard" ? "hard" : "normal");
       })
       .catch(() => {});
 }
@@ -1815,8 +1819,9 @@ document.addEventListener("click", (e) => {
       }
       break;
     case "advance":
-      if (practice) {
+      if (practice && run) {
         practice = undefined;
+        void recordRunStart(run).catch(() => {});
         guided = false;
         prepare();
         break;

@@ -46,50 +46,26 @@ const outcomes = {
   retired: "retire",
 } as const;
 
-function httpsUrl(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  try {
-    return new URL(value).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
+const projectUrl = "https://mlpnjgezrnhdxsxolyzj.supabase.co";
+const rankingPage = "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html";
 
 function configuration(mode: RankedMode) {
-  const key = import.meta.env.VITE_LAB_PUBLISHABLE_KEY;
-  const modes = manifest.ranking_entries as readonly {
-    mode_id: string;
-    client_version?: string;
-    game_slug: string | null;
-    detail_url: string | null;
-  }[];
-  const row = modes.find((entry) => entry.mode_id === mode);
-  const finishRpc: string | null = manifest.submission.rpc;
-  const normal = modes.find((entry) => entry.mode_id === "normal");
-  const hard = modes.find((entry) => entry.mode_id === "hard");
+  const apiKey = import.meta.env.VITE_LAB_PUBLISHABLE_KEY;
+  const gameUrl = new URL(manifest.canonical_url);
   if (
-    !manifest.enabled ||
-    (row?.client_version ?? manifest.client_version) !== version ||
-    !normal?.game_slug ||
-    !hard?.game_slug ||
-    normal.game_slug === hard.game_slug ||
-    !httpsUrl(normal.detail_url) ||
-    !httpsUrl(hard.detail_url) ||
-    !row?.game_slug ||
-    !finishRpc ||
-    !httpsUrl(manifest.canonical_url) ||
-    !httpsUrl(row.detail_url) ||
-    !httpsUrl(manifest.lab.project_url) ||
-    typeof key !== "string" ||
-    !key.startsWith("sb_publishable_")
-  )
-    return null;
+    typeof apiKey !== "string" || !apiKey.startsWith("sb_publishable_") ||
+    location.origin !== gameUrl.origin ||
+    !location.pathname.startsWith(gameUrl.pathname) ||
+    manifest.client_version !== version
+  ) return null;
+  const row = manifest.ranking_entries.find(entry => entry.mode_id === mode);
+  if (!row) return null;
   return {
     slug: row.game_slug,
-    detail: row.detail_url,
-    endpoint: new URL("/rest/v1/rpc/", manifest.lab.project_url),
-    key,
-    finishRpc,
+    detail: rankingPage + "?game=" + manifest.game_id + "&difficulty=" + mode,
+    endpoint: new URL("/rest/v1/rpc/", projectUrl),
+    key: apiKey,
+    finishRpc: manifest.submission.rpc,
   };
 }
 type Configuration = NonNullable<ReturnType<typeof configuration>>;
