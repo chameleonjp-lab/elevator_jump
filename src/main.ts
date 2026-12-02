@@ -491,10 +491,14 @@ function showHistory() {
   });
 }
 
+function shareButton() {
+  return btn("postToX", "share", "post-to-x");
+}
+
 function shareActions() {
   const difficulty = screen !== "home" && mode === "hard" ? "hard" : "normal";
   const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
-  return `<div class="share-actions">${btn("postToX", "share", "post-to-x")}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
+  return `<div class="share-actions">${shareButton()}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
 }
 
 function editableStat(key: "expFloor" | "expCount", label: string, value: number, offset: number, unit = "") {
@@ -862,19 +866,10 @@ function render() {
       t(o.alive ? "survived" : "failed") +
       "</strong><span>" +
       (practice ? 0 : row.score) +
-      ` pt</span></div>${practice ? `<strong>${esc(t("practiceDone"))}</strong>` : ""}${shareActions()}<section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
+      ` pt</span></div>${practice ? `<strong>${esc(t("practiceDone"))}</strong>` : ""}<section class="advice"><dl class="result-notes"><dt>${esc(t("timing"))}</dt><dd>${grade} · ${esc(t(row.timingHint))}
         ${gauge(o.timingErrorTicks === null ? null : o.timingErrorTicks / 48, "earlySide", "lateSide")}</dd><dt>${esc(t("force"))}</dt>
         <dd class="force-advice">${esc(forceAdvice(row))}${gauge(row.trial.forceN / Math.max(1, row.trial.reference.forceN) - 1, "weakSide", "strongSide")}</dd></dl></section>` +
-      '<div class="stats">' +
-      fact(
-        t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""),
-        t(o.alive ? STATES[injuryGrade] : "dead"),
-      ) +
-      "</div>" +
-      damageView(t, o.injuryAfter, o.alive) +
-      `<details class="numbers"><summary>${esc(t("records"))}</summary><div class="stats">${fact(t("force"), formatForce(row.trial.forceN))}
-      ${row.trial.effectiveForceN !== row.trial.forceN ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN)) : ""}</div>
-      ${o.escapedRoof ? "<strong>" + esc(t("breach")) + "</strong>" : ""}<dl class="result-notes"><dt>${esc(t("cause"))}</dt><dd>${esc(t(cause))}</dd></dl></details><div class="actions">` +
+      '<div class="actions">' +
       btn(
         "advance",
         practice
@@ -888,7 +883,19 @@ function render() {
                 : "retry",
         "primary",
       ) +
+      "</div>" +
+      '<div class="stats">' +
+      fact(
+        t("newInjury") + (penalty ? " (−" + penalty + " pt)" : ""),
+        t(o.alive ? STATES[injuryGrade] : "dead"),
+      ) +
+      "</div>" +
+      damageView(t, o.injuryAfter, o.alive) +
+      `<details class="numbers"><summary>${esc(t("records"))}</summary><div class="stats">${fact(t("force"), formatForce(row.trial.forceN))}
+      ${row.trial.effectiveForceN !== row.trial.forceN ? fact(t("injuredForce"), formatForce(row.trial.effectiveForceN)) : ""}</div>
+      ${o.escapedRoof ? "<strong>" + esc(t("breach")) + "</strong>" : ""}<dl class="result-notes"><dt>${esc(t("cause"))}</dt><dd>${esc(t(cause))}</dd></dl></details><div class="actions">` +
       btn("watch", "replay") +
+      shareButton() +
       btn("highlight", "highlight", "ghost") +
       (r.mode === "experiment"
         ? btn("endExperiment", "finish", "ghost")

@@ -1034,7 +1034,7 @@ dialog:has(.rule-carousel) { overflow-y:auto; }
   [data-screen=prepare] .sheet > .force-scale { grid-column:2; grid-row:auto; }
   [data-screen=prepare] .sheet > label:has(#force) { grid-column:1; }
   [data-screen=attempt] .actions { column-gap:6px; row-gap:2px; }
-  [data-screen=attempt] .actions button { min-height:22px; padding:.12rem .35rem; }
+  [data-screen=attempt] .actions .ghost { min-height:22px; padding:.12rem .35rem; }
   [data-screen=attempt] .sheet { gap:2px; padding-block:3px; }
 }
 
