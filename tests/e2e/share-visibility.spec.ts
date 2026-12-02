@@ -90,12 +90,25 @@ for (const viewport of [
       for (let frame = 0; frame < 160 && !(await page.locator("#advance").count()); frame++)
         await page.clock.fastForward(32);
       await expect(page.locator("#app")).toHaveAttribute("data-screen", "attempt");
+      await expect(page.getByRole("link", { name: "ランキング" })).toHaveCount(0);
+      await expect(page.locator(".advice + .actions:has(#advance) + .stats")).toContainText("今回の怪我");
+      await expect(page.locator("#advance")).toBeInViewport({ ratio: 1 });
+
+      // On short screens the replay controls are reached by scrolling the result panel.
+      const replay = page.locator("#watch");
+      await replay.scrollIntoViewIfNeeded();
+      await expect(replay).toBeInViewport({ ratio: 1 });
       await visibleShare(page);
+      const replayBox = (await replay.boundingBox())!;
+      const shareBox = (await page.locator("#postToX").boundingBox())!;
+      expect(replayBox.y).toBeCloseTo(shareBox.y, 0);
+      expect(replayBox.x + replayBox.width).toBeLessThan(shareBox.x);
       expect(await openPost(page)).toMatch(/(生還|失敗) · -?\d+ pt/);
 
       await page.locator("#endExperiment").click();
       await expect(page.locator("#app")).toHaveAttribute("data-screen", "summary");
       await visibleShare(page);
+      await expect(page.getByRole("link", { name: "ランキング" })).toBeInViewport({ ratio: 1 });
       const resultText = await openPost(page);
       expect(resultText).toContain("実験");
       expect(resultText).toContain("試行回数 1");
