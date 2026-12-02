@@ -1,5 +1,6 @@
 import japaneseFall from "../../src/i18n/fall/ja.json" with { type: "json" };
 import { chooseCondition } from "./experiment";
+import { openPost } from "./share";
 import { test, expect, type Page } from "@playwright/test";
 test.beforeEach(async ({page}) => {
   await page.addInitScript(() => {
@@ -279,7 +280,7 @@ for (const [seed, occupants, factor, atGround] of [
   });
 }
 
-test("hard 35F blanks both the floor and its progress bar for floors 17 through 13", async ({
+test("hard 35F blanks both the floor and its progress bar for floors 20 through 16", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -324,22 +325,63 @@ test("hard 35F blanks both the floor and its progress bar for floors 17 through 
   const number = page.locator("#floor"),
     bar = page.locator(".floor-track");
   let elapsed = 0;
-  for (const floor of [18, 17, 16, 15, 14, 13, 12, 10]) {
+  for (const floor of [21, 20, 19, 18, 17, 16, 15, 14, 10, 2]) {
     const ms = Math.round(
       1000 * Math.sqrt((2 * (35 - floor + 0.5) * 3) / (9.81*1.2**2)),
     );
     await page.clock.fastForward(ms - elapsed);
     elapsed = ms;
     await expect(number).toHaveText(floor + " F");
-    if (floor <= 17 && floor >= 13) {
+    if (floor <= 20 && floor >= 16) {
       await expect(number).toBeHidden();
       await expect(bar).toBeHidden();
       await expect(page.locator("#jump")).toBeEnabled();
-      if (floor === 15)
+      if (floor === 18)
         await page.screenshot({ path: info.outputPath("power-cut.png") });
     } else {
       await expect(number).toBeVisible();
       await expect(bar).toBeVisible();
     }
+  }
+
+  await page.clock.fastForward(300);
+  await press("#skip");
+  for (let i = 0; i < 50 && !(await page.locator("#watch").isVisible()); i++)
+    await page.clock.fastForward(32);
+  await openPost(page, true);
+  await page.goBack();
+  await page.evaluate(() => {
+    const state = history.state;
+    const key = state.elevatorShare.tabKey;
+    const saved = key ? JSON.parse(sessionStorage.getItem(key)!) : state.elevatorShare;
+    delete saved.power.blankStarts;
+    saved.power.lowestBlankFloor = 13; // Previous release, same 35F trial.
+    if (key) sessionStorage.setItem(key, JSON.stringify(saved));
+    else history.replaceState(state, "");
+  });
+  await page.clock.resume();
+  await page.reload();
+  await page.locator("#watch").click();
+  for (const [floor, caption] of [[18, ""], [15, "15 F"]] as const) {
+    const tick = Math.round(120 * Math.sqrt(2 * (35 - floor + 0.5) * 3 / (9.81 * 1.2 ** 2)));
+    await page.locator("#seek").fill(String(tick));
+    const text = await page.locator("#picture").evaluate((button: HTMLButtonElement) => {
+      // Read the caption drawn on the replay card, including a deliberately empty one.
+      const labels: string[] = [];
+      const ctx = CanvasRenderingContext2D.prototype;
+      const draw = ctx.fillText;
+      try {
+        ctx.fillText = function (...args) {
+          if (this.canvas.width === 1200) labels.push(args[0]);
+          draw.apply(this, args);
+        };
+        button.click();
+      } finally {
+        ctx.fillText = draw;
+      }
+      return labels.at(-1);
+    });
+    expect(text).toBe(caption);
+    await press("#dismiss");
   }
 });

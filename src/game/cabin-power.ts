@@ -11,9 +11,11 @@ export interface CabinPowerPlan {
   end: number;
   dips: LightDip[];
   flicker: boolean;
-  lowestBlankFloor: number | null;
+  blankStarts: number[];
 }
 export const normalPower = { brightness: 1, lamp: 1, floorVisible: true } as const;
+const blankLength = 5;
+const hardFloorBands = [[16, 25], [45, 70], [80, Infinity]] as const;
 
 export function planCabinPower(
   seed: number,
@@ -25,11 +27,14 @@ export function planCabinPower(
     seed ^ Math.imul(stage.index + 1, 0x85ebca6b) ^ stage.floor,
   );
   const end = stopTick(stage.floor, occupantCount(stage));
-  // Both the departure floor and the final ten floors stay readable.
-  const lowestBlankFloor =
-    mode === "hard" && stage.floor >= 25
-      ? 11 + Math.floor(next() * (stage.floor - 15))
-      : null;
+  const blankStarts: number[] = [];
+  if (mode === "hard") {
+    for (const [low, high] of hardFloorBands) {
+      const lastStart = Math.min(stage.floor, high) - blankLength + 1;
+      if (lastStart >= low)
+        blankStarts.push(low + Math.floor(next() * (lastStart - low + 1)));
+    }
+  }
   const dips: LightDip[] = [];
   let start = HZ * (0.3 + next() * 0.6);
   while (start < end) {
@@ -38,7 +43,7 @@ export function planCabinPower(
     dips.push({ start, duration, depth: 0.68 + next() * 0.16 });
     start += duration + HZ * (0.32 + next() * 1.0);
   }
-  return { end, dips, flicker: mode === "normal", lowestBlankFloor };
+  return { end, dips, flicker: mode === "normal", blankStarts };
 }
 
 export function readCabinPower(
@@ -48,7 +53,6 @@ export function readCabinPower(
   reducedMotion = false,
 ) {
   if (!plan || tick <= 0 || tick >= plan.end) return normalPower;
-  const low = plan.lowestBlankFloor;
   let brightness = 1, lamp = 1;
   for (const dip of plan.dips) {
     if (tick < dip.start) break;
@@ -66,6 +70,6 @@ export function readCabinPower(
   }
   return {
     brightness, lamp,
-    floorVisible: low === null || floor < low || floor >= low + 5,
+    floorVisible: !plan.blankStarts.some(low => floor >= low && floor < low + blankLength),
   };
 }
