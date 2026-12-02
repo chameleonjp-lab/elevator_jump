@@ -30,39 +30,50 @@ it("dims from a starting floor of 20 and restores both ends of the drop", () => 
   }
 });
 
-it("blanks exactly five consecutive floors only on hard drops from 25F or higher", () => {
-  const positions = new Set<number>();
-  for (const floor of [19, 20, 24, 25, 26, 35, 215])
-    for (const hardOccupants of [undefined, 2, 3] as const)
-      for (let seed = 0; seed < 24; seed++) {
-        const stage = { index: 2, floor, hardOccupants, passengers: [] };
-        const plan = planCabinPower(seed, stage, hardOccupants ? "hard" : "normal"),
-          again = planCabinPower(seed, stage, hardOccupants ? "hard" : "normal");
-        expect(again).toEqual(plan);
-        const blank = Array.from({ length: floor }, (_, i) => i + 1).filter(
-          (f) => !readCabinPower(plan, 100, f).floorVisible,
-        );
-        if (!hardOccupants || floor < 25) {
-          expect(blank).toEqual([]);
-          continue;
-        }
-        expect(blank).toHaveLength(5);
-        expect(blank).toEqual(
-          Array.from({ length: 5 }, (_, i) => blank[0] + i),
-        );
-        expect(blank[0]).toBeGreaterThanOrEqual(11);
-        expect(blank.at(-1)!).toBeLessThan(floor);
-        if (floor === 25) positions.add(blank[0]);
-        expect(readCabinPower(plan, 0, blank[0]).floorVisible).toBe(true);
-        expect(
-          readCabinPower(plan, stopTick(floor, hardOccupants), blank[0])
-            .floorVisible,
-        ).toBe(true);
-        expect(readCabinPower(plan, 100, blank[0], true).floorVisible).toBe(
-          false,
-        );
+it.each([
+  [15, 0], [19, 0], [20, 1], [25, 1], [26, 1], [44, 1],
+  [45, 1], [48, 1], [49, 2], [70, 2], [71, 2], [79, 2],
+  [80, 2], [83, 2], [84, 3], [85, 3], [215, 3],
+])("on a hard drop from %iF, blanks one five-floor run in each of %i bands", (floor, count) => {
+  const bands = [[16, 25], [45, 70], [80, floor]];
+  for (const hardOccupants of [2, 3] as const) {
+    const stage = { index: 2, floor, hardOccupants, passengers: [] };
+    for (let seed = 0; seed < 12; seed++) {
+      const plan = planCabinPower(seed, stage, "hard");
+      expect(planCabinPower(seed, stage, "hard")).toEqual(plan);
+      const blank = Array.from({ length: floor }, (_, i) => i + 1)
+        .filter(f => !readCabinPower(plan, 100, f).floorVisible);
+      expect(blank).toHaveLength(count * 5);
+      for (const [low, high] of bands.slice(0, count)) {
+        const run = blank.filter(f => f >= low && f <= high);
+        expect(run).toHaveLength(5);
+        expect(run).toEqual(Array.from({ length: 5 }, (_, i) => run[0] + i));
+        expect(readCabinPower(plan, 100, run[0], true).floorVisible).toBe(false);
+        expect(readCabinPower(plan, 0, run[0]).floorVisible).toBe(true);
+        expect(readCabinPower(plan, stopTick(floor, hardOccupants), run[0]).floorVisible).toBe(true);
       }
-  expect(positions.size).toBeGreaterThan(3);
+    }
+  }
+});
+
+it("varies the five hidden floors within every hard band across games", () => {
+  const stage = { index: 5, floor: 120, hardOccupants: 2 as const, passengers: [] };
+  for (const [low, high] of [[16, 25], [45, 70], [80, 120]]) {
+    const starts = new Set<number | undefined>();
+    for (let seed = 0; seed < 24; seed++) {
+      const plan = planCabinPower(seed, stage, "hard");
+      starts.add(Array.from({ length: high - low + 1 }, (_, i) => low + i)
+        .find(f => !readCabinPower(plan, 100, f).floorVisible));
+    }
+    expect(starts.size).toBeGreaterThan(1);
+  }
+});
+
+it.each(["normal", "experiment"] as const)("keeps all floors visible in %s", mode => {
+  const stage = { index: 5, floor: 120, passengers: [] };
+  const plan = planCabinPower(42, stage, mode);
+  for (let floor = 1; floor <= stage.floor; floor++)
+    expect(readCabinPower(plan, 100, floor).floorVisible).toBe(true);
 });
 
 it("starts normal cabin faults at stage three even at 18F, with readable digits throughout", () => {

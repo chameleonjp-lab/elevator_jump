@@ -2154,7 +2154,13 @@ function restoreSharedResult() {
   const restored: Run = saved.run;
   const rehearsal: Run | undefined = saved.practice;
   const row = (rehearsal ?? restored).history.at(-1);
-  recording = restoreRecording(row, saved.motionTick, saved.power, saved.fallCues ?? saved.fallLine);
+  let power = saved.power;
+  if (power && !Array.isArray(power.blankStarts)) {
+    // Older shared results stored a single blackout. Keep their recorded lighting.
+    const plan = row && planCabinPower(restored.seed, row.trial.stage, restored.mode);
+    power = { ...power, blankStarts: plan?.blankStarts ?? [] };
+  }
+  recording = restoreRecording(row, saved.motionTick, power, saved.fallCues ?? saved.fallLine);
   run = restored;
   practice = rehearsal;
   lastFinished = !practice && row ? recording : undefined;
