@@ -1,13 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function openHome(page: Page, reducedMotion: "reduce" | "no-preference") {
+async function openHome(
+  page: Page,
+  reducedMotion: "reduce" | "no-preference",
+  savedSettings: { homeDance?: boolean } = {},
+) {
   await page.emulateMedia({ reducedMotion });
-  await page.addInitScript(() => {
+  await page.addInitScript(saved => {
     if (!localStorage.getItem("elevator-jump:1:settings"))
       localStorage.setItem("elevator-jump:1:settings", JSON.stringify({
-        tutorial: false, quality: "low", lang: "ja",
+        tutorial: false, quality: "low", lang: "ja", ...saved,
       }));
-  });
+  }, savedSettings);
   await page.route("**/rest/v1/rpc/**", route => route.abort());
   const time = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time });
@@ -61,7 +65,7 @@ async function expectDanceToMove(page: Page) {
 
 test("home dance keeps moving after rotation, closing settings and returning home", async ({ page }) => {
   await openHome(page, "no-preference");
-  await expect(page.locator("#homeDance")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".home-nav button")).toHaveText(["🌏language", "⚙ 設定"]);
   await expectDanceToMove(page);
   await page.locator("#settings").click();
   await page.locator("#dismiss").click();
@@ -95,37 +99,8 @@ test("home dance keeps moving after rotation, closing settings and returning hom
   await expectDanceToMove(page);
 });
 
-test("home dance autoplays with reduced motion and remembers an explicit pause or resume", async ({ page }) => {
-  await openHome(page, "reduce");
-  const toggle = page.locator("#homeDance");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expectDanceToMove(page);
-
-  // Stopping preserves the current pose instead of jumping to the first frame.
-  const stopped = await visibleDance(page);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await page.clock.runFor(240);
-  expect(await sameVisiblePixels(page, stopped, await visibleDance(page))).toBe(true);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-
-  await page.reload();
-  await expect(page.locator("#app")).toHaveAttribute("data-scene-ready", "true");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await page.evaluate(() => document.fonts.ready);
-  await page.clock.runFor(64);
-  const still = await visibleDance(page);
-  await page.clock.runFor(240);
-  expect(await sameVisiblePixels(page, still, await visibleDance(page))).toBe(true);
-
-  await toggle.click();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.reload();
-  await expect(page.locator("#app")).toHaveAttribute("data-scene-ready", "true");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.evaluate(() => document.fonts.ready);
-  await page.clock.runFor(64);
+test("home dance autoplays even with a saved pause from an older version", async ({ page }) => {
+  await openHome(page, "reduce", { homeDance: false });
+  await expect(page.locator("#homeDance")).toHaveCount(0);
   await expectDanceToMove(page);
 });

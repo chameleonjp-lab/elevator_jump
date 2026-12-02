@@ -1,7 +1,6 @@
 {
   "title": "Saut en ascenseur",
   "tagline": "Vous êtes dans un ascenseur en chute. Vous ne pouvez sauter qu’une fois.",
-  "homeDance": "Danse",
   "name": "Nom du joueur",
   "optionalName": "Nom (facultatif)",
   "publicNote": "Saisissez un nom pour publier vos résultats.",
