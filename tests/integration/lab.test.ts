@@ -2,33 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRun } from "../../src/game/run";
 import type { Run } from "../../src/game/types";
 
-const approval = vi.hoisted(() => ({ enabled: false }));
-
-vi.mock("../../ranking-manifest.json", () => ({
-  default: {
-    get enabled() {
-      return approval.enabled;
-    },
-    canonical_url: "https://game.example/",
-    client_version: "ej-6/lift-5",
-    lab: { project_url: "https://rank.example" },
-    ranking_entries: [
-      {
-        mode_id: "normal",
-        game_slug: "test-normal-v1",
-        detail_url: "https://rank.example/ranking.html?game=test-normal-v1",
-      },
-      {
-        mode_id: "hard",
-        game_slug: "test-hard-v1",
-        detail_url: "https://rank.example/ranking.html?game=test-hard-v1",
-      },
-    ],
-    play_count: { rpc: "lab_record_play_start_v1" },
-    submission: { rpc: "test_finish", timeout_ms: 100 },
-  },
-}));
-
 const fetchMock = vi.fn<typeof fetch>();
 type RequestBody = { p_play_id: string; [name: string]: unknown };
 
@@ -69,7 +42,7 @@ async function adapter() {
 }
 
 beforeEach(() => {
-  approval.enabled = true;
+  vi.stubGlobal("location", new URL("https://chameleonjp-lab.github.io/elevator_jump/"));
   vi.resetModules();
   vi.stubEnv("VITE_LAB_PUBLISHABLE_KEY", "sb_publishable_mock");
   fetchMock.mockReset();
@@ -90,7 +63,7 @@ afterEach(() => {
 describe("Lab rankings", () => {
   it("does not call a server or promote runs played with a disabled catalog", async () => {
     const lab = await adapter();
-    approval.enabled = false;
+    vi.stubEnv("VITE_LAB_PUBLISHABLE_KEY", "");
     const run = createRun("normal", "太郎", 10);
     expect(await lab.recordRunStart(run)).toEqual({ status: "unavailable" });
     expect(await lab.submitRunResult(finish(run))).toEqual({
@@ -101,7 +74,7 @@ describe("Lab rankings", () => {
       entries: [],
     });
     expect(lab.detailUrl("normal")).toBeNull();
-    approval.enabled = true;
+    vi.stubEnv("VITE_LAB_PUBLISHABLE_KEY", "sb_publishable_mock");
     await lab.retryPending();
     expect(await lab.submitRunResult(finish(run))).toEqual({
       status: "ineligible",
@@ -123,7 +96,7 @@ describe("Lab rankings", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(body()).toEqual({
       p_play_id: guest.id,
-      p_game_slug: "test-normal-v1",
+      p_game_slug: "elevator_jump_normal_ej6_lift5",
     });
   });
 
@@ -146,7 +119,7 @@ describe("Lab rankings", () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(body(1)).toEqual({
         p_display_name: "太郎",
-        p_game_slug: "test-hard-v1",
+        p_game_slug: "elevator_jump_hard_ej6_lift5",
         p_client_version: "ej-6/lift-5",
         p_play_id: run.id,
         p_score: score,
@@ -260,12 +233,12 @@ describe("Lab rankings", () => {
       entries: [],
     });
     expect(body()).toEqual({
-      p_game_slug: "test-normal-v1",
+      p_game_slug: "elevator_jump_normal_ej6_lift5",
       p_tab: "best",
       p_limit: 30,
       p_offset: 0,
     });
-    expect(body(1).p_game_slug).toBe("test-hard-v1");
-    expect(lab.detailUrl("hard")).toContain("game=test-hard-v1");
+    expect(body(1).p_game_slug).toBe("elevator_jump_hard_ej6_lift5");
+    expect(lab.detailUrl("hard")).toContain("game=elevator_jump&difficulty=hard");
   });
 });
