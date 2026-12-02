@@ -95,20 +95,9 @@ test("home dance keeps moving after rotation, closing settings and returning hom
   await expectDanceToMove(page);
 });
 
-test("reduced motion can explicitly play the home dance and keeps the chosen state", async ({ page }) => {
+test("home dance autoplays with reduced motion and remembers an explicit pause or resume", async ({ page }) => {
   await openHome(page, "reduce");
   const toggle = page.locator("#homeDance");
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  const initial = await visibleDance(page);
-  await page.clock.runFor(240);
-  expect(await sameVisiblePixels(page, initial, await visibleDance(page))).toBe(true);
-
-  // Until the player chooses, the home follows changes to the device setting.
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expectDanceToMove(page);
 
@@ -120,6 +109,15 @@ test("reduced motion can explicitly play the home dance and keeps the chosen sta
   expect(await sameVisiblePixels(page, stopped, await visibleDance(page))).toBe(true);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+  await expect(page.locator("#app")).toHaveAttribute("data-scene-ready", "true");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.runFor(64);
+  const still = await visibleDance(page);
+  await page.clock.runFor(240);
+  expect(await sameVisiblePixels(page, still, await visibleDance(page))).toBe(true);
 
   await toggle.click();
   await page.emulateMedia({ reducedMotion: "reduce" });

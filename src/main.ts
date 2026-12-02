@@ -206,24 +206,14 @@ const sidePanelLayout = window.matchMedia(
 );
 let replayOrigin: "attempt" | "summary" = "attempt";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-function homeDancePlaying() {
-  return settings.homeDance ?? !reducedMotion.matches;
-}
 function updateHomeDanceButton() {
   const control = get<HTMLButtonElement>("homeDance");
   if (!control) return;
-  const playing = homeDancePlaying();
+  const playing = settings.homeDance;
   control.textContent = (playing ? "Ⅱ " : "▶ ") + t("homeDance");
   control.setAttribute("aria-label", t("homeDance"));
   control.setAttribute("aria-pressed", String(playing));
 }
-reducedMotion.addEventListener("change", () => {
-  if (screen !== "home") return;
-  if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
-  lastTime = performance.now();
-  updateHomeDanceButton();
-  draw();
-});
 function shownPower() {
   return readCabinPower(
     recording.power,
@@ -1333,7 +1323,7 @@ function tick(now: number) {
   audio.updateMusic(silence ? null : quiet ? "game" : "menu");
   if (!document.hidden && !paused) {
     const dt = lastTime ? Math.max(0, (now - lastTime) / 1000) : 0;
-    if (screen === "home" && scene && !modal.open && homeDancePlaying()) {
+    if (screen === "home" && scene && !modal.open && settings.homeDance) {
       danceSeconds += Math.min(dt, .1);
       if (now - lastDanceFrame >= 1000 / 24) {
         lastDanceFrame = now;
@@ -1608,8 +1598,8 @@ document.addEventListener("click", (e) => {
   }
   switch (el.id) {
     case "homeDance":
-      settings.homeDance = !homeDancePlaying();
-      if (!homeDancePlaying()) danceSeconds = drawnDanceSeconds;
+      settings.homeDance = !settings.homeDance;
+      if (!settings.homeDance) danceSeconds = drawnDanceSeconds;
       save();
       lastTime = performance.now();
       updateHomeDanceButton();

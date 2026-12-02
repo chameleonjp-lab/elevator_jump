@@ -37,7 +37,7 @@ export function loadSettings() {
         ? saved.volume
         : 0.55,
     quality: saved.quality === "low" ? ("low" as const) : ("standard" as const),
-    homeDance: typeof saved.homeDance === "boolean" ? saved.homeDance : undefined,
+    homeDance: saved.homeDance !== false,
     force:
       Number.isInteger(saved.force) &&
       Number(saved.force) >= 0 &&
