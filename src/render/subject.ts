@@ -142,6 +142,41 @@ export function createSubject(template: T.Object3D, index: number) {
     const elbow = pos(bone("Forearm_" + side));
     return shoulder.distanceTo(elbow) + elbow.distanceTo(pos(bone("Hand_" + side)));
   });
+  // Carry the shoulder girdle with a raised arm before solving the elbow and
+  // wrist. Work in the posed chest frame so leaning or falling cannot turn a
+  // sideways reach into a shrug.
+  const chest = bone("Chest");
+  const chestUp = vec(0, 1, 0).applyQuaternion(chest.getWorldQuaternion(new T.Quaternion()).invert());
+  function liftShoulder(side: "l" | "r", target: T.Vector3) {
+    const socket = pos(bone("UpperArm_" + side));
+    const up = chestUp.clone().applyQuaternion(chest.getWorldQuaternion(new T.Quaternion()));
+    const height = target.clone().sub(socket).dot(up) / root.scale.y;
+    const lift = .55 * smoothstep(height, -.04, .45);
+    if (lift === 0) return;
+    const clavicle = bone("Clavicle_" + side);
+    const direction = socket.sub(pos(clavicle)).normalize();
+    const axis = direction.clone().cross(up).normalize();
+    aim(clavicle, direction.applyAxisAngle(axis, lift));
+  }
+  function shapeSleeveCap(side: "l" | "r") {
+    const cap = bones.get("SleeveCap_" + side);
+    if (!cap) return;
+    const upper = bone("UpperArm_" + side);
+    const rest = rests.get(cap)!;
+    const from = localY.clone().applyQuaternion(rest);
+    const to = localY.clone().applyQuaternion(upper.quaternion);
+    const swing = new T.Quaternion().setFromUnitVectors(from, to);
+    cap.quaternion.identity().slerp(swing, .5).multiply(rest);
+    const clavicle = cap.parent!;
+    const up = chestUp.clone().applyQuaternion(chest.getWorldQuaternion(new T.Quaternion()))
+      .applyQuaternion(clavicle.getWorldQuaternion(new T.Quaternion()).invert());
+    const elevation = smoothstep(to.dot(up), .02, .78);
+    // Match the upper arm's socket, then gather the top of the sleeve towards
+    // the neck as the elbow rises. Both bones share their rest frame.
+    cap.position.copy(upper.position).addScaledVector(up, .019 * elevation)
+      .addScaledVector(localY, -.014 * elevation);
+  }
+
   // Shoes are rigidly bound. Store their actual sole outline in foot space so
   // the same floor constraint works when the ankle rolls or a knee gives way.
   const soles: { foot: T.Bone; outline: T.Vector3[]; neutral: T.Quaternion }[] =
@@ -216,6 +251,7 @@ export function createSubject(template: T.Object3D, index: number) {
       };
       steer("Thigh", `knee${suffix}`); steer("Shin", `foot${suffix}`); steer("Foot", `toe${suffix}`);
       steer("UpperArm", `elbow${suffix}`); steer("Forearm", `hand${suffix}`);
+      shapeSleeveCap(side);
       aim(bone("Hand_" + side), point(`hand${suffix}`).sub(point(`elbow${suffix}`)));
     }
     for (const mesh of faces)
@@ -260,8 +296,10 @@ export function createSubject(template: T.Object3D, index: number) {
       const wrist = vec(shift + sign * (.28 + .16 * shuffle + arm * (.28 * point + .16 * kick)),
         1.02 + .14 * pulse + arm * (.41 * run + .73 * point + .32 * kick),
         .12 + arm * (.23 * run + .13 * shuffle));
+      liftShoulder(side, wrist);
       reach(joint("UpperArm"), joint("Forearm"), joint("Hand"), wrist,
         vec(shift + sign * .58, 1.04, -.45), 2.42, 0);
+      shapeSleeveCap(side);
       aim(joint("Hand"), pos(joint("Hand")).sub(pos(joint("Forearm"))));
     }
     const support = soleHeight();
@@ -541,6 +579,7 @@ export function createSubject(template: T.Object3D, index: number) {
       wrist.lerp(world(s * 0.27, 1.08, 0.22), reentry);
       wrist.lerp(gripWrist(s), reachBack);
       if (grounded) wrist.y = Math.max(wrist.y, floor + 0.145 * scale);
+      liftShoulder(side, wrist);
       reach(
         b("UpperArm"),
         b("Forearm"),
@@ -554,6 +593,7 @@ export function createSubject(template: T.Object3D, index: number) {
         -s * 2.78 * broken(elbow) * (1 - reachBack),
         reachBack,
       );
+      shapeSleeveCap(side);
       const hand = b("Hand");
       const fingerDirection = world(s * 0.012, -0.18, 0.065 + 0.055 * air).sub(
         world(0, 0, 0),

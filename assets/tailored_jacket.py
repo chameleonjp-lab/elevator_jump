@@ -64,9 +64,10 @@ def jacket_shell(bones, torso_weights, compact=False):
     for y, width, depth, z in [
         (.835,.175,.151,.010), (.848,.179,.153,.010), (.890,.177,.150,.010),
         (.970,.158,.135,.012), (1.035,.150,.132,.016), (1.115,.157,.143,.016),
-        (1.187,.174,.154,.020),
+        (1.165,.169,.151,.019), (1.187,.174,.154,.020), (1.209,.174,.155,.019),
     ]:
-        loop = body_row(y, width, depth, z)
+        side_lift = smooth((y - 1.115) / (1.230 - 1.115))
+        loop = body_row(y, width, depth, z, shoulder=.19 * side_lift, arm=.18 * side_lift)
         if y == .835:
             faces.append(tuple(reversed(loop)))
 
@@ -96,7 +97,9 @@ def jacket_shell(bones, torso_weights, compact=False):
         # radial/depth measurements give the sleeve cap ease and taper the cuff.
         sections = [
             # upper-arm fraction, forearm fraction, bend tangent blend, radii
-            (.15,0,0,.096,.088), (.27,0,0,.087,.081), (.40,0,0,.074,.073),
+            (.06,0,0,.098,.090), (.10,0,0,.097,.089), (.15,0,0,.096,.088),
+            (.22,0,0,.092,.085), (.27,0,0,.087,.081),
+            (.34,0,0,.081,.077), (.40,0,0,.074,.073), (.48,0,0,.069,.070),
             (.57,0,0,.065,.067), (.72,0,.04,.061,.063), (.79,0,.10,.060,.061),
             (.86,0,.20,.058,.059), (.93,0,.34,.056,.057), (1,0,.50,.055,.056),
             (1,.07,.65,.054,.055), (1,.14,.80,.054,.055), (1,.21,.93,.053,.054),
@@ -127,7 +130,7 @@ def jacket_shell(bones, torso_weights, compact=False):
                     edge = np.array(points[rim[i]])
                     blend = min(1, u * 3)
                     point = edge + blend * (point - edge)
-                    point[1] += .016 * high * (1 - u / .4)
+                    point[1] += .016 * high * (1 - u / .4) * smooth(u / .15)
                     # Keep the lower loops outside the ribcage, with a gently
                     # descending underarm seam extending from the body opening.
                     underarm = np.array(points[rim[0]])
@@ -137,7 +140,9 @@ def jacket_shell(bones, torso_weights, compact=False):
 
                 # Carry the sewn edge's exact chest/clavicle weights into each
                 # sleeve, then give the elbow and cuff to the forearm.
-                cap = 1 - smooth(u / .66)
+                base = 1 - smooth(u / .66)
+                rounded = max(0, 1 - u * smooth(u / .21) / .72) ** 2.65
+                cap = base + (rounded - base) * high
                 forearm = smooth((u + f - .75) / .50)
                 influences = [(name, w * cap) for name, w in skin[rim[i]] if name != upper_name]
                 upper_weight = 1 - sum(w for _, w in influences) - forearm
@@ -146,4 +151,30 @@ def jacket_shell(bones, torso_weights, compact=False):
             stitch(last, row, reverse=(side == 'l'))
             last = row
 
+    # At the sleeve head, split the bend over two shorter arcs. A direct
+    # chest-to-arm blend loses the radius of the fabric on a high reach.
+    for i, influences in enumerate(skin):
+        side = 'l' if points[i][0] > 0 else 'r'
+        clavicle, arm = 'Clavicle_' + side, 'UpperArm_' + side
+        weights = {name: w for name, w in influences if w > 0}
+        # The upper half needs roundness, while the underside keeps the
+        # flexible armpit fold of the original chest-to-sleeve weights.
+        socket, elbow = bones[arm]
+        axis = unit(elbow - socket)
+        cap_normal = unit(np.array([-axis[1] * (1 if side == 'l' else -1), abs(axis[0]), 0]))
+        height = np.dot(np.array(points[i]) - socket, cap_normal)
+        shared = min(weights.get(clavicle, 0), weights.get(arm, 0)) * smooth((height + .018) / .067)
+        if shared > 0:
+            weights[clavicle] -= shared
+            weights[arm] -= shared
+            weights['SleeveCap_' + side] = 2 * shared
+        # This export keeps four influences. Preserve even small arm weights across
+        # neighboring rings; combine surplus torso weights on the next joint.
+        weights = {name: w for name, w in weights.items() if w > 0}
+        for lower, upper in [('Hips', 'Spine'), ('Spine', 'Ribcage'), ('Ribcage', 'Chest')]:
+            if len(weights) <= 4:
+                break
+            if lower in weights:
+                weights[upper] = weights.get(upper, 0) + weights.pop(lower)
+        skin[i] = list(weights.items())
     return points, faces, skin

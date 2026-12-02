@@ -76,6 +76,7 @@ for side in ['l','r']:
     n=lambda s:s+'_'+side
     bone(n('Clavicle'),j('clavicle'),j('shoulder'),'Chest')
     for b,a,z,par in [('Thigh','upper-leg','knee','Hips'),('Shin','knee','ankle',n('Thigh')),('Foot','ankle','foot-2',n('Shin')),('UpperArm','shoulder','elbow',n('Clavicle')),('Forearm','elbow','hand',n('UpperArm')),('Hand','hand','hand-3',n('Forearm'))]:bone(n(b),j(a),j(z),par)
+    bone(n('SleeveCap'),j('shoulder'),j('elbow'),n('Clavicle'))
     for digit in range(1,6):
         for ph in range(1,4):
             k=f'Finger{digit}_{ph}_{side}';bone(k,j(f'finger-{digit}-{ph}'),j(f'finger-{digit}-{ph+1}'),n('Hand') if ph==1 else f'Finger{digit}_{ph-1}_{side}')
