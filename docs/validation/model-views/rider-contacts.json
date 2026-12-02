@@ -12,10 +12,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 4.743115024087064e-8
+      "minHeight": 4.743115024087064e-08
     },
     {
-      "tick": 828,
+      "tick": 660,
       "poses": [
         "brace",
         "brace",
@@ -23,10 +23,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 4.5603539208894694e-8
+      "minHeight": 4.153595559576108e-08
     },
     {
-      "tick": 836,
+      "tick": 668,
       "poses": [
         "brace",
         "brace",
@@ -34,10 +34,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 4.4229820098010714e-8
+      "minHeight": 3.9588801027401454e-08
     },
     {
-      "tick": 844,
+      "tick": 676,
       "poses": [
         "brace",
         "brace",
@@ -45,21 +45,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 4.2642789149446174e-8
+      "minHeight": 3.841847956618534e-08
     },
     {
-      "tick": 848,
-      "poses": [
-        "fall",
-        "fall",
-        "jump"
-      ],
-      "maxDepth": 0.0024240622840445702,
-      "overlapColumns": 1,
-      "minHeight": 0.1833006117544359
-    },
-    {
-      "tick": 852,
+      "tick": 680,
       "poses": [
         "fall",
         "fall",
@@ -67,32 +56,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 0.17597207240742552
+      "minHeight": 0.0025731886024100295
     },
     {
-      "tick": 856,
-      "poses": [
-        "fall",
-        "fall",
-        "jump"
-      ],
-      "maxDepth": 0,
-      "overlapColumns": 0,
-      "minHeight": 0.20825909705029852
-    },
-    {
-      "tick": 864,
-      "poses": [
-        "fall",
-        "fall",
-        "jump"
-      ],
-      "maxDepth": 0,
-      "overlapColumns": 0,
-      "minHeight": 0.33302642216094674
-    },
-    {
-      "tick": 872,
+      "tick": 684,
       "poses": [
         "impact",
         "impact",
@@ -100,10 +67,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 9.028513610516431e-8
+      "minHeight": 2.2613599264930534e-07
     },
     {
-      "tick": 888,
+      "tick": 688,
       "poses": [
         "impact",
         "impact",
@@ -111,10 +78,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 1.210646338204932e-7
+      "minHeight": 2.793052427205872e-07
     },
     {
-      "tick": 908,
+      "tick": 696,
       "poses": [
         "impact",
         "impact",
@@ -122,10 +89,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 1.3566623913380607e-7
+      "minHeight": 3.7127501996067624e-07
     },
     {
-      "tick": 940,
+      "tick": 704,
       "poses": [
         "impact",
         "impact",
@@ -133,10 +100,10 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 5.990091444575425e-8
+      "minHeight": 3.689373317267153e-07
     },
     {
-      "tick": 988,
+      "tick": 720,
       "poses": [
         "impact",
         "impact",
@@ -144,18 +111,51 @@
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": 2.8234002034390696e-9
+      "minHeight": 1.3905034720000317e-07
     },
     {
-      "tick": 1043,
+      "tick": 740,
+      "poses": [
+        "impact",
+        "impact",
+        "jump"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": 7.926651902881185e-08
+    },
+    {
+      "tick": 772,
+      "poses": [
+        "impact",
+        "impact",
+        "jump"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": 1.820626585747417e-08
+    },
+    {
+      "tick": 820,
+      "poses": [
+        "impact",
+        "impact",
+        "jump"
+      ],
+      "maxDepth": 0,
+      "overlapColumns": 0,
+      "minHeight": -4.5460902829875105e-08
+    },
+    {
+      "tick": 855,
       "poses": [
         "relief",
         "relief",
-        "fall"
+        "jump"
       ],
       "maxDepth": 0,
       "overlapColumns": 0,
-      "minHeight": -9.404690362229209e-8
+      "minHeight": -9.404338962718854e-08
     }
   ]
 }

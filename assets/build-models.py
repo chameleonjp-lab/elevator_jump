@@ -1,5 +1,5 @@
 """Run from the repository root: blender -b -P assets/build-models.py"""
-import bpy, gzip, math, random
+import bpy, gzip, math, random, sys
 import numpy as np
 from collections import defaultdict
 from pathlib import Path
@@ -7,6 +7,8 @@ from mathutils import Vector
 from math import sin,cos,pi,exp
 ROOT=Path(__file__).resolve().parents[1]
 SRC=ROOT/'assets/source'
+sys.path.insert(0, str(ROOT/'assets'))
+from tailored_jacket import jacket_shell
 OUT=ROOT/'public/models'
 OUT.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -74,6 +76,7 @@ for side in ['l','r']:
     n=lambda s:s+'_'+side
     bone(n('Clavicle'),j('clavicle'),j('shoulder'),'Chest')
     for b,a,z,par in [('Thigh','upper-leg','knee','Hips'),('Shin','knee','ankle',n('Thigh')),('Foot','ankle','foot-2',n('Shin')),('UpperArm','shoulder','elbow',n('Clavicle')),('Forearm','elbow','hand',n('UpperArm')),('Hand','hand','hand-3',n('Forearm'))]:bone(n(b),j(a),j(z),par)
+    bone(n('SleeveCap'),j('shoulder'),j('elbow'),n('Clavicle'))
     for digit in range(1,6):
         for ph in range(1,4):
             k=f'Finger{digit}_{ph}_{side}';bone(k,j(f'finger-{digit}-{ph}'),j(f'finger-{digit}-{ph+1}'),n('Hand') if ph==1 else f'Finger{digit}_{ph-1}_{side}')
@@ -86,16 +89,20 @@ def weights(v,pool):
         d.append((np.linalg.norm(v-a-delta*t),k))
     d.sort(); sel=d[:3]; w=np.array([exp(-min(80,((x-sel[0][0])/(.013 if 'Finger' in sel[0][1] else .043))**1.45)) for x,k in sel]);w/=w.sum()
     return [(k,float(ww)) for (_,k),ww in zip(sel,w) if ww>.005]
-def mesh(name,points,polys,mat,pool=None):
+def mesh(name,points,polys,mat,pool=None,vertex_weights=None):
     data=bpy.data.meshes.new(name);data.from_pydata([xyz(v) for v in points],[],polys);data.materials.append(mat);data.update()
     o=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(o)
     for p in data.polygons:p.use_smooth=True
-    if pool is not None:
+    if pool is not None or vertex_weights is not None:
         o.parent=rig;mod=o.modifiers.new('Deform','ARMATURE');mod.object=rig
         groups={}
         for i,v in enumerate(points):
-            ws=[(pool,1)] if isinstance(pool,str) else weights(np.array(v),pool(v) if callable(pool) else pool)
+            if vertex_weights is not None:
+                ws=vertex_weights[i]
+            else:
+                ws=[(pool,1)] if isinstance(pool,str) else weights(np.array(v),pool(v) if callable(pool) else pool)
             for k,w in ws:
+                if w <= 0:continue
                 if k not in groups:groups[k]=o.vertex_groups.new(name=k)
                 groups[k].add([i],w,'REPLACE')
     return o
@@ -235,60 +242,48 @@ for k in range(0,segments,2):
         lock.append(q)
     tube('Swept hair',lock,[.0002+.00065*sin(pi*i/(len(lock)-1)) for i in range(len(lock))],strand,'Head',5)
 
-# Tailor a continuous garment to the core clothing topology. Its original shoulder
-# and crotch loops stay connected when the armature bends.
+# Trousers keep the original articulated seat and knee topology.
 torso=['Hips','Spine','Ribcage','Chest']
-def clothes_weights(v):
-    sg='l' if v[0]>0 else 'r'
-    ar=['UpperArm_'+sg,'Forearm_'+sg,'Hand_'+sg]
-    if v[1]<.888 and abs(v[0])<.28:return ['Hips','Thigh_'+sg,'Shin_'+sg]
-    if abs(v[0])>.26:return ar
-    return torso+['Clavicle_'+sg]+ar if abs(v[0])>.11 and v[1]>1.22 else torso
-def garment(name,fs,mat,trousers):
-    o,used=part(name,fs,mat,clothes_weights)
-    # Subdivide the garment before introducing folds so the knee and elbows retain
-    # enough vertices to bend without reducing the whole sleeve to a rubber tube.
+def make_trousers(fs):
+    def trouser_bones(v):
+        side = 'l' if v[0] > 0 else 'r'
+        return ['Hips', 'Thigh_'+side, 'Shin_'+side] if v[1] < .888 and abs(v[0]) < .28 else torso
+    o,_=part('Trousers • articulated seat and knee',fs,fabric,trouser_bones)
+    # Subdivide the garment before introducing folds to retain enough vertices at the knee.
     bpy.context.view_layer.objects.active=o
     sub=o.modifiers.new('Tailoring','SUBSURF');sub.levels=1;sub.render_levels=1
     bpy.ops.object.modifier_move_up(modifier=sub.name);bpy.ops.object.modifier_apply(modifier=sub.name)
     data=o.data;coords=[v.co.copy() for v in data.vertices];norms=[v.normal.copy() for v in data.vertices]
     for v,co,no in zip(data.vertices,coords,norms):
         x,yy,y=co;z=-yy
-        if trousers:
-            allowance=.011+.010*exp(-((y-.26)/.19)**2)
-            knee=exp(-((y-.46)/.093)**2);cuff=exp(-((y-.17)/.074)**2)
-            diagonal=sin(y*109+abs(x)*41+z*15)
-            folds=(.0035*knee+.0035*cuff)*diagonal+.0035*exp(-((y-.76)/.15)**2)*sin(y*50+abs(x)*57-z*19)
-            co.z-=.032*exp(-(x/.088)**2-((y-.80)/.135)**2)
-        else:
-            elbow=exp(-((abs(x)-.32)/.12)**2-((y-1.215)/.095)**2)
-            waist=exp(-((y-.977)/.114)**2-(x/.22)**4)
-            allowance=.018+.006*waist
-            folds=.0065*elbow*sin(y*126+abs(x)*50-z*22)+.0028*waist*sin(y*83+abs(x)*23+z*10)
-            folds+=.003*sin(77*x+z*10)*exp(-((y-1.18)/.23)**2-(x/.20)**4)
-        if not trousers and y>1.36 and abs(x)<.22:
-            # Slope the inner shoulder down to the neckline under the collar.
-            inward=np.clip((.22-abs(x))/.135,0,1)
-            co.z-=inward*np.clip((y-1.36)/.09,0,1)*.067
+        allowance=.011+.010*exp(-((y-.26)/.19)**2)
+        knee=exp(-((y-.46)/.093)**2);cuff=exp(-((y-.17)/.074)**2)
+        diagonal=sin(y*109+abs(x)*41+z*15)
+        folds=(.0035*knee+.0035*cuff)*diagonal+.0035*exp(-((y-.76)/.15)**2)*sin(y*50+abs(x)*57-z*19)
+        co.z-=.032*exp(-(x/.088)**2-((y-.80)/.135)**2)
         v.co=co+no*(allowance+folds)
     data.update()
+    twill_uv(data)
+
+def twill_uv(data):
     uv=data.uv_layers.new(name='Twill')
     for poly in data.polygons:
         for i in poly.loop_indices:
             co=data.vertices[data.loops[i].vertex_index].co
             uv.data[i].uv=(co.x*1.9+co.y*.75,co.z*2.1)
-    return o
-pants=[];jacket=[]
+
+pants=[]
 for f in faces['helper-tights']:
     x,y,z=vs[f].mean(0)
     if .076<y<.968 and abs(x)<.29:pants.append(f)
-    if y>.867 and y<1.465 and not (y>1.421 and abs(x)<.082 and z>.008):
-        # The helper also includes hands. Trim sleeves at the wrist along the arm axis.
-        arm_axis=center(('l' if x>0 else 'r')+'-hand')-center(('l' if x>0 else 'r')+'-elbow')
-        along=np.dot(np.array([x,y,z])-center(('l' if x>0 else 'r')+'-elbow'),arm_axis)/np.dot(arm_axis,arm_axis)
-        if (abs(x)<.238 or along<.94) and (y>1.075 or abs(x)>.212):jacket.append(f)
-trousers=garment('Trousers • articulated seat and knee',pants,fabric,True)
-jacket_obj=garment('Single-breasted jacket',jacket,fabric,False)
+make_trousers(pants)
+
+def make_jacket(compact=False):
+    points,panels,influences=jacket_shell(bones, lambda v: weights(np.array(v),torso),compact)
+    jacket=mesh('Tailored jacket with set-in sleeves',points,panels,fabric,vertex_weights=influences)
+    twill_uv(jacket.data)
+    return jacket
+coat=make_jacket()
 from mathutils.bvhtree import BVHTree
 def surface(o):
     tr=BVHTree.FromPolygons([v.co for v in o.data.vertices],[list(p.vertices) for p in o.data.polygons])
@@ -296,20 +291,7 @@ def surface(o):
         hit=tr.ray_cast(Vector((x,-1,y)),Vector((0,1,0)))[0]
         return -hit.y+.0017 if hit else None
     return point
-# A suit jacket hangs from the waist over both hips. The hem has its own
-# continuous edge so there is clear daylight below the jacket when crouching.
-coat_rows=[
-    (.835,.175,.151,.010),(.848,.179,.153,.010),(.890,.177,.150,.010),
-    (.970,.158,.135,.012),(1.035,.150,.132,.016),(1.115,.157,.143,.016),
-    (1.205,.179,.157,.020),(1.293,.187,.152,.020),(1.345,.186,.143,.020),
-    (1.382,.171,.126,.020),(1.412,.131,.103,.023),(1.438,.079,.074,.030),
-    (1.452,.062,.061,.035)]
-coat=rings('Tailored jacket body',[(0,y,z,rx,rz) for y,rx,rz,z in coat_rows],fabric,torso,64)
-# Match the projection used for the lapel to the outermost layer at the shoulder.
-coatfront=surface(coat);sleevefront=surface(jacket_obj)
-def jfront(x,y):
-    hits=[z for z in (coatfront(x,y),sleevefront(x,y)) if z is not None]
-    return max(hits) if hits else None
+jfront=surface(coat)
 
 # Horizontal rows conform the shirt opening and both notched lapels to the chest.
 def facing(name,rows,mat,lift=.002):
@@ -368,13 +350,28 @@ for side,sg in [('l',1),('r',-1)]:
          [.041,.038],shirt,b('Forearm'),24)
 # Merge compatible surfaces to reduce the number of scene nodes. Material primitives
 # stay separate in glTF, while one skeleton drives all items and the facial morphs.
-bpy.ops.object.select_all(action='DESELECT')
-items=[o for o in bpy.context.scene.objects if o.type=='MESH' and o!=head]
-for obj in items:obj.select_set(True)
-bpy.context.view_layer.objects.active=items[0];bpy.ops.object.join();bpy.context.object.name='Tailored suit and accessories'
+def join_meshes(active, others):
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in [active, *others]:obj.select_set(True)
+    bpy.context.view_layer.objects.active=active
+    bpy.ops.object.join()
+
+items=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in (head,coat)]
+accessories=items[0]
+join_meshes(accessories,items[1:])
+accessories.name='Tailored suit and accessories'
+# Simplify the accessories separately. A general decimator can replace the
+# armhole loops with long diagonal edges that stretch when an arm is raised.
+compact_accessories=accessories.copy()
+compact_accessories.data=accessories.data.copy()
+compact_accessories.parent=None
+join_meshes(accessories,[coat])
 def export(name):
     bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',export_animations=False,export_yup=True,export_all_influences=False,export_materials='EXPORT',export_cameras=False,export_lights=False)
 export('subject')
+bpy.data.objects.remove(accessories,do_unlink=True)
+bpy.context.collection.objects.link(compact_accessories)
+compact_accessories.parent=rig
 # Ship a separate, compact rig for passengers and battery-saving mode. Preserve
 # expressions by transferring each displacement back onto the simplified scalp.
 from mathutils.kdtree import KDTree
@@ -400,6 +397,7 @@ for obj in list(bpy.context.scene.objects):
         for name,deltas in variants.items():
             key=obj.shape_key_add(name=name)
             for i,j in enumerate(source):key.data[i].co+=deltas[j]
+join_meshes(compact_accessories,[make_jacket(compact=True)])
 export('subject-low')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 steel=material('Folded steel • slate',(.096,.147,.161),.51,.38)

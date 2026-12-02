@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
-import { MathUtils, Vector3 } from "three";
+import { MathUtils, Object3D, Quaternion, SkinnedMesh, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createSubject } from "../../src/render/subject";
 
@@ -32,6 +32,115 @@ async function loadGeometry(name: string) {
     )
   ).scene;
 }
+
+function jacketMesh(root: Object3D) {
+  const wool = root.getObjectsByProperty("isSkinnedMesh", true).find(
+    (mesh) => mesh instanceof SkinnedMesh && mesh.material.name === "Suit wool",
+  );
+  if (!(wool instanceof SkinnedMesh)) throw Error("Missing suit mesh");
+  return wool;
+}
+
+// Upper silhouette at equally spaced cross sections of the posed jacket.
+// Intersect edges so the compact mesh is measured between its vertices too.
+function shoulderOutline(mesh: SkinnedMesh, neck: Vector3, align: Quaternion, sign: number) {
+  const geometry = mesh.geometry, indices = geometry.index!;
+  const projected = Array.from({ length: geometry.getAttribute("position").count }, (_, i) =>
+    mesh.localToWorld(mesh.getVertexPosition(i, new Vector3())).sub(neck).applyQuaternion(align));
+  const first = .085, spacing = .010;
+  const heights = Array<number>(13).fill(-Infinity);
+  for (let t = 0; t < indices.count; t += 3) {
+    for (let corner = 0; corner < 3; corner++) {
+      const a = projected[indices.getX(t + corner)], b = projected[indices.getX(t + (corner + 1) % 3)];
+      const ax = sign * a.x, bx = sign * b.x;
+      if (Math.abs(ax - bx) < 1e-8) continue;
+      const lo = Math.max(0, Math.ceil((Math.min(ax, bx) - first) / spacing));
+      const hi = Math.min(heights.length - 1, Math.floor((Math.max(ax, bx) - first) / spacing));
+      for (let i = lo; i <= hi; i++) {
+        const weight = (first + i * spacing - ax) / (bx - ax);
+        heights[i] = Math.max(heights[i], MathUtils.lerp(a.y, b.y, weight));
+      }
+    }
+  }
+  return heights;
+}
+
+it.each(["subject", "subject-low"])("keeps a full shoulder from collar to raised sleeve on %s", async name => {
+  const rider = createSubject(await loadGeometry(name), 0);
+  try {
+    const wool = jacketMesh(rider.root);
+    const chest = rider.root.getObjectByName("Chest")!;
+    const chestRest = chest.getWorldQuaternion(new Quaternion());
+    for (const [side, sign, peak] of [["r", -1, 12.25], ["l", 1, 12.75]] as const) {
+      for (const time of [peak - .10, peak, peak + .10]) {
+        rider.dance(time);
+        rider.root.updateMatrixWorld(true);
+        const neck = rider.root.getObjectByName("Neck")!.getWorldPosition(new Vector3());
+        const hand = rider.root.getObjectByName("Hand_" + side)!.getWorldPosition(new Vector3());
+        expect(hand.y - neck.y).toBeGreaterThan(.15);
+        const align = chestRest.clone().multiply(chest.getWorldQuaternion(new Quaternion()).invert());
+        const heights = shoulderOutline(wool, neck, align, sign);
+        expect(heights.every(Number.isFinite)).toBe(true);
+        // The old raised shoulder dipped almost 4 cm below the collar-side
+        // sample and then jumped more than 10 cm at the edge of the sleeve.
+        expect(Math.min(...heights)).toBeGreaterThan(heights[0] - .012);
+        for (let i = 1; i < heights.length; i++)
+          expect(Math.abs(heights[i] - heights[i - 1])).toBeLessThan(.045);
+      }
+    }
+  } finally {
+    rider.dispose();
+  }
+});
+
+it.each(["subject", "subject-low"])(
+  "keeps the jacket underarms from stretching into spikes on %s",
+  async (name) => {
+    const rider = createSubject(await loadGeometry(name), 0);
+    try {
+      const wool = jacketMesh(rider.root);
+      const position = wool.geometry.getAttribute("position");
+      const triangles = wool.geometry.index!;
+      const rest = Array.from({ length: position.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(position, i));
+      const edges: { a: number; b: number; length: number }[] = [];
+      for (let t = 0; t < triangles.count; t += 3) {
+        for (let j = 0; j < 3; j++) {
+          const a = triangles.getX(t + j), b = triangles.getX(t + (j + 1) % 3);
+          const mid = rest[a].clone().lerp(rest[b], .5);
+          if (Math.abs(mid.x) >= .115 && Math.abs(mid.x) <= .31 && mid.y >= 1.20 && mid.y <= 1.47)
+            edges.push({ a, b, length: rest[a].distanceTo(rest[b]) });
+        }
+      }
+      expect(edges.length).toBeGreaterThan(0);
+
+      function checkSleeves() {
+        rider.root.updateMatrixWorld(true);
+        const posed = rest.map((_, i) => wool.getVertexPosition(i, new Vector3()));
+        const maxStretch = edges.reduce((max, { a, b, length }) =>
+          Math.max(max, posed[a].distanceTo(posed[b]) - length), 0);
+        // In the old suit a single edge gained 9–20 cm, pulling a triangle out of the armpit.
+        expect(maxStretch).toBeLessThan(.060);
+      }
+
+      const base = { x: 0, y: 0, z: -.42, tilt: 0, heightM: 1.75, knee: .08, arm: .16 };
+      for (const frame of [
+        { ...base, pose: "stand" }, { ...base, pose: "brace", grippingRail: true },
+        { ...base, pose: "jump", launchAge: 17 },
+        { ...base, pose: "fall", y: 15, trackingFlight: true, longFlight: true, relativeSpeed: -30 },
+      ]) {
+        rider.draw(frame, 0, 30);
+        checkSleeves();
+      }
+      for (const time of [.25, 4.25, 8.25, 12.25, 12.75]) {
+        rider.dance(time);
+        checkSleeves();
+      }
+    } finally {
+      rider.dispose();
+    }
+  },
+);
 
 it.each(["subject", "subject-low"])(
   "keeps healthy hinges on their side of the bend plane and reproduces local injury on %s",
