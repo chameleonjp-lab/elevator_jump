@@ -348,8 +348,9 @@ test("hard 35F blanks both the floor and its progress bar for floors 20 through 
   await press("#skip");
   for (let i = 0; i < 50 && !(await page.locator("#watch").isVisible()); i++)
     await page.clock.fastForward(32);
+  const resultUrl = page.url();
   await openPost(page, true);
-  await page.goBack();
+  expect(page.url()).toBe(resultUrl);
   await page.evaluate(() => {
     const state = history.state;
     const key = state.elevatorShare.tabKey;
