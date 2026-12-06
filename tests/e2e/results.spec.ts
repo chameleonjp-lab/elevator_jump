@@ -194,19 +194,20 @@ test(
     expect(result).toContain("0");
     expect(result).toMatch(/失敗階層 [0-9]+F/);
     expect(result).not.toContain("開始階");
-    await page.goBack();
-    // A summary shared by the previous release has already been saved.
+    // The new blocked-popup route keeps the actual result in this tab.
+    await expect(page.locator("#ui h1")).toHaveText("3回失敗");
+    // Reproduce a checkpoint produced by the previous release with the
+    // same actual completed run, without manufacturing score values.
     await page.evaluate(() => {
-      const state = history.state;
-      const share = state.elevatorShare;
-      if (share.tabKey) {
-        const saved = JSON.parse(sessionStorage.getItem(share.tabKey)!);
-        delete saved.finishedRunId;
-        sessionStorage.setItem(share.tabKey, JSON.stringify(saved));
-      } else {
-        delete share.finishedRunId;
-        history.replaceState(state, "");
-      }
+      const run = JSON.parse(localStorage.getItem("elevator-jump:1:last:normal") ?? "null");
+      if (!run?.endReason || !run.history.length) throw Error("Completed run missing");
+      history.replaceState({
+        ...history.state,
+        elevatorShare: {
+          version: 1, screen: "summary", run, resultLine: "", resultGroup: "unhurt",
+          best: 0, newBest: false, receipt: "",
+        },
+      }, "");
     });
     await page.addInitScript(() => {
       const set = Storage.prototype.setItem;

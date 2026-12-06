@@ -82,6 +82,8 @@ import {
 import { localVoice, speakLine } from "./audio/spoken-line";
 import { createResultSpeech } from "./ui/result-speech";
 import { imageCard, shareText } from "./integration/share";
+import { createResultImageShare } from "./integration/result-image";
+const resultImageShare = createResultImageShare();
 import { button, esc, fact, damageView, affectedParts } from "./ui/template";
 
 type Screen = "home" | "prepare" | "live" | "attempt" | "summary" | "replay";
@@ -258,6 +260,10 @@ function draw() {
       sidePanelLayout.matches,
       screen === "attempt" || screen === "summary",
     );
+  if (scene && (screen === "attempt" || screen === "summary")) {
+    const sheet = ui.querySelector<HTMLElement>(".sheet");
+    if (sheet) resultImageShare.capture(screen, sheet, canvas, t, (practice ?? run)?.mode ?? mode);
+  }
   if (screen === "replay") updateFlightDisplay();
   const balloon = get(screen === "attempt" ? "resultSpeech" : "speech");
   if (scene && balloon && !balloon.hidden) {
@@ -313,6 +319,7 @@ function dialog(title: string, content: string) {
   modal.showModal();
 }
 function navigate(next: Screen) {
+  if (next !== screen) resultImageShare.clear();
   const checkpoint = history.state?.elevatorShare;
   if (checkpoint && checkpoint.screen !== next) {
     if (checkpoint.tabKey) {
@@ -1595,6 +1602,11 @@ document.addEventListener("click", (e) => {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
       const attempt = screen === "attempt" ? currentRow() : undefined;
+      if (["attempt", "summary"].includes(screen)) {
+        const sheet = ui.querySelector<HTMLElement>(".sheet");
+        if (sheet) resultImageShare.activate(t, shareText(t, result?.mode ?? mode, result, attempt, Boolean(practice)), sheet);
+        break;
+      }
       url.searchParams.set(
         "text",
         shareText(t, result?.mode ?? mode, result, attempt, Boolean(practice)),
