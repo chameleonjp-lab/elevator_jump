@@ -2071,7 +2071,10 @@ document.addEventListener("visibilitychange", () => {
     resultSpeech.stop();
     audio.stop();
     if (screen === "live" || screen === "replay") pauseGame();
-  } else lastTime = performance.now();
+  } else {
+    lastTime = performance.now();
+    void retryPending(true).catch(() => {});
+  }
 });
 window.addEventListener("popstate", () => {
   if (!run || screen === "home") return;
@@ -2085,6 +2088,7 @@ window.addEventListener("popstate", () => {
   pauseGame();
 });
 window.addEventListener("pagehide", () => {
+  void retryPending(true, true).catch(() => {});
   resultSpeech.stop();
   activePointer = null;
   audio.stop();
@@ -2094,6 +2098,7 @@ window.addEventListener("orientationchange", () => {
   if (screen === "live") pauseGame();
 });
 window.addEventListener("online", () => void retryPending().catch(() => {}));
+setInterval(() => void retryPending(true).catch(() => {}), 5000);
 new ResizeObserver(() => {
   requestAnimationFrame(() => {
     draw();

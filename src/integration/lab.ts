@@ -1,6 +1,7 @@
 import manifest from "../../ranking-manifest.json";
 import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
+import { createReceiptBatchClient, createReceiptOutbox } from "./start-batch.mjs";
 
 type RankedMode = "normal" | "hard";
 export type Receipt = {
@@ -20,6 +21,7 @@ type StartEvent = {
   slug: string;
   version: string;
   name: string;
+  batchStartedAt?: number;
 };
 type FinishEvent = Omit<StartEvent, "kind"> & {
   kind: "finish";
@@ -37,6 +39,7 @@ export type Ranking = {
 
 const version = `${RULESET}/${PHYSICS}`;
 const namespace = "elevator-jump:lab:1:";
+const batchNamespace = "elevator-jump:lab:batch:1:";
 const idFormat =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 const inFlight = new Map<string, Promise<Receipt>>();
@@ -70,8 +73,8 @@ function configuration(mode: RankedMode) {
 }
 type Configuration = NonNullable<ReturnType<typeof configuration>>;
 
-function key(event: Pick<Event, "kind" | "id">, done = false) {
-  return `${namespace}${done ? "done" : "pending"}:${event.kind}:${event.id}`;
+function key(event: Pick<Event, "kind" | "id" | "batchStartedAt">, done = false) {
+  return `${event.batchStartedAt === undefined ? namespace : batchNamespace}${done ? "done" : "pending"}:${event.kind}:${event.id}`;
 }
 
 function read<T>(storageKey: string): T | null {
@@ -112,6 +115,7 @@ function matches(a: Event, b: Event) {
     a.slug === b.slug &&
     a.version === b.version &&
     a.name === b.name &&
+    a.batchStartedAt === b.batchStartedAt &&
     (a.kind === "start" ||
       (b.kind === "finish" &&
         a.score === b.score &&
@@ -131,6 +135,9 @@ function validStoredEvent(value: unknown): value is Event {
     event.version === version &&
     typeof event.slug === "string" &&
     typeof event.name === "string" &&
+    (event.batchStartedAt === undefined ||
+      (Number.isSafeInteger(event.batchStartedAt) && event.batchStartedAt >= 0 &&
+        event.batchStartedAt <= 253402214399999)) &&
     Array.from(event.name).length <= 20 &&
     (event.kind === "start" ||
       (Object.values(outcomes).includes(event.end) &&
@@ -162,6 +169,7 @@ async function rpc(
   config: Configuration,
   method: string,
   payload: Record<string, unknown>,
+  keepalive = false,
 ) {
   const controller = new AbortController();
   const timeout = setTimeout(
@@ -176,6 +184,7 @@ async function rpc(
         headers: { apikey: config.key, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
         signal: controller.signal,
+        keepalive,
       },
     );
     if (
@@ -198,15 +207,56 @@ async function rpc(
   }
 }
 
-async function send(event: Event, config: Configuration): Promise<Receipt> {
+function savedStart(id: string): StartEvent | null {
+  const legacy = { kind: "start", id } as const;
+  const batch = { ...legacy, batchStartedAt: 0 };
+  const event = completedEvent(key(legacy, true))?.event ??
+    queuedEvent(key(legacy)) ?? completedEvent(key(batch, true))?.event ??
+    queuedEvent(key(batch));
+  return event?.kind === "start" ? event : null;
+}
+
+const batches = new Map<RankedMode, ReturnType<typeof createReceiptBatchClient>>();
+function batchFor(mode: RankedMode, config: Configuration, existing = false) {
+  let batch = batches.get(mode);
+  if (!batch && (existing || import.meta.env.VITE_ELEVATOR_START_BATCH === "1") &&
+      typeof indexedDB !== "undefined" && typeof IDBKeyRange !== "undefined" &&
+      typeof globalThis.crypto?.randomUUID === "function") {
+    const uuid = () => crypto.randomUUID();
+    batch = createReceiptBatchClient({
+      outbox: createReceiptOutbox({
+        indexedDB, keyRange: IDBKeyRange, uuid,
+        dbName: `elevator-jump-start-receipts:v2:${mode}`,
+      }),
+      uuid,
+      online: () => navigator.onLine !== false,
+      async transport(body) {
+        const result = await rpc(config, "elevator_jump_start_batch_v1", {
+          ...body, p_game_slug: config.slug, p_client_version: version,
+        }, true);
+        // HTTP errors or an unavailable migration are not per-play rejections.
+        return result.status === "accepted" ? result.data : null;
+      },
+    });
+    batches.set(mode, batch);
+  }
+  return batch;
+}
+
+async function send(event: Event, config: Configuration, urgent: boolean): Promise<Receipt> {
   if (event.kind === "finish") {
     const { score, clears, end, ...startFields } = event;
     const start: StartEvent = { ...startFields, kind: "start" };
-    const savedStart =
-      completedEvent(key(start, true))?.event ?? queuedEvent(key(start));
-    if (!savedStart || !matches(savedStart, start))
+    const originalStart = savedStart(start.id);
+    if (!originalStart || !matches(originalStart, start))
       return terminal(event, "rejected");
-    const startReceipt = await dispatch(start, config);
+    let startReceipt = await dispatch(start, config);
+    if (urgent && start.batchStartedAt !== undefined && startReceipt.status === "pending_retry") {
+      try {
+        const batch = batchFor(start.mode, config, true);
+        if (await batch?.ensureReceipt(start.id)) startReceipt = terminal(start, "accepted");
+      } catch { /* retain the start and named finish for retry */ }
+    }
     if (startReceipt.status === "pending_retry") return startReceipt;
     if (startReceipt.status !== "accepted") return terminal(event, "rejected");
     const result = await rpc(config, config.finishRpc, {
@@ -230,6 +280,16 @@ async function send(event: Event, config: Configuration): Promise<Receipt> {
     return terminal(event, "accepted");
   }
 
+  if (event.batchStartedAt !== undefined) {
+    const batch = batchFor(event.mode, config, true);
+    try {
+      await batch?.append(event.id, event.batchStartedAt);
+      if ((await batch?.getStatus(event.id))?.accepted)
+        return terminal(event, "accepted");
+    } catch { /* sync journal remains intact if IndexedDB cannot commit */ }
+    return { status: "pending_retry" };
+  }
+
   const result = await rpc(config, manifest.play_count.rpc, {
     p_play_id: event.id,
     p_game_slug: event.slug,
@@ -241,7 +301,7 @@ async function send(event: Event, config: Configuration): Promise<Receipt> {
   return terminal(event, "accepted");
 }
 
-function dispatch(event: Event, config: Configuration): Promise<Receipt> {
+function dispatch(event: Event, config: Configuration, urgent = false): Promise<Receipt> {
   const eventKey = key(event);
   const saved = completedEvent(key(event, true));
   if (saved)
@@ -255,7 +315,7 @@ function dispatch(event: Event, config: Configuration): Promise<Receipt> {
   if (current) return current;
   if (!queued && !write(eventKey, event))
     return Promise.resolve({ status: "unavailable" });
-  const promise = send(event, config).finally(() => inFlight.delete(eventKey));
+  const promise = send(event, config, urgent).finally(() => inFlight.delete(eventKey));
   inFlight.set(eventKey, promise);
   return promise;
 }
@@ -265,6 +325,7 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: "unavailable" };
+  const existing = savedStart(run.id);
   const event: StartEvent = {
     kind: "start",
     id: run.id,
@@ -272,6 +333,8 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     slug: config.slug,
     version,
     name: run.name,
+    batchStartedAt: existing ? existing.batchStartedAt :
+      import.meta.env.VITE_ELEVATOR_START_BATCH === "1" ? Date.now() : undefined,
   };
   return validStoredEvent(event)
     ? dispatch(event, config)
@@ -287,9 +350,7 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: run.name ? "unavailable" : "ineligible" };
-  const startKey = { kind: "start", id: run.id } as const;
-  const start =
-    completedEvent(key(startKey, true))?.event ?? queuedEvent(key(startKey));
+  const start = savedStart(run.id);
   if (!start || !start.name) return { status: "ineligible" };
   if (
     start.mode !== run.mode ||
@@ -305,30 +366,43 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
     end: outcomes[run.endReason],
   };
   return validStoredEvent(event)
-    ? dispatch(event, config)
+    ? dispatch(event, config, true)
     : { status: "rejected" };
 }
 
-export async function retryPending(): Promise<void> {
+export async function retryPending(batchOnly = false, force = false): Promise<void> {
   let keys: string[];
   try {
     keys = Array.from({ length: localStorage.length }, (_, index) =>
       localStorage.key(index),
     ).filter(
       (value): value is string =>
-        value?.startsWith(`${namespace}pending:`) === true,
+        value?.startsWith(`${batchNamespace}pending:`) === true ||
+        (!batchOnly && value?.startsWith(`${namespace}pending:`) === true),
     );
   } catch {
     return;
   }
-  await Promise.all(
-    keys.map(async (storageKey) => {
-      const event = read<unknown>(storageKey);
-      if (!validStoredEvent(event) || key(event) !== storageKey) return;
-      const config = configuration(event.mode);
-      if (config?.slug === event.slug) await dispatch(event, config);
-    }),
-  );
+  const events = keys.flatMap((storageKey) => {
+    const event = read<unknown>(storageKey);
+    return validStoredEvent(event) && key(event) === storageKey ? [event] : [];
+  });
+  const replay = async (event: Event) => {
+    const config = configuration(event.mode);
+    if (config?.slug === event.slug) await dispatch(event, config);
+  };
+  // Snapshot starts first; bounded per-mode network attempts then publish confirmed results.
+  const startEvents = events.filter(event => event.kind === "start");
+  await Promise.all(startEvents.map(replay));
+  await Promise.all((["normal", "hard"] as const).map(async mode => {
+    const config = configuration(mode);
+    if (!config) return;
+    const exists = events.some(event => event.mode === mode && event.batchStartedAt !== undefined);
+    await batchFor(mode, config, exists)?.flush(force);
+  }));
+  if (force) return; // closing a page only attempts transport for already-queued starts.
+  await Promise.all(startEvents.filter(event => event.batchStartedAt !== undefined).map(replay));
+  await Promise.all(events.filter(event => event.kind === "finish").map(replay));
 }
 
 export async function fetchTop30(mode: RankedMode): Promise<Ranking> {
