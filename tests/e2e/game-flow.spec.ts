@@ -150,6 +150,8 @@ test("home keeps the optional name across language changes and reloads and allow
 test("storage denied, visibility pause and result without jump", async ({
   page,
 }) => {
+  const time = new Date("2030-01-01T00:00:00Z");
+  await page.clock.install({ time });
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get: () => {
@@ -172,8 +174,12 @@ test("storage denied, visibility pause and result without jump", async ({
     Reflect.deleteProperty(document, "hidden");
     document.dispatchEvent(new Event("visibilitychange"));
   });
+  await page.clock.pauseAt(new Date(+time + 600_000));
   await page.locator("#resume").click();
-  // This short no-input fall can settle before a skip tap. Watch it to completion.
+  // Let the real no-input physics finish; slow software-rendered frames can
+  // otherwise trigger the intentional five-second app background pause again.
+  for (let frame = 0; frame < 30 && !(await page.locator("#watch").count()); frame++)
+    await page.clock.fastForward(500);
   await expect(page.locator("#watch")).toBeVisible();
   await expect(page.locator("#ui")).toContainText("有効なジャンプなし");
   await page.locator("#endExperiment").click();
