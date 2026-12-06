@@ -89,17 +89,24 @@ test("blocked popups and unavailable share storage leave the result playable", a
   await page.context().route("https://x.com/intent/**", route => route.fulfill({ body: "Composer" }));
   await page.evaluate(() => {
     window.open = () => null;
+    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true });
     history.replaceState = () => { throw new DOMException("", "DataCloneError"); };
     Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("", "SecurityError"); } });
   });
   await page.locator("#postToX").click();
   expect(page.url()).toBe(gameUrl);
-  const text = await page.locator("dialog textarea").inputValue();
+  const fallback = page.locator(".result-image-dialog");
+  await expect(fallback).toBeVisible();
+  const composer = fallback.getByRole("link", { name: "Xの投稿画面を開く" });
+  const intent = new URL((await composer.getAttribute("href"))!);
+  expect(intent.origin).toBe("https://x.com");
+  const text = intent.searchParams.get("text") ?? "";
   expect(text).toContain("#エレベータージャンプ");
   expect(text).toContain("https://chameleonjp-lab.github.io/elevator_jump/");
-  await expect(page.locator("dialog a")).toHaveAttribute("target", "_blank");
-  await expect(page.locator("#copyShare")).toBeVisible();
-  await page.locator("#dismiss").click();
+  await expect(composer).toHaveAttribute("target", "_blank");
+  await expect(composer).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(fallback.getByRole("link", { name: "画像を保存" })).toHaveAttribute("download", "elevator-jump-result.png");
+  await fallback.getByRole("button").click();
   await expect(page.locator("#history")).toContainText("(1)");
   await page.locator("#again").click();
   await expect(page.locator("#drop")).toBeEnabled();

@@ -82,6 +82,8 @@ import {
 import { localVoice, speakLine } from "./audio/spoken-line";
 import { createResultSpeech } from "./ui/result-speech";
 import { imageCard, shareText } from "./integration/share";
+import { createResultImageShare } from "./integration/result-image";
+const resultImageShare = createResultImageShare();
 import { button, esc, fact, damageView, affectedParts } from "./ui/template";
 
 type Screen = "home" | "prepare" | "live" | "attempt" | "summary" | "replay";
@@ -258,6 +260,10 @@ function draw() {
       sidePanelLayout.matches,
       screen === "attempt" || screen === "summary",
     );
+  if (scene && (screen === "attempt" || screen === "summary")) {
+    const sheet = ui.querySelector<HTMLElement>(".sheet");
+    if (sheet) resultImageShare.capture(screen, sheet, canvas, t, (practice ?? run)?.mode ?? mode);
+  }
   if (screen === "replay") updateFlightDisplay();
   const balloon = get(screen === "attempt" ? "resultSpeech" : "speech");
   if (scene && balloon && !balloon.hidden) {
@@ -313,6 +319,7 @@ function dialog(title: string, content: string) {
   modal.showModal();
 }
 function navigate(next: Screen) {
+  if (next !== screen) resultImageShare.clear();
   const checkpoint = history.state?.elevatorShare;
   if (checkpoint && checkpoint.screen !== next) {
     if (checkpoint.tabKey) {
@@ -344,6 +351,27 @@ function navigate(next: Screen) {
   render();
   ui.scrollTop = 0;
   draw();
+}
+// Retain only the current result on this history entry. X opens in another
+// tab; a reload before or after that hand-off can still restore the real result.
+function preserveShareCheckpoint() {
+  if (!run || (screen !== "attempt" && screen !== "summary")) return;
+  const saved = {
+    version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt, finishedRunId,
+    motionTick: recording.frames[0]?.motionTick ?? 0,
+    power: recording.power, fallCues: recording.fallCues,
+  };
+  try {
+    history.replaceState({ ...history.state, elevatorShare: saved }, "");
+  } catch {
+    // Some browsers cap the size of an individual history entry. If both
+    // stores fail the composer fallback still leaves the game in this tab.
+    const tabKey = "elevator-jump:1:share:" + run.id;
+    try {
+      sessionStorage.setItem(tabKey, JSON.stringify(saved));
+      history.replaceState({ ...history.state, elevatorShare: { screen, tabKey } }, "");
+    } catch { /* Sharing does not require storage. */ }
+  }
 }
 function currentStage() {
   return run!.stages[run!.stageIndex];
@@ -1595,6 +1623,14 @@ document.addEventListener("click", (e) => {
       const url = new URL("https://x.com/intent/tweet");
       const result = screen === "home" ? undefined : run;
       const attempt = screen === "attempt" ? currentRow() : undefined;
+      if (["attempt", "summary"].includes(screen)) {
+        const sheet = ui.querySelector<HTMLElement>(".sheet");
+        if (sheet) {
+          preserveShareCheckpoint();
+          resultImageShare.activate(t, shareText(t, result?.mode ?? mode, result, attempt, Boolean(practice)), sheet);
+        }
+        break;
+      }
       url.searchParams.set(
         "text",
         shareText(t, result?.mode ?? mode, result, attempt, Boolean(practice)),
@@ -1605,30 +1641,6 @@ document.addEventListener("click", (e) => {
         tab.opener = null;
         tab.location.replace(url.href);
       } else {
-        if (run && (screen === "attempt" || screen === "summary")) {
-          // Associate this snapshot with this exact history entry, so a fresh
-          // visit to the game never resumes an older result or starts a run.
-          const saved = {
-            version: 1, screen, run, practice, resultLine, resultGroup, best, newBest, receipt, finishedRunId,
-            motionTick: recording.frames[0]?.motionTick ?? 0,
-            power: recording.power, fallCues: recording.fallCues,
-          };
-          try {
-            history.replaceState({ ...history.state, elevatorShare: saved }, "");
-          } catch {
-            // Some browsers cap the size of an individual history entry.
-            const tabKey = "elevator-jump:1:share:" + run.id;
-            try {
-              sessionStorage.setItem(tabKey, JSON.stringify(saved));
-              history.replaceState({ ...history.state, elevatorShare: { screen, tabKey } }, "");
-            } catch {
-              dialog(t("share"), `<p>${esc(t("shareFail"))}</p><textarea id="shareText" readonly aria-label="${esc(t("share"))}">${esc(url.searchParams.get("text"))}</textarea>
-                ${btn("copyShare", "copy")}<a class="button" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(t("share"))}</a>`);
-              modal.querySelector("textarea")!.select();
-              break;
-            }
-          }
-        }
         window.location.assign(url.href);
       }
       break;

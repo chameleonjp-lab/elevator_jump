@@ -60,7 +60,7 @@ test("practice is isolated, Back pauses, and enabling guidance again never gives
   await expect(page.locator("#gameBar")).not.toContainText("練習");
 });
 
-test("Back during guidance resumes the same step and practice survives a same-tab share", async ({ page }) => {
+test("Back during guidance resumes the same step and practice survives closing the blocked-share fallback and reloading", async ({ page }) => {
   const clock = new Date("2030-01-01T00:00:00Z");
   await page.clock.install({ time: clock });
   await page.goto("./");
@@ -106,9 +106,12 @@ test("Back during guidance resumes the same step and practice survives a same-ta
   await page.clock.resume();
   await page.locator("#lessonNext").click();
   await expect(page.locator(".trial-title")).toContainText("0 pt");
+  const resultUrl = page.url();
   expect(await openPost(page, true)).toContain("練習 · 失敗 · 0 pt");
-  await page.goBack();
+  // The new fallback closes without leaving this history entry.
+  expect(page.url()).toBe(resultUrl);
   await page.reload();
+  await expect(page.locator("#app")).toHaveAttribute("data-screen", "attempt");
   await expect(page.locator("#gameBar")).toContainText("練習");
   await expect(page.locator(".trial-title")).toContainText("0 pt");
   await page.locator("#highlight").click();

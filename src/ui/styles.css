@@ -1178,3 +1178,8 @@ body:has(#app:is(.gameplay,.playback)) { contain:paint; }
   [data-screen=prepare] .sheet > .force-scale { grid-column:2; }
   .playback .hud-bottom { max-width:50rem; margin-inline:auto; }
 }
+
+.result-image-dialog{box-sizing:border-box;max-width:min(92vw,32rem);max-height:85dvh;overflow:auto;border:1px solid #607265;border-radius:14px;background:#182525;color:#eff7e6;padding:18px}
+.result-image-dialog::backdrop{background:#000a}
+.result-image-dialog :is(a,button){display:inline-block;margin:5px;min-height:44px;padding:10px 14px}
+.result-image-dialog [hidden]{display:none!important}
