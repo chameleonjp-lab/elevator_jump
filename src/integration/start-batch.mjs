@@ -57,6 +57,8 @@ export function createReceiptOutbox({indexedDB, keyRange, uuid, dbName='elevator
         const meta=await request(m.get('s'));
         if(!meta || meta.last<=meta.ack || meta.terminal || meta.leaseUntil>now ||
             (meta.due>now && (!force || meta.failures>0))) return null;
+        // Keep a successful send's interval across tabs, except an explicit result's start check.
+        if(force!=='named-result' && Number.isSafeInteger(meta.lastAcceptedAt) && now<meta.lastAcceptedAt+minute) return null;
         const first=meta.ack+1;
         const rows=await request(e.getAll(keyRange.lowerBound(first),30));
         if(rows.length===0 || rows[0].seq!==first ||
@@ -73,6 +75,7 @@ export function createReceiptOutbox({indexedDB, keyRange, uuid, dbName='elevator
         if(data?.status==='accepted' && Number.isSafeInteger(ack) && ack>=s.ack && ack<=sent.rows.at(-1).seq) {
           const progressed=ack>s.ack; const complete=ack>=s.last;
           const partial=ack<sent.rows.at(-1).seq;
+          if(progressed) s.lastAcceptedAt=now;
           s.ack=ack;
           s.failures=partial?s.failures+1:0;
           s.due=complete?0:partial?retryAt(now,s.failures,data,random):now+minute;
@@ -118,7 +121,7 @@ export function createReceiptBatchClient({outbox,transport,uuid,now=Date.now,onl
       for(let i=0;i<2;i++){
         const status=await outbox.getStatus(id);
         if(status.accepted || !status.known) return status.accepted;
-        if(!await flush(true)) break;
+        if(!await flush('named-result')) break;
       }
       return (await outbox.getStatus(id)).accepted;
     }
