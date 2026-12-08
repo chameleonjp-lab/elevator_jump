@@ -242,3 +242,31 @@ describe("Lab rankings", () => {
     expect(lab.detailUrl("hard")).toContain("game=elevator_jump&difficulty=hard");
   });
 });
+
+it("preserves the send interval across tabs without blocking a result's explicit start check", async () => {
+  const { createReceiptOutbox } = await import("../../src/integration/start-batch.mjs");
+  let state = {owner:"first",producer:"fixture",last:2,ack:0,leaseUntil:20_000,failures:0};
+  const request = (read: () => unknown) => {
+    const req: any = {};
+    queueMicrotask(() => { req.result=read();req.onsuccess(); });
+    return req;
+  };
+  const db = {open:()=>request(()=>({transaction() {
+    const tx: any = {objectStore:()=>({
+      get:()=>request(()=>structuredClone(state)),
+      put:(row:typeof state)=>request(()=>{state=structuredClone(row);}),
+      getAll:(floor:number)=>request(()=>[{seq:2}].filter(row=>row.seq>=floor)),
+    })};
+    setTimeout(()=>tx.oncomplete(),0);
+    return tx;
+  }}))};
+  const args={indexedDB:db as unknown as IDBFactory,keyRange:{lowerBound:(n:number)=>n} as unknown as typeof IDBKeyRange,uuid:()=>"fixture",dbName:"fixture"};
+  const a=createReceiptOutbox(args), b=createReceiptOutbox(args);
+  await a.settle({owner:"first", rows:[{seq:1}]}, {status:"accepted",accepted_through:1},60_000,()=>0.5);
+  expect(await b.claim(60_001,true,"closing")).toBeNull();
+  expect(await b.claim(119_999,true,"edge")).toBeNull();
+  const named=await b.claim(60_002,"named-result","named");
+  expect(named?.first).toBe(2);
+  state.owner="";state.leaseUntil=0;
+  expect((await b.claim(120_000,true,"due"))?.first).toBe(2);
+});
