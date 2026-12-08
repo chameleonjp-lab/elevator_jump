@@ -59,8 +59,15 @@ async function sameVisiblePixels(page: Page, before: Buffer, after: Buffer) {
 
 async function expectDanceToMove(page: Page) {
   const before = await visibleDance(page);
-  await page.clock.runFor(240);
-  expect(await sameVisiblePixels(page, before, await visibleDance(page))).toBe(false);
+  // A moving rider can return to the same pose (WebKit trace: identical at
+  // 240 ms, visibly different between those endpoints). Sample intermediate
+  // phases without relaxing the still-frame assertion in the hidden test.
+  const changed = [];
+  for (const elapsed of [80, 64, 96]) {
+    await page.clock.runFor(elapsed);
+    changed.push(!await sameVisiblePixels(page, before, await visibleDance(page)));
+  }
+  expect(changed, "at least one intermediate frame must show movement").toContain(true);
 }
 
 test("home dance keeps moving after rotation, closing settings and returning home", async ({ page }) => {
