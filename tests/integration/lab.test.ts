@@ -307,5 +307,15 @@ it("keeps a progressing partial receipt at the normal interval without acknowled
       if (!next) throw new Error("Expected a pending receipt suffix");
       packet=next;
     }
+    for (const wait of [60_000,120_000]) {
+      await a.settle(packet,{status:"accepted",accepted_through:4},time,()=>0.5);
+      expect(state.ack).toBe(4);
+      expect(await b.claim(time+wait-1,true,"delay-still-active")).toBeNull();
+      time+=wait;
+      const retry=await b.claim(time,false,"retry-"+wait);
+      expect(retry?.first).toBe(5);
+      if (!retry) throw new Error("Expected the same unacknowledged suffix");
+      packet=retry;
+    }
   }
 });
