@@ -1,6 +1,7 @@
 import manifest from "../../ranking-manifest.json";
 import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
+import { makeReceiptBackup } from "./receipt-backup.mjs";
 import { createReceiptBatchClient, createReceiptOutbox } from "./start-batch.mjs";
 
 type RankedMode = "normal" | "hard";
@@ -42,7 +43,7 @@ const namespace = "elevator-jump:lab:1:";
 const batchNamespace = "elevator-jump:lab:batch:1:";
 const idFormat =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
-const inFlight = new Map<string, Promise<Receipt>>();
+const inFlight = new Map<string, { event: Event; promise: Promise<Receipt> }>();
 const outcomes = {
   allClear: "clear",
   gameOver: "game_over",
@@ -102,8 +103,24 @@ function remove(storageKey: string) {
   }
 }
 
-function terminal(event: Event, status: Terminal): Receipt {
-  if (write(key(event, true), { event, status })) remove(key(event));
+function backup() {
+  if (typeof indexedDB === "undefined") return null;
+  if (!receiptBackup) {
+    receiptBackup = makeReceiptBackup<Event>(indexedDB, (a, b) => validStoredEvent(a) && matches(a, b));
+  }
+  return receiptBackup;
+}
+let receiptBackup: ReturnType<typeof makeReceiptBackup<Event>> | undefined;
+
+async function terminal(event: Event, status: Terminal): Promise<Receipt> {
+  const journal = backup();
+  try {
+    const fallback = await journal?.get(event.kind, event.id);
+    if (fallback || !write(key(event, true), { event, status })) {
+      if (!(await journal?.put(event, status))) return { status: "pending_retry" };
+    }
+  } catch { return { status: "pending_retry" }; }
+  remove(key(event));
   return { status };
 }
 
@@ -207,12 +224,27 @@ async function rpc(
   }
 }
 
-function savedStart(id: string): StartEvent | null {
-  const legacy = { kind: "start", id } as const;
+function primaryEntries(kind: Event["kind"], id: string): Array<{ event: Event; status: Terminal | "pending" }> {
+  const legacy = { kind, id };
   const batch = { ...legacy, batchStartedAt: 0 };
-  const event = completedEvent(key(legacy, true))?.event ??
-    queuedEvent(key(legacy)) ?? completedEvent(key(batch, true))?.event ??
-    queuedEvent(key(batch));
+  return [legacy, batch].flatMap(probe => {
+    const pending = queuedEvent(key(probe));
+    const done = completedEvent(key(probe, true));
+    return [...(done ? [done] : []), ...(pending ? [{ event: pending, status: "pending" as const }] : [])];
+  });
+}
+
+async function savedStart(id: string): Promise<StartEvent | null | undefined> {
+  const candidates = primaryEntries("start", id);
+  try {
+    const other = await backup()?.get("start", id);
+    if (other) {
+      if (!validStoredEvent(other.event)) return undefined;
+      candidates.push(other);
+    }
+  } catch { return undefined; }
+  const event = candidates[0]?.event;
+  if (event && candidates.some(x => !matches(x.event, event))) return undefined;
   return event?.kind === "start" ? event : null;
 }
 
@@ -247,14 +279,15 @@ async function send(event: Event, config: Configuration, urgent: boolean): Promi
   if (event.kind === "finish") {
     const { score, clears, end, ...startFields } = event;
     const start: StartEvent = { ...startFields, kind: "start" };
-    const originalStart = savedStart(start.id);
+    const originalStart = await savedStart(start.id);
+    if (originalStart === undefined) return { status: "pending_retry" };
     if (!originalStart || !matches(originalStart, start))
       return terminal(event, "rejected");
     let startReceipt = await dispatch(start, config);
     if (urgent && start.batchStartedAt !== undefined && startReceipt.status === "pending_retry") {
       try {
         const batch = batchFor(start.mode, config, true);
-        if (await batch?.ensureReceipt(start.id)) startReceipt = terminal(start, "accepted");
+        if (await batch?.ensureReceipt(start.id)) startReceipt = await terminal(start, "accepted");
       } catch { /* retain the start and named finish for retry */ }
     }
     if (startReceipt.status === "pending_retry") return startReceipt;
@@ -303,20 +336,29 @@ async function send(event: Event, config: Configuration, urgent: boolean): Promi
 
 function dispatch(event: Event, config: Configuration, urgent = false): Promise<Receipt> {
   const eventKey = key(event);
-  const saved = completedEvent(key(event, true));
-  if (saved)
-    return Promise.resolve({
-      status: matches(saved.event, event) ? saved.status : "rejected",
-    });
-  const queued = queuedEvent(eventKey);
-  if (queued && !matches(queued, event))
-    return Promise.resolve({ status: "rejected" });
-  const current = inFlight.get(eventKey);
-  if (current) return current;
-  if (!queued && !write(eventKey, event))
-    return Promise.resolve({ status: "unavailable" });
-  const promise = send(event, config, urgent).finally(() => inFlight.delete(eventKey));
-  inFlight.set(eventKey, promise);
+  const flightKey = event.kind + ":" + event.id;
+  const current = inFlight.get(flightKey);
+  if (current) return matches(current.event, event) ? current.promise : Promise.resolve({ status: "rejected" });
+  const promise = (async (): Promise<Receipt> => {
+    const journal = backup();
+    let fallback;
+    try { fallback = await journal?.get(event.kind, event.id); }
+    catch { return { status: "pending_retry" }; }
+    const stored = primaryEntries(event.kind, event.id);
+    if (stored.some(row => !matches(row.event, event))) return { status: "rejected" };
+    if (fallback && (!validStoredEvent(fallback.event) || !matches(fallback.event, event)))
+      return { status: "rejected" };
+    const completed = [...stored, ...(fallback ? [fallback] : [])].filter(x => x.status !== "pending");
+    if (completed.some(x => x.status !== completed[0]?.status)) return { status: "pending_retry" };
+    if (completed[0]?.status === "accepted" || completed[0]?.status === "rejected")
+      return { status: completed[0].status };
+    if (!fallback && stored.length === 0 && !write(eventKey, event)) {
+      try { if (!(await journal?.put(event))) return { status: "unavailable" }; }
+      catch { return { status: "unavailable" }; }
+    }
+    return send(event, config, urgent);
+  })().finally(() => inFlight.delete(flightKey));
+  inFlight.set(flightKey, { event, promise });
   return promise;
 }
 
@@ -325,7 +367,8 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: "unavailable" };
-  const existing = savedStart(run.id);
+  const existing = await savedStart(run.id);
+  if (existing === undefined) return { status: "pending_retry" };
   const event: StartEvent = {
     kind: "start",
     id: run.id,
@@ -350,7 +393,8 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: run.name ? "unavailable" : "ineligible" };
-  const start = savedStart(run.id);
+  const start = await savedStart(run.id);
+  if (start === undefined) return { status: "pending_retry" };
   if (!start || !start.name) return { status: "ineligible" };
   if (
     start.mode !== run.mode ||
@@ -381,12 +425,23 @@ export async function retryPending(batchOnly = false, force = false): Promise<vo
         (!batchOnly && value?.startsWith(`${namespace}pending:`) === true),
     );
   } catch {
-    return;
+    keys = [];
   }
-  const events = keys.flatMap((storageKey) => {
+  const localEvents = keys.flatMap((storageKey) => {
     const event = read<unknown>(storageKey);
     return validStoredEvent(event) && key(event) === storageKey ? [event] : [];
   });
+  const fallbackEvents = await backup()?.pending().catch(() => []) ?? [];
+  const combined = new Map<string, Event>();
+  const conflicts = new Set<string>();
+  for (const event of [...localEvents, ...fallbackEvents]) {
+    if (!validStoredEvent(event) || (batchOnly && event.batchStartedAt === undefined)) continue;
+    const id = event.kind + ":" + event.id;
+    const previous = combined.get(id);
+    if (previous && !matches(previous, event)) conflicts.add(id);
+    else combined.set(id, event);
+  }
+  const events = [...combined].filter(([id]) => !conflicts.has(id)).map(([,event]) => event);
   const replay = async (event: Event) => {
     const config = configuration(event.mode);
     if (config?.slug === event.slug) await dispatch(event, config);

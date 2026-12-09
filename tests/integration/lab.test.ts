@@ -319,3 +319,24 @@ it("keeps a progressing partial receipt at the normal interval without acknowled
     }
   }
 });
+
+describe("uncertain start identities", () => {
+  it("leaves both journals intact when one play exists under two routes", async () => {
+    const lab = await adapter();
+    const run = createRun("normal", "端末", 11);
+    const start = {
+      kind: "start", id: run.id, mode: "normal", name: run.name,
+      slug: "elevator_jump_normal_ej6_lift5", version: "ej-6/lift-5",
+    };
+    const legacy = "elevator-jump:lab:1:pending:start:" + run.id;
+    const batch = "elevator-jump:lab:batch:1:pending:start:" + run.id;
+    localStorage.setItem(legacy, JSON.stringify(start));
+    localStorage.setItem(batch, JSON.stringify({ ...start, batchStartedAt: 1796767199999 }));
+    expect(await lab.recordRunStart(run)).toEqual({ status: "pending_retry" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({ status: "pending_retry" });
+    await lab.retryPending();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(legacy)).toContain(run.id);
+    expect(localStorage.getItem(batch)).toContain(run.id);
+  });
+});
