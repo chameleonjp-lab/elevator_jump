@@ -340,3 +340,23 @@ describe("uncertain start identities", () => {
     expect(localStorage.getItem(batch)).toContain(run.id);
   });
 });
+
+describe("temporarily unreadable backup storage", () => {
+  it("preserves an unsent start and named result until local journals can be reconciled", async () => {
+    vi.stubEnv("VITE_ELEVATOR_START_BATCH", "0");
+    vi.stubGlobal("indexedDB", { open: () => { throw new Error("Backup temporarily unreadable"); } });
+    const lab = await adapter();
+    const run = createRun("hard", "端末", 15);
+    expect(await lab.recordRunStart(run)).toEqual({ status: "pending_retry" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({ status: "pending_retry" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem("elevator-jump:lab:deferred:1:start:" + run.id)).toContain(run.id);
+    expect(localStorage.getItem("elevator-jump:lab:deferred:1:finish:" + run.id)).toContain(run.id);
+    vi.stubGlobal("indexedDB", undefined);
+    await lab.retryPending();
+    await lab.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(body(0).p_play_id).toBe(run.id);
+    expect(body(1).p_display_name).toBe("端末");
+  });
+});
