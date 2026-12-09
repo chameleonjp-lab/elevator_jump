@@ -1,6 +1,7 @@
 import manifest from "../../ranking-manifest.json";
 import { maxScore, PHYSICS, RULESET } from "../game/run";
 import type { Run } from "../game/types";
+import { makeReceiptBackup } from "./receipt-backup.mjs";
 import { createReceiptBatchClient, createReceiptOutbox } from "./start-batch.mjs";
 
 type RankedMode = "normal" | "hard";
@@ -40,9 +41,10 @@ export type Ranking = {
 const version = `${RULESET}/${PHYSICS}`;
 const namespace = "elevator-jump:lab:1:";
 const batchNamespace = "elevator-jump:lab:batch:1:";
+const deferredNamespace = "elevator-jump:lab:deferred:1:";
 const idFormat =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
-const inFlight = new Map<string, Promise<Receipt>>();
+const inFlight = new Map<string, { event: Event; promise: Promise<Receipt> }>();
 const outcomes = {
   allClear: "clear",
   gameOver: "game_over",
@@ -102,8 +104,24 @@ function remove(storageKey: string) {
   }
 }
 
-function terminal(event: Event, status: Terminal): Receipt {
-  if (write(key(event, true), { event, status })) remove(key(event));
+function backup() {
+  if (typeof indexedDB === "undefined") return null;
+  if (!receiptBackup) {
+    receiptBackup = makeReceiptBackup<Event>(indexedDB, (a, b) => validStoredEvent(a) && matches(a, b));
+  }
+  return receiptBackup;
+}
+let receiptBackup: ReturnType<typeof makeReceiptBackup<Event>> | undefined;
+
+async function terminal(event: Event, status: Terminal): Promise<Receipt> {
+  const journal = backup();
+  try {
+    const fallback = await journal?.get(event.kind, event.id);
+    if (fallback || !write(key(event, true), { event, status })) {
+      if (!(await journal?.put(event, status))) return { status: "pending_retry" };
+    }
+  } catch { return { status: "pending_retry" }; }
+  remove(key(event));
   return { status };
 }
 
@@ -207,12 +225,53 @@ async function rpc(
   }
 }
 
-function savedStart(id: string): StartEvent | null {
-  const legacy = { kind: "start", id } as const;
+function deferredKey(event: Pick<Event, "kind" | "id">) {
+  return deferredNamespace + event.kind + ":" + event.id;
+}
+
+function defer(event: Event): Receipt {
+  if (!validStoredEvent(event)) return { status: "rejected" };
+  const k = deferredKey(event);
+  try {
+    // Never change the saved route and date on repeat clicks or reloads.
+    const value = localStorage.getItem(k);
+    if (value !== null)
+      return { status: validStoredEvent(JSON.parse(value)) ? "pending_retry" : "unavailable" };
+    return { status: write(k, event) ? "pending_retry" : "unavailable" };
+  } catch { return { status: "unavailable" }; }
+}
+
+function readDeferred(kind: Event["kind"], id: string) {
+  const event = queuedEvent(deferredKey({ kind, id }));
+  return event?.kind === kind && event.id === id ? event : null;
+}
+
+function sameStartIdentity(a: Event, b: StartEvent): boolean {
+  return a.id === b.id && a.mode === b.mode && a.slug === b.slug &&
+    a.version === b.version && a.name === b.name;
+}
+
+function primaryEntries(kind: Event["kind"], id: string): Array<{ event: Event; status: Terminal | "pending" }> {
+  const legacy = { kind, id };
   const batch = { ...legacy, batchStartedAt: 0 };
-  const event = completedEvent(key(legacy, true))?.event ??
-    queuedEvent(key(legacy)) ?? completedEvent(key(batch, true))?.event ??
-    queuedEvent(key(batch));
+  return [legacy, batch].flatMap(probe => {
+    const pending = queuedEvent(key(probe));
+    const done = completedEvent(key(probe, true));
+    return [...(done ? [done] : []), ...(pending ? [{ event: pending, status: "pending" as const }] : [])];
+  });
+}
+
+async function savedStart(id: string): Promise<StartEvent | null | undefined> {
+  const candidates = primaryEntries("start", id);
+  try {
+    const other = await backup()?.get("start", id);
+    if (other) {
+      if (!validStoredEvent(other.event)) return undefined;
+      candidates.push(other);
+    }
+  } catch { return undefined; }
+  const event = candidates[0]?.event;
+  if (event && candidates.some(x => !matches(x.event, event))) return undefined;
   return event?.kind === "start" ? event : null;
 }
 
@@ -247,14 +306,15 @@ async function send(event: Event, config: Configuration, urgent: boolean): Promi
   if (event.kind === "finish") {
     const { score, clears, end, ...startFields } = event;
     const start: StartEvent = { ...startFields, kind: "start" };
-    const originalStart = savedStart(start.id);
+    const originalStart = await savedStart(start.id);
+    if (originalStart === undefined) return { status: "pending_retry" };
     if (!originalStart || !matches(originalStart, start))
       return terminal(event, "rejected");
     let startReceipt = await dispatch(start, config);
     if (urgent && start.batchStartedAt !== undefined && startReceipt.status === "pending_retry") {
       try {
         const batch = batchFor(start.mode, config, true);
-        if (await batch?.ensureReceipt(start.id)) startReceipt = terminal(start, "accepted");
+        if (await batch?.ensureReceipt(start.id)) startReceipt = await terminal(start, "accepted");
       } catch { /* retain the start and named finish for retry */ }
     }
     if (startReceipt.status === "pending_retry") return startReceipt;
@@ -303,20 +363,29 @@ async function send(event: Event, config: Configuration, urgent: boolean): Promi
 
 function dispatch(event: Event, config: Configuration, urgent = false): Promise<Receipt> {
   const eventKey = key(event);
-  const saved = completedEvent(key(event, true));
-  if (saved)
-    return Promise.resolve({
-      status: matches(saved.event, event) ? saved.status : "rejected",
-    });
-  const queued = queuedEvent(eventKey);
-  if (queued && !matches(queued, event))
-    return Promise.resolve({ status: "rejected" });
-  const current = inFlight.get(eventKey);
-  if (current) return current;
-  if (!queued && !write(eventKey, event))
-    return Promise.resolve({ status: "unavailable" });
-  const promise = send(event, config, urgent).finally(() => inFlight.delete(eventKey));
-  inFlight.set(eventKey, promise);
+  const flightKey = event.kind + ":" + event.id;
+  const current = inFlight.get(flightKey);
+  if (current) return matches(current.event, event) ? current.promise : Promise.resolve({ status: "rejected" });
+  const promise = (async (): Promise<Receipt> => {
+    const journal = backup();
+    let fallback;
+    try { fallback = await journal?.get(event.kind, event.id); }
+    catch { return { status: "pending_retry" }; }
+    const stored = primaryEntries(event.kind, event.id);
+    if (stored.some(row => !matches(row.event, event))) return { status: "rejected" };
+    if (fallback && (!validStoredEvent(fallback.event) || !matches(fallback.event, event)))
+      return { status: "rejected" };
+    const completed = [...stored, ...(fallback ? [fallback] : [])].filter(x => x.status !== "pending");
+    if (completed.some(x => x.status !== completed[0]?.status)) return { status: "pending_retry" };
+    if (completed[0]?.status === "accepted" || completed[0]?.status === "rejected")
+      return { status: completed[0].status };
+    if (!fallback && stored.length === 0 && !write(eventKey, event)) {
+      try { if (!(await journal?.put(event))) return { status: "unavailable" }; }
+      catch { return { status: "unavailable" }; }
+    }
+    return send(event, config, urgent);
+  })().finally(() => inFlight.delete(flightKey));
+  inFlight.set(flightKey, { event, promise });
   return promise;
 }
 
@@ -325,7 +394,8 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: "unavailable" };
-  const existing = savedStart(run.id);
+  const existing = await savedStart(run.id);
+  const intent = readDeferred("start", run.id);
   const event: StartEvent = {
     kind: "start",
     id: run.id,
@@ -334,11 +404,15 @@ export async function recordRunStart(run: Run): Promise<Receipt> {
     version,
     name: run.name,
     batchStartedAt: existing ? existing.batchStartedAt :
-      import.meta.env.VITE_ELEVATOR_START_BATCH === "1" ? Date.now() : undefined,
+      intent ? intent.batchStartedAt : import.meta.env.VITE_ELEVATOR_START_BATCH === "1" ? Date.now() : undefined,
   };
-  return validStoredEvent(event)
-    ? dispatch(event, config)
-    : { status: "rejected" };
+  if (intent && intent.kind === "start" && !sameStartIdentity(event, intent)) return { status: "pending_retry" };
+  if (existing === undefined) return defer(event);
+  const result = validStoredEvent(event)
+    ? await dispatch(event, config)
+    : { status: "rejected" as const };
+  if (result.status === "accepted" && intent && matches(intent, event)) remove(deferredKey(intent));
+  return result;
 }
 
 export async function submitRunResult(run: Run): Promise<Receipt> {
@@ -350,7 +424,9 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
     return { status: "ineligible" };
   const config = configuration(run.mode);
   if (!config) return { status: run.name ? "unavailable" : "ineligible" };
-  const start = savedStart(run.id);
+  const known = await savedStart(run.id);
+  const intent = readDeferred("start", run.id);
+  const start = known ?? (intent?.kind === "start" ? intent : null);
   if (!start || !start.name) return { status: "ineligible" };
   if (
     start.mode !== run.mode ||
@@ -365,9 +441,11 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
     clears: run.clears,
     end: outcomes[run.endReason],
   };
-  return validStoredEvent(event)
-    ? dispatch(event, config, true)
-    : { status: "rejected" };
+  if (!known) return defer(event);
+  const result = validStoredEvent(event) ? await dispatch(event, config, true) : { status: "rejected" as const };
+  const preserved = readDeferred("finish", event.id);
+  if (result.status === "accepted" && preserved && matches(preserved, event)) remove(deferredKey(preserved));
+  return result;
 }
 
 export async function retryPending(batchOnly = false, force = false): Promise<void> {
@@ -377,16 +455,51 @@ export async function retryPending(batchOnly = false, force = false): Promise<vo
       localStorage.key(index),
     ).filter(
       (value): value is string =>
+        value?.startsWith(deferredNamespace) === true ||
         value?.startsWith(`${batchNamespace}pending:`) === true ||
         (!batchOnly && value?.startsWith(`${namespace}pending:`) === true),
     );
   } catch {
-    return;
+    keys = [];
   }
-  const events = keys.flatMap((storageKey) => {
+  const localEvents = keys.flatMap((storageKey) => {
     const event = read<unknown>(storageKey);
     return validStoredEvent(event) && key(event) === storageKey ? [event] : [];
   });
+  const retryDeferred = async (kind: Event["kind"]) => {
+    await Promise.all(keys.filter(k => k.startsWith(deferredNamespace + kind + ":")).map(async k => {
+      const intent = queuedEvent(k);
+      if (!intent || deferredKey(intent) !== k || intent.kind !== kind ||
+          (batchOnly && intent.batchStartedAt === undefined)) return;
+      const config = configuration(intent.mode);
+      if (config?.slug !== intent.slug) return;
+      const stored = await savedStart(intent.id);
+      if (stored === undefined || (stored && !sameStartIdentity(intent, stored))) return;
+      if (!stored && intent.kind === "finish") return;
+      const exact = stored ? { ...intent, batchStartedAt: stored.batchStartedAt } : intent;
+      const outcome = await dispatch(exact, config);
+      // Without a durable accepted marker the original intent remains recoverable.
+      if (outcome.status === "accepted" && matches(queuedEvent(k) ?? intent, intent)) remove(k);
+    }));
+  };
+  await retryDeferred("start");
+  // Include events promoted during this sweep even if their primary outbox is
+  // the only writable backend or the feature flag changed after the start.
+  const deferredStarts = keys.flatMap(k => {
+    const event = k.startsWith(deferredNamespace + "start:") ? queuedEvent(k) : null;
+    return event && deferredKey(event) === k ? [event] : [];
+  });
+  const fallbackEvents = await backup()?.pending().catch(() => []) ?? [];
+  const combined = new Map<string, Event>();
+  const conflicts = new Set<string>();
+  for (const event of [...localEvents, ...fallbackEvents]) {
+    if (!validStoredEvent(event) || (batchOnly && event.batchStartedAt === undefined)) continue;
+    const id = event.kind + ":" + event.id;
+    const previous = combined.get(id);
+    if (previous && !matches(previous, event)) conflicts.add(id);
+    else combined.set(id, event);
+  }
+  const events = [...combined].filter(([id]) => !conflicts.has(id)).map(([,event]) => event);
   const replay = async (event: Event) => {
     const config = configuration(event.mode);
     if (config?.slug === event.slug) await dispatch(event, config);
@@ -397,12 +510,14 @@ export async function retryPending(batchOnly = false, force = false): Promise<vo
   await Promise.all((["normal", "hard"] as const).map(async mode => {
     const config = configuration(mode);
     if (!config) return;
-    const exists = events.some(event => event.mode === mode && event.batchStartedAt !== undefined);
+    const exists = [...events, ...deferredStarts].some(event => event.mode === mode && event.batchStartedAt !== undefined);
     await batchFor(mode, config, exists)?.flush(force);
   }));
   if (force) return; // closing a page only attempts transport for already-queued starts.
   await Promise.all(startEvents.filter(event => event.batchStartedAt !== undefined).map(replay));
   await Promise.all(events.filter(event => event.kind === "finish").map(replay));
+  await retryDeferred("start");
+  await retryDeferred("finish");
 }
 
 export async function fetchTop30(mode: RankedMode): Promise<Ranking> {

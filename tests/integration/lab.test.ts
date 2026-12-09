@@ -270,3 +270,93 @@ it("preserves the send interval across tabs without blocking a result's explicit
   state.owner="";state.leaseUntil=0;
   expect((await b.claim(120_000,true,"due"))?.first).toBe(2);
 });
+
+it("keeps a progressing partial receipt at the normal interval without acknowledging its tail", async () => {
+  const { createReceiptOutbox } = await import("../../src/integration/start-batch.mjs");
+  for (const mode of ["normal","hard"]) {
+    let state = {owner:"first",producer:"fixture",last:36,ack:0,leaseUntil:20_000,failures:0};
+    const request = (read: () => unknown) => {
+      const req: any = {};
+      queueMicrotask(() => { req.result=read();req.onsuccess(); });
+      return req;
+    };
+    const db = {open:()=>request(()=>({transaction() {
+      const tx: any = {objectStore:()=>({
+        get:()=>request(()=>structuredClone(state)),
+        put:(row:typeof state)=>request(()=>{state=structuredClone(row);}),
+        getAll:(floor:number,limit:number)=>request(()=>
+          Array.from({length:state.last-floor+1},(_,i)=>({seq:floor+i})).slice(0,limit)),
+      })};
+      setTimeout(()=>tx.oncomplete(),0);
+      return tx;
+    }}))};
+    const args={indexedDB:db as unknown as IDBFactory,keyRange:{lowerBound:(n:number)=>n} as unknown as typeof IDBKeyRange,uuid:()=>"fixture",dbName:"fixture-"+mode};
+    const a=createReceiptOutbox(args), b=createReceiptOutbox(args);
+    let packet={owner:"first",rows:Array.from({length:30},(_,i)=>({seq:i+1}))};
+    let time=60_000;
+    for (let n=1;n<=4;n++) {
+      const wait=n===1 ? 90_000 : 60_000;
+      await a.settle(packet,{status:"accepted",accepted_through:n,retry_after_seconds:n===1?90:0},time,()=>0.5);
+      expect(state.ack).toBe(n);
+      expect(await b.claim(time+wait-1,true,"too-early")).toBeNull();
+      time+=wait;
+      const next=await b.claim(time,false,"tab-"+n);
+      expect(next?.first).toBe(n+1);
+      expect(next?.rows[0].seq).toBe(n+1);
+      expect(await a.claim(time,true,"other-tab")).toBeNull();
+      if (!next) throw new Error("Expected a pending receipt suffix");
+      packet=next;
+    }
+    for (const wait of [60_000,120_000]) {
+      await a.settle(packet,{status:"accepted",accepted_through:4},time,()=>0.5);
+      expect(state.ack).toBe(4);
+      expect(await b.claim(time+wait-1,true,"delay-still-active")).toBeNull();
+      time+=wait;
+      const retry=await b.claim(time,false,"retry-"+wait);
+      expect(retry?.first).toBe(5);
+      if (!retry) throw new Error("Expected the same unacknowledged suffix");
+      packet=retry;
+    }
+  }
+});
+
+describe("uncertain start identities", () => {
+  it("leaves both journals intact when one play exists under two routes", async () => {
+    const lab = await adapter();
+    const run = createRun("normal", "端末", 11);
+    const start = {
+      kind: "start", id: run.id, mode: "normal", name: run.name,
+      slug: "elevator_jump_normal_ej6_lift5", version: "ej-6/lift-5",
+    };
+    const legacy = "elevator-jump:lab:1:pending:start:" + run.id;
+    const batch = "elevator-jump:lab:batch:1:pending:start:" + run.id;
+    localStorage.setItem(legacy, JSON.stringify(start));
+    localStorage.setItem(batch, JSON.stringify({ ...start, batchStartedAt: 1796767199999 }));
+    expect(await lab.recordRunStart(run)).toEqual({ status: "pending_retry" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({ status: "pending_retry" });
+    await lab.retryPending();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(legacy)).toContain(run.id);
+    expect(localStorage.getItem(batch)).toContain(run.id);
+  });
+});
+
+describe("temporarily unreadable backup storage", () => {
+  it("preserves an unsent start and named result until local journals can be reconciled", async () => {
+    vi.stubEnv("VITE_ELEVATOR_START_BATCH", "0");
+    vi.stubGlobal("indexedDB", { open: () => { throw new Error("Backup temporarily unreadable"); } });
+    const lab = await adapter();
+    const run = createRun("hard", "端末", 15);
+    expect(await lab.recordRunStart(run)).toEqual({ status: "pending_retry" });
+    expect(await lab.submitRunResult(finish(run))).toEqual({ status: "pending_retry" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem("elevator-jump:lab:deferred:1:start:" + run.id)).toContain(run.id);
+    expect(localStorage.getItem("elevator-jump:lab:deferred:1:finish:" + run.id)).toContain(run.id);
+    vi.stubGlobal("indexedDB", undefined);
+    await lab.retryPending();
+    await lab.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(body(0).p_play_id).toBe(run.id);
+    expect(body(1).p_display_name).toBe("端末");
+  });
+});
