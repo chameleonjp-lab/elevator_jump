@@ -270,3 +270,42 @@ it("preserves the send interval across tabs without blocking a result's explicit
   state.owner="";state.leaseUntil=0;
   expect((await b.claim(120_000,true,"due"))?.first).toBe(2);
 });
+
+it("keeps a progressing partial receipt at the normal interval without acknowledging its tail", async () => {
+  const { createReceiptOutbox } = await import("../../src/integration/start-batch.mjs");
+  for (const mode of ["normal","hard"]) {
+    let state = {owner:"first",producer:"fixture",last:36,ack:0,leaseUntil:20_000,failures:0};
+    const request = (read: () => unknown) => {
+      const req: any = {};
+      queueMicrotask(() => { req.result=read();req.onsuccess(); });
+      return req;
+    };
+    const db = {open:()=>request(()=>({transaction() {
+      const tx: any = {objectStore:()=>({
+        get:()=>request(()=>structuredClone(state)),
+        put:(row:typeof state)=>request(()=>{state=structuredClone(row);}),
+        getAll:(floor:number,limit:number)=>request(()=>
+          Array.from({length:state.last-floor+1},(_,i)=>({seq:floor+i})).slice(0,limit)),
+      })};
+      setTimeout(()=>tx.oncomplete(),0);
+      return tx;
+    }}))};
+    const args={indexedDB:db as unknown as IDBFactory,keyRange:{lowerBound:(n:number)=>n} as unknown as typeof IDBKeyRange,uuid:()=>"fixture",dbName:"fixture-"+mode};
+    const a=createReceiptOutbox(args), b=createReceiptOutbox(args);
+    let packet={owner:"first",rows:Array.from({length:30},(_,i)=>({seq:i+1}))};
+    let time=60_000;
+    for (let n=1;n<=4;n++) {
+      const wait=n===1 ? 90_000 : 60_000;
+      await a.settle(packet,{status:"accepted",accepted_through:n,retry_after_seconds:n===1?90:0},time,()=>0.5);
+      expect(state.ack).toBe(n);
+      expect(await b.claim(time+wait-1,true,"too-early")).toBeNull();
+      time+=wait;
+      const next=await b.claim(time,false,"tab-"+n);
+      expect(next?.first).toBe(n+1);
+      expect(next?.rows[0].seq).toBe(n+1);
+      expect(await a.claim(time,true,"other-tab")).toBeNull();
+      if (!next) throw new Error("Expected a pending receipt suffix");
+      packet=next;
+    }
+  }
+});
