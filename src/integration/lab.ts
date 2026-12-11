@@ -285,8 +285,9 @@ async function savedStart(id: string): Promise<StartEvent | null | undefined> {
   return event?.kind === "start" ? event : null;
 }
 
-export async function sendQueuedStartBatch(mode: RankedMode, body: Record<string, unknown>) {
-  const config = configuration(mode);
+export async function sendQueuedStartBatch(
+  mode: RankedMode, body: Record<string, unknown>, config = configuration(mode),
+) {
   if (!config) return null;
   const result = await rpc(config, "elevator_jump_start_batch_v1", {
     ...body, p_game_slug: config.slug, p_client_version: version,
@@ -310,7 +311,7 @@ function batchFor(mode: RankedMode, config: Configuration, existing = false) {
       }),
       uuid,
       online: () => navigator.onLine !== false,
-      transport: body => sendQueuedStartBatch(mode, body),
+      transport: body => sendQueuedStartBatch(mode, body, config),
     });
     batches.set(mode, batch);
   }
