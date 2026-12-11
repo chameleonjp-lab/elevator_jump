@@ -218,9 +218,10 @@ async function rpc(
       response.status === 429 ||
       response.status >= 500
     ) {
-      const delay = response.status === 429 || response.status === 503
+      const delay = method === "elevator_jump_start_batch_v1" && (response.status === 429 || response.status === 503)
         ? retryAfterSeconds(response.headers.get("retry-after")) : 0;
-      return { status: "pending_retry", retryAfterSeconds: delay } as const;
+      return delay ? { status: "pending_retry", retryAfterSeconds: delay } as const
+        : { status: "pending_retry" } as const;
     }
     if (!response.ok) return { status: "rejected" } as const;
     return {

@@ -370,3 +370,11 @@ it("uses the same wait for Retry-After seconds or an HTTP date", async () => {
   expect(retryAfterSeconds("not-a-date", now)).toBe(0);
   expect(retryAfterSeconds("7200", now)).toBe(3600);
 });
+
+it("does not add batch timing fields to the existing named receipt contract",async()=>{
+  const lab=await adapter();
+  fetchMock.mockResolvedValueOnce(new Response(null,{status:503,headers:{"Retry-After":"600"}}));
+  const run=createRun("normal","端末",11);
+  expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
