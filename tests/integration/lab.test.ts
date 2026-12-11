@@ -410,7 +410,11 @@ it("blocks handoff and rechecks storage after a temporary IndexedDB getter denia
     const run=createRun("normal","",29);
     expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
     expect(fetchMock).not.toHaveBeenCalled();
+    await expect(lab.retryPending(true,true)).resolves.toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+    await expect(lab.retryPending(true)).resolves.toBeUndefined();
     await expect(lab.retryPending()).resolves.toBeUndefined();
+    expect(vi.getTimerCount()).toBe(1);
     expect(fetchMock).not.toHaveBeenCalled();
     denied=false;
     await vi.advanceTimersByTimeAsync(14999);
