@@ -285,6 +285,17 @@ async function savedStart(id: string): Promise<StartEvent | null | undefined> {
   return event?.kind === "start" ? event : null;
 }
 
+export async function sendQueuedStartBatch(mode: RankedMode, body: Record<string, unknown>) {
+  const config = configuration(mode);
+  if (!config) return null;
+  const result = await rpc(config, "elevator_jump_start_batch_v1", {
+    ...body, p_game_slug: config.slug, p_client_version: version,
+  }, true);
+  // HTTP pressure and unavailable migrations are not per-play rejections.
+  if (result.status === "accepted") return result.data;
+  return result.status === "pending_retry" && result.retryAfterSeconds
+    ? { status: "retry", retry_after_seconds: result.retryAfterSeconds } : null;
+}
 const batches = new Map<RankedMode, ReturnType<typeof createReceiptBatchClient>>();
 function batchFor(mode: RankedMode, config: Configuration, existing = false) {
   let batch = batches.get(mode);
@@ -299,15 +310,7 @@ function batchFor(mode: RankedMode, config: Configuration, existing = false) {
       }),
       uuid,
       online: () => navigator.onLine !== false,
-      async transport(body) {
-        const result = await rpc(config, "elevator_jump_start_batch_v1", {
-          ...body, p_game_slug: config.slug, p_client_version: version,
-        }, true);
-        // HTTP errors or an unavailable migration are not per-play rejections.
-        if (result.status === "accepted") return result.data;
-        return result.status === "pending_retry" && result.retryAfterSeconds
-          ? { status: "retry", retry_after_seconds: result.retryAfterSeconds } : null;
-      },
+      transport: body => sendQueuedStartBatch(mode, body),
     });
     batches.set(mode, batch);
   }

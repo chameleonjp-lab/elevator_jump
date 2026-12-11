@@ -378,3 +378,21 @@ it("does not add batch timing fields to the existing named receipt contract",asy
   expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+it("passes the actual HTTP wait to the batch transport for Normal and Hard",async()=>{
+  const lab=await adapter();
+  const now=Date.parse("2026-12-06T14:59:59Z");
+  vi.spyOn(Date,"now").mockReturnValue(now);
+  try{
+    const payload={p_producer_id:"fixture",p_from:1,p_play_ids:["fixture-start"],p_play_days:["2026-12-06"]};
+    fetchMock
+      .mockResolvedValueOnce(new Response(null,{status:429,headers:{"Retry-After":"600"}}))
+      .mockResolvedValueOnce(new Response(null,{status:503,headers:{"Retry-After":new Date(now+600000).toUTCString()}}))
+      .mockResolvedValueOnce(new Response(null,{status:503}));
+    expect(await lab.sendQueuedStartBatch("normal",payload)).toEqual({status:"retry",retry_after_seconds:600});
+    expect(await lab.sendQueuedStartBatch("hard",payload)).toEqual({status:"retry",retry_after_seconds:600});
+    expect(await lab.sendQueuedStartBatch("hard",payload)).toBeNull();
+    expect(body(0).p_game_slug).toBe("elevator_jump_normal_ej6_lift5");
+    expect(body(1).p_game_slug).toBe("elevator_jump_hard_ej6_lift5");
+  }finally{vi.restoreAllMocks();}
+});
