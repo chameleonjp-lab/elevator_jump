@@ -396,3 +396,31 @@ it("passes the actual HTTP wait to the batch transport for Normal and Hard",asyn
     expect(body(1).p_game_slug).toBe("elevator_jump_hard_ej6_lift5");
   }finally{vi.restoreAllMocks();}
 });
+
+it("blocks handoff and rechecks storage after a temporary IndexedDB getter denial", async () => {
+  vi.useFakeTimers();
+  const property=Object.getOwnPropertyDescriptor(globalThis,"indexedDB");
+  let denied=true;
+  Object.defineProperty(globalThis,"indexedDB",{configurable:true,get(){
+    if(denied)throw new DOMException("fixture blocks IndexedDB","SecurityError");
+    return undefined;
+  }});
+  try{
+    const lab=await adapter();
+    const run=createRun("normal","",29);
+    expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(lab.retryPending()).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    denied=false;
+    await vi.advanceTimersByTimeAsync(14999);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(body().p_play_id).toBe(run.id);
+  }finally{
+    if(property)Object.defineProperty(globalThis,"indexedDB",property);
+    else Reflect.deleteProperty(globalThis,"indexedDB");
+    vi.useRealTimers();
+  }
+});
