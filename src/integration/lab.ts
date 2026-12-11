@@ -52,14 +52,14 @@ const outcomes = {
 } as const;
 
 const projectUrl = "https://mlpnjgezrnhdxsxolyzj.supabase.co";
-const rankingPage = "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html";
+const rankingPage = (globalThis.location?.origin === "https://chameleonjp.com" ? "https://chameleonjp.com/chameleonjp_lab/ranking.html" : "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html");
 
 function configuration(mode: RankedMode) {
   const apiKey = import.meta.env.VITE_LAB_PUBLISHABLE_KEY;
   const gameUrl = new URL(manifest.canonical_url);
   if (
     typeof apiKey !== "string" || !apiKey.startsWith("sb_publishable_") ||
-    location.origin !== gameUrl.origin ||
+    (location.origin !== gameUrl.origin && location.origin !== "https://chameleonjp.com") ||
     !location.pathname.startsWith(gameUrl.pathname) ||
     manifest.client_version !== version
   ) return null;
