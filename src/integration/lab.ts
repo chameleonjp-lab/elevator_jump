@@ -183,6 +183,13 @@ function completedEvent(eventKey: string): Completed | null {
     : null;
 }
 
+export function retryAfterSeconds(value: string | null, now = Date.now()): number {
+  const header = value?.trim();
+  if (!header) return 0;
+  const seconds = /^\d+$/.test(header) ? Number(header) : Math.ceil((Date.parse(header) - now) / 1000);
+  return Number.isSafeInteger(seconds) && seconds > 0 ? Math.min(3600, seconds) : 0;
+}
+
 async function rpc(
   config: Configuration,
   method: string,
@@ -211,7 +218,9 @@ async function rpc(
       response.status === 429 ||
       response.status >= 500
     ) {
-      return { status: "pending_retry" } as const;
+      const delay = response.status === 429 || response.status === 503
+        ? retryAfterSeconds(response.headers.get("retry-after")) : 0;
+      return { status: "pending_retry", retryAfterSeconds: delay } as const;
     }
     if (!response.ok) return { status: "rejected" } as const;
     return {
@@ -294,7 +303,9 @@ function batchFor(mode: RankedMode, config: Configuration, existing = false) {
           ...body, p_game_slug: config.slug, p_client_version: version,
         }, true);
         // HTTP errors or an unavailable migration are not per-play rejections.
-        return result.status === "accepted" ? result.data : null;
+        if (result.status === "accepted") return result.data;
+        return result.status === "pending_retry" && result.retryAfterSeconds
+          ? { status: "retry", retry_after_seconds: result.retryAfterSeconds } : null;
       },
     });
     batches.set(mode, batch);

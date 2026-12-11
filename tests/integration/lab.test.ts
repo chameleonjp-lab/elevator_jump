@@ -360,3 +360,13 @@ describe("temporarily unreadable backup storage", () => {
     expect(body(1).p_display_name).toBe("端末");
   });
 });
+
+it("uses the same wait for Retry-After seconds or an HTTP date", async () => {
+  const { retryAfterSeconds } = await import("../../src/integration/lab");
+  const now = Date.parse("2026-12-06T14:59:59Z");
+  expect(retryAfterSeconds("600", now)).toBe(600);
+  expect(retryAfterSeconds(new Date(now + 600_000).toUTCString(), now)).toBe(600);
+  expect(retryAfterSeconds(null, now)).toBe(0);
+  expect(retryAfterSeconds("not-a-date", now)).toBe(0);
+  expect(retryAfterSeconds("7200", now)).toBe(3600);
+});
