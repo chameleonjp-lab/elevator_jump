@@ -506,7 +506,7 @@ function shareButton() {
 
 function shareActions() {
   const difficulty = screen !== "home" && mode === "hard" ? "hard" : "normal";
-  const url = detailUrl(difficulty) ?? "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" + difficulty;
+  const url = detailUrl(difficulty) ?? (globalThis.location?.origin === "https://chameleonjp.com" ? "https://chameleonjp.com/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=" : "https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=elevator_jump&difficulty=") + difficulty;
   return `<div class="share-actions">${shareButton()}<a class="button" id="ranking" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t("ranking"))}</a></div>`;
 }
 
