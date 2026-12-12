@@ -428,3 +428,65 @@ it("blocks handoff and rechecks storage after a temporary IndexedDB getter denia
     vi.useRealTimers();
   }
 });
+
+it("preserves the old start wait across a new tab and does not stop the other ranked mode", async () => {
+  const first = await adapter();
+  const startedAt = Date.parse("2026-12-11T14:59:59Z");
+  const clock = vi.spyOn(Date,"now").mockReturnValue(startedAt);
+  try {
+    fetchMock.mockResolvedValueOnce(new Response(null,{status:429,headers:{"Retry-After":"600"}}));
+    const normal = createRun("normal", "", 11);
+    const hard = createRun("hard", "", 13);
+    expect(await first.recordRunStart(normal)).toEqual({status:"pending_retry"});
+    vi.resetModules();
+    const reopened = await adapter();
+    clock.mockReturnValue(startedAt+599_999);
+    await reopened.retryPending(false,true); // Page exit must not shorten the wait.
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await reopened.recordRunStart(hard)).toEqual({status:"accepted"});
+    expect(body(1).p_game_slug).toBe("elevator_jump_hard_ej6_lift5");
+    clock.mockReturnValue(startedAt+600_000);
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(body(2)).toEqual(body(0));
+    expect(body(2).p_play_id).toBe(normal.id);
+  } finally { clock.mockRestore(); }
+});
+
+it("keeps the mode deadline if the primary deadline disappears after a successful write", async () => {
+  let durable = 0;
+  vi.stubGlobal("indexedDB", {});
+  vi.doMock("../../src/integration/receipt-backup.mjs", () => ({
+    makeReceiptBackup: () => ({
+      get: async () => undefined,
+      pending: async () => [],
+      getRetryAt: async () => durable,
+      keepRetryAt: async (_mode: string, until: number) => { durable = Math.max(durable,until); },
+    }),
+  }));
+  const start = Date.parse("2026-12-11T14:59:59Z");
+  const clock = vi.spyOn(Date,"now").mockReturnValue(start);
+  try {
+    const lab = await adapter();
+    const run = createRun("normal", "", 11);
+    fetchMock.mockResolvedValueOnce(new Response(null,{status:503,headers:{"Retry-After":"600"}}));
+    expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
+    const waitKey="elevator-jump:lab:1:start-retry-until:normal";
+    expect(localStorage.getItem(waitKey)).not.toBeNull();
+    localStorage.removeItem(waitKey);
+    vi.resetModules();
+    const reopened = await adapter();
+    clock.mockReturnValue(start+599_999);
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(start+600_000);
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(body(0)).toEqual(body(1));
+    expect(body(1).p_play_id).toBe(run.id);
+  } finally {
+    clock.mockRestore();
+    vi.doUnmock("../../src/integration/receipt-backup.mjs");
+  }
+});
