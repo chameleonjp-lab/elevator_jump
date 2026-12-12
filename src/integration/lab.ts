@@ -114,8 +114,8 @@ function backup() {
 let receiptBackup: ReturnType<typeof makeReceiptBackup<Event>> | undefined;
 
 async function terminal(event: Event, status: Terminal): Promise<Receipt> {
-  const journal = backup();
   try {
+    const journal = backup();
     const fallback = await journal?.get(event.kind, event.id);
     if (fallback || !write(key(event, true), { event, status })) {
       if (!(await journal?.put(event, status))) return { status: "pending_retry" };
@@ -383,9 +383,12 @@ function dispatch(event: Event, config: Configuration, urgent = false): Promise<
   const current = inFlight.get(flightKey);
   if (current) return matches(current.event, event) ? current.promise : Promise.resolve({ status: "rejected" });
   const promise = (async (): Promise<Receipt> => {
-    const journal = backup();
+    let journal: ReturnType<typeof backup>;
     let fallback;
-    try { fallback = await journal?.get(event.kind, event.id); }
+    try {
+      journal = backup();
+      fallback = await journal?.get(event.kind, event.id);
+    }
     catch { return { status: "pending_retry" }; }
     const stored = primaryEntries(event.kind, event.id);
     if (stored.some(row => !matches(row.event, event))) return { status: "rejected" };
@@ -464,7 +467,52 @@ export async function submitRunResult(run: Run): Promise<Receipt> {
   return result;
 }
 
+let backupRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let backupRetryAt = 0, backupFailures = 0;
+let retryBothRoutes = false;
+let backupScan: Promise<Event[]> | undefined;
+
+function scheduleBackupRetry(batchOnly: boolean) {
+  retryBothRoutes ||= !batchOnly;
+  if (backupRetryTimer !== undefined || globalThis.navigator?.onLine === false) return;
+  backupRetryTimer = setTimeout(() => {
+    backupRetryTimer = undefined;
+    void retryPending(!retryBothRoutes).catch(() => {});
+  }, Math.max(1000, backupRetryAt - Date.now()));
+}
+
 export async function retryPending(batchOnly = false, force = false): Promise<void> {
+  if (backupRetryAt > Date.now()) {
+    if (!force) scheduleBackupRetry(batchOnly);
+    return;
+  }
+  let fallbackEvents: Event[];
+  try {
+    backupScan ??= (async() => await backup()?.pending() ?? [])().finally(() => { backupScan = undefined; });
+    fallbackEvents = await backupScan;
+  } catch {
+    if (!force) {
+      const now = Date.now();
+      if (backupRetryAt <= now) {
+        backupRetryAt = now + Math.min(300000, 15000 * 2**backupFailures);
+        backupFailures = Math.min(backupFailures + 1, 5);
+      }
+      scheduleBackupRetry(batchOnly);
+    }
+    return;
+  }
+  // Wait for a complete comparison before retrying IDs seen in either store.
+  // A normal recovery sweep must not turn into a batch-only sweep.
+  if (!force) {
+    if (retryBothRoutes) batchOnly = false;
+    retryBothRoutes = false;
+    backupRetryAt = 0;
+    backupFailures = 0;
+    if (backupRetryTimer !== undefined) {
+      clearTimeout(backupRetryTimer);
+      backupRetryTimer = undefined;
+    }
+  }
   let keys: string[];
   try {
     keys = Array.from({ length: localStorage.length }, (_, index) =>
@@ -505,7 +553,6 @@ export async function retryPending(batchOnly = false, force = false): Promise<vo
     const event = k.startsWith(deferredNamespace + "start:") ? queuedEvent(k) : null;
     return event && deferredKey(event) === k ? [event] : [];
   });
-  const fallbackEvents = await backup()?.pending().catch(() => []) ?? [];
   const combined = new Map<string, Event>();
   const conflicts = new Set<string>();
   for (const event of [...localEvents, ...fallbackEvents]) {
