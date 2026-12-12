@@ -335,10 +335,11 @@ async function keepLegacyRetryAt(mode: RankedMode, seconds: number) {
   const until = Math.max(requested, memoryLegacyWait.get(mode) ?? 0,
     typeof stored === "number" && Number.isSafeInteger(stored) && stored > 0 ? stored : 0);
   memoryLegacyWait.set(mode, until);
-  if (!write(legacyWaitKey(mode), until)) {
-    try { await backup()?.keepRetryAt(mode, until); }
-    catch { /* The current page still respects the known deadline. */ }
-  }
+  write(legacyWaitKey(mode), until);
+  // Record the maximum in an atomic transaction even if the primary write
+  // succeeded: another tab may replace or lose its primary storage view.
+  try { await backup()?.keepRetryAt(mode, until); }
+  catch { /* The current page still respects the known deadline. */ }
 }
 
 async function send(event: Event, config: Configuration, urgent: boolean): Promise<Receipt> {

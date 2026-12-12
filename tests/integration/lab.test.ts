@@ -453,3 +453,40 @@ it("preserves the old start wait across a new tab and does not stop the other ra
     expect(body(2).p_play_id).toBe(normal.id);
   } finally { clock.mockRestore(); }
 });
+
+it("keeps the mode deadline if the primary deadline disappears after a successful write", async () => {
+  let durable = 0;
+  vi.stubGlobal("indexedDB", {});
+  vi.doMock("../../src/integration/receipt-backup.mjs", () => ({
+    makeReceiptBackup: () => ({
+      get: async () => undefined,
+      pending: async () => [],
+      getRetryAt: async () => durable,
+      keepRetryAt: async (_mode: string, until: number) => { durable = Math.max(durable,until); },
+    }),
+  }));
+  const start = Date.parse("2026-12-11T14:59:59Z");
+  const clock = vi.spyOn(Date,"now").mockReturnValue(start);
+  try {
+    const lab = await adapter();
+    const run = createRun("normal", "", 11);
+    fetchMock.mockResolvedValueOnce(new Response(null,{status:503,headers:{"Retry-After":"600"}}));
+    expect(await lab.recordRunStart(run)).toEqual({status:"pending_retry"});
+    const waitKey="elevator-jump:lab:1:start-retry-until:normal";
+    expect(localStorage.getItem(waitKey)).not.toBeNull();
+    localStorage.removeItem(waitKey);
+    vi.resetModules();
+    const reopened = await adapter();
+    clock.mockReturnValue(start+599_999);
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(start+600_000);
+    await reopened.retryPending();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(body(0)).toEqual(body(1));
+    expect(body(1).p_play_id).toBe(run.id);
+  } finally {
+    clock.mockRestore();
+    vi.doUnmock("../../src/integration/receipt-backup.mjs");
+  }
+});
