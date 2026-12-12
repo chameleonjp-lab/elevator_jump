@@ -218,7 +218,8 @@ async function rpc(
       response.status === 429 ||
       response.status >= 500
     ) {
-      const delay = method === "elevator_jump_start_batch_v1" && (response.status === 429 || response.status === 503)
+      const delay = (method === "elevator_jump_start_batch_v1" || method === manifest.play_count.rpc)
+        && (response.status === 429 || response.status === 503)
         ? retryAfterSeconds(response.headers.get("retry-after")) : 0;
       return delay ? { status: "pending_retry", retryAfterSeconds: delay } as const
         : { status: "pending_retry" } as const;
@@ -318,6 +319,28 @@ function batchFor(mode: RankedMode, config: Configuration, existing = false) {
   return batch;
 }
 
+const memoryLegacyWait = new Map<RankedMode, number>();
+const legacyWaitKey = (mode: RankedMode) => namespace + "start-retry-until:" + mode;
+
+async function legacyRetryAt(mode: RankedMode) {
+  const local = read<number>(legacyWaitKey(mode));
+  const durable = await backup()?.getRetryAt(mode) ?? 0;
+  return Math.max(memoryLegacyWait.get(mode) ?? 0, typeof local === "number" && Number.isSafeInteger(local) && local > 0 ? local : 0, durable);
+}
+
+async function keepLegacyRetryAt(mode: RankedMode, seconds: number) {
+  const requested = Date.now() + seconds * 1000;
+  // Keep a local deadline even if a storage failure follows the server response.
+  const stored = read<number>(legacyWaitKey(mode));
+  const until = Math.max(requested, memoryLegacyWait.get(mode) ?? 0,
+    typeof stored === "number" && Number.isSafeInteger(stored) && stored > 0 ? stored : 0);
+  memoryLegacyWait.set(mode, until);
+  if (!write(legacyWaitKey(mode), until)) {
+    try { await backup()?.keepRetryAt(mode, until); }
+    catch { /* The current page still respects the known deadline. */ }
+  }
+}
+
 async function send(event: Event, config: Configuration, urgent: boolean): Promise<Receipt> {
   if (event.kind === "finish") {
     const { score, clears, end, ...startFields } = event;
@@ -366,11 +389,20 @@ async function send(event: Event, config: Configuration, urgent: boolean): Promi
     return { status: "pending_retry" };
   }
 
+  try {
+    if ((await legacyRetryAt(event.mode)) > Date.now()) return { status: "pending_retry" };
+  } catch {
+    // A temporarily unreadable fallback can contain another tab's newer deadline.
+    return { status: "pending_retry" };
+  }
   const result = await rpc(config, manifest.play_count.rpc, {
     p_play_id: event.id,
     p_game_slug: event.slug,
   });
-  if (result.status === "pending_retry") return result;
+  if (result.status === "pending_retry") {
+    if (result.retryAfterSeconds) await keepLegacyRetryAt(event.mode, result.retryAfterSeconds);
+    return { status: "pending_retry" };
+  }
   if (result.status === "rejected" || result.data === false)
     return terminal(event, "rejected");
   if (result.data !== true) return { status: "pending_retry" };

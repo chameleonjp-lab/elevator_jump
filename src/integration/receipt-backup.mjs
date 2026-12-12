@@ -61,6 +61,19 @@ export function makeReceiptBackup(dbFactory, matches, dbName = "elevator-jump:la
         return true;
       }) ?? false;
     },
+    async getRetryAt(mode) {
+      const row = await tx("readonly", store => readRequest(store.get("retry:" + mode)));
+      return Number.isSafeInteger(row?.retryAt) && row.retryAt > 0 ? row.retryAt : 0;
+    },
+    async keepRetryAt(mode, retryAt) {
+      await tx("readwrite", async store => {
+        const key = "retry:" + mode;
+        const old = await readRequest(store.get(key));
+        if (!Number.isSafeInteger(old?.retryAt) || old.retryAt < retryAt) {
+          await readRequest(store.put({key, retryAt}));
+        }
+      });
+    },
     async pending() {
       return await tx("readonly", async store => (await readRequest(store.getAll())).flatMap(row =>
         row?.status === "pending" ? [row.event] : [])) ?? [];
