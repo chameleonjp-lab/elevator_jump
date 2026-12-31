@@ -140,74 +140,72 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy verified game
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  verify-public:
-    name: Verify the deployed files and start practice
-    needs: [build, deploy]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    container:
-      image: ${{ needs.build.outputs.browser_image }}
-      options: --shm-size=1g
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: elevator-jump-game
-          path: dist/
-      - name: Verify the files served by the public game URL
-        env:
-          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+      - name: Prepare only the old link, without the game or any score submission
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=module <<'JS'
-          import { readFile, readdir } from "node:fs/promises";
-          const base = new URL(process.env.PAGE_URL.replace(/\/?$/, "/"));
-          const scripts = (await readdir("dist/assets")).filter(name => /\.(js|css)$/.test(name));
-          const models = (await readdir("dist/models")).filter(name => name.endsWith(".glb"));
-          const files = ["index.html", ...scripts.map(name => "assets/" + name), ...models.map(name => "models/" + name)];
-          for (let attempt = 1; attempt <= 8; attempt++) {
-            try {
-              await Promise.all(files.map(async file => {
-                const url = new URL(file === "index.html" ? "./" : file, base);
-                url.searchParams.set("verify", process.env.GITHUB_SHA);
-                const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-                if (!response.ok || !Buffer.from(await response.arrayBuffer()).equals(await readFile("dist/" + file))) {
-                  throw Error("Public file differs from the verified build: " + file);
-                }
-              }));
-              console.log("Public HTML, scripts, styles and 3D models match the verified build.");
-              break;
-            } catch (error) {
-              if (attempt === 8) throw error;
-              console.log(error.message);
-              await new Promise(resolve => setTimeout(resolve, 10000));
+          mkdir legacy-site
+          cat > legacy-site/index.html <<'ENTRY'
+          <!doctype html>
+          <html lang="ja"><head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <meta name="referrer" content="no-referrer">
+          <title>エレベータージャンプ</title>
+          <link rel="canonical" href="https://chameleonjp.com/elevator_jump/">
+          <meta property="og:title" content="エレベータージャンプ">
+          <meta property="og:url" content="https://chameleonjp.com/elevator_jump/">
+          <meta property="og:image" content="https://chameleonjp.com/elevator_jump/images/share.jpg">
+          <noscript><meta http-equiv="refresh" content="0;url=https://chameleonjp.com/elevator_jump/"></noscript>
+          </head><body>
+          <a href="https://chameleonjp.com/elevator_jump/">エレベータージャンプ ｜ chameleonjp.com</a>
+          <script>
+          (() => {
+            if (location.origin !== 'https://chameleonjp-lab.github.io') return;
+            const target = new URL('https://chameleonjp.com/elevator_jump/');
+            const query = new URLSearchParams(location.search);
+            const lang = query.get('lang');
+            if (['ja','en','es','pt-BR','zh-Hans','fr','de','ko','ru','it','zh-Hant','id','tr','vi','th'].includes(lang))
+              target.searchParams.set('lang', lang);
+            for (const key of ['mode','difficulty','course','tab','metric']) {
+              const value = query.get(key);
+              if (value && /^[a-zA-Z0-9_-]{1,64}$/.test(value)) target.searchParams.set(key, value);
             }
-          }
-          JS
-
-      - uses: actions/setup-node@v4
+            document.querySelector('a').href = target.href;
+            let moved = false;
+            function move() {
+              if (moved) return;
+              moved = true;
+              location.replace(target.href);
+            }
+            // Only the existing sender can flush previously queued starts.
+            setTimeout(move, 1500);
+            import('/chameleonjp_lab/migration-retry.mjs')
+              .then(module => module.retryPending())
+              .then(result => result.pending ? setTimeout(move, 700) : move(), move);
+          })();
+          </script></body></html>
+          ENTRY
+          cp legacy-site/index.html legacy-site/play.html
+          curl -q --proto '=https' --retry 2 --max-time 30 -fsS 'https://chameleonjp.com/elevator_jump/' -o "$RUNNER_TEMP/destination.html"
+          grep -qi '<title' "$RUNNER_TEMP/destination.html"
+          if grep -q 'migration-retry.mjs' "$RUNNER_TEMP/destination.html"; then exit 1; fi
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Open the deployed game and start practice in WebKit
-        env:
-          PAGES_SMOKE_URL: ${{ needs.deploy.outputs.page_url }}
-        run: npm run test:e2e -- --project=webkit published-game.spec.ts
-
-      - name: Save the public URL test trace on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
+          name: legacy-entry
+          path: legacy-site
+      - name: Deploy verified game
+        id: deployment
+        uses: actions/deploy-pages@v4
         with:
-          name: public-browser-trace
-          path: test-results/
-          if-no-files-found: ignore
+          artifact_name: legacy-entry
+      - name: Match the published old address to the exact redirect
+        if: success()
+        shell: bash
+        run: |
+          set -eu
+          for n in {1..10}; do
+            if curl -q --proto '=https' -fsS --max-time 15 "https://chameleonjp-lab.github.io/elevator_jump/?release=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/entry" && cmp -s "$RUNNER_TEMP/entry" legacy-site/index.html; then exit 0; fi
+            sleep 6
+          done
+          exit 1
